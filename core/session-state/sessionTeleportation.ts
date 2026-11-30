@@ -52,6 +52,7 @@ export async function importConversationIntoSession(
   }));
   const mergedCir: Conversation = {
     ...incomingCir,
+    id: session.sessionId,
     messages: allMessages,
   };
 

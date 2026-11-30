@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runContextOSPipeline } from '../../core/compiler/pipelineOrchestrator';
+import { deriveLogicalIdSync } from '../../core/identity/deterministicId';
 
 describe('Phase 14B — Deep Context Intelligence Regression Tests', () => {
   it('does not classify questions as confirmed decisions', async () => {
@@ -144,5 +145,44 @@ describe('Phase 14B — Deep Context Intelligence Regression Tests', () => {
     expect(auth).toBeDefined();
     expect(deploy).toBeDefined();
     expect(db).toBeDefined();
+  });
+
+  it('prevents delimiter collisions in deterministic ID derivation', () => {
+    const id1 = deriveLogicalIdSync('test', ['a|b', 'c']);
+    const id2 = deriveLogicalIdSync('test', ['a', 'b|c']);
+    expect(id1).not.toBe(id2);
+
+    const id3 = deriveLogicalIdSync('test', { a: '1&b=2' });
+    const id4 = deriveLogicalIdSync('test', { a: '1', b: '2' });
+    expect(id3).not.toBe(id4);
+  });
+
+  it('preserves confirmed React decision when user says "We might use Vue."', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: ['User: We will use React.', 'User: We might use Vue.'].join('\n'),
+    });
+    const react = result.dna.decisionLedger.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('react'),
+    );
+    const vue = result.dna.decisionLedger.find((d) =>
+      (d.selectedOption ?? d.proposedOption).toLowerCase().includes('vue'),
+    );
+    expect(react).toBeDefined();
+    expect(vue?.status).toBe('proposed');
+  });
+
+  it('does not defer or block unrelated tasks when target does not match', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: Here is our plan:\n1. Setup database\n2. Build authentication',
+        'User: Skip analytics for now.',
+        'User: Billing is blocked.',
+      ].join('\n'),
+    });
+    expect(result.sessionState.state.deferredTasks).toHaveLength(0);
+    expect(result.sessionState.state.blockedTasks).toHaveLength(0);
+    expect(result.sessionState.state.pendingTasks).toHaveLength(2);
   });
 });

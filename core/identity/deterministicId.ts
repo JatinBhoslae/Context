@@ -1,4 +1,4 @@
-import { computeCanonicalHash } from '../integrity/contentHash';
+import { canonicalStringify, computeCanonicalHash } from '../integrity/contentHash';
 
 /**
  * Synchronous deterministic ID derivation using a simple hash function.
@@ -22,18 +22,7 @@ function fnv1aHash(input: string): string {
  * Produces a deterministic canonical string from arbitrary data for hashing.
  */
 function canonicalSeed(seed: unknown): string {
-  if (seed === null || seed === undefined) return '';
-  if (typeof seed === 'string') return seed;
-  if (typeof seed === 'number' || typeof seed === 'boolean') return String(seed);
-  if (Array.isArray(seed)) return seed.map((s) => canonicalSeed(s)).join('|');
-  if (typeof seed === 'object') {
-    const record = seed as Record<string, unknown>;
-    return Object.keys(record)
-      .sort()
-      .map((k) => `${k}=${canonicalSeed(record[k])}`)
-      .join('&');
-  }
-  return JSON.stringify(seed);
+  return canonicalStringify(seed);
 }
 
 /**

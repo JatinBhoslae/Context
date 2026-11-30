@@ -238,6 +238,10 @@ function handlePotentialSupersedeOrConflict(
   message: Message,
   conversationId: string,
 ): void {
+  if (incoming.status !== 'confirmed') {
+    return;
+  }
+
   const isExplicitSwitch = /\b(switched to|switch to|instead of|replace)\b/i.test(
     incoming.evidence[0]?.supportingText ?? '',
   );

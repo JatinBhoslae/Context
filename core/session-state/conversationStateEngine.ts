@@ -43,11 +43,21 @@ function findBestMatchingTask(
 
   // Try keyword match for specific task references
   const taskKeywords = sentence.toLowerCase();
+  const sentenceWords = taskKeywords.split(/\W+/).filter((w) => w.length >= 4);
   let bestSim = 0;
   let bestTarget: StateTaskItem | undefined;
   for (const candidate of candidates) {
-    const sim = computeTokenSimilarity(candidate.title, taskKeywords);
-    if (sim > bestSim) {
+    let sim = computeTokenSimilarity(candidate.title, taskKeywords);
+    if (sim === 0) {
+      const titleWords = candidate.title.toLowerCase().split(/\W+/).filter((w) => w.length >= 4);
+      const hasStemOverlap = titleWords.some((tw) =>
+        sentenceWords.some((sw) => sw.startsWith(tw) || tw.startsWith(sw)),
+      );
+      if (hasStemOverlap) {
+        sim = 0.25;
+      }
+    }
+    if (sim >= 0.2 && sim > bestSim) {
       bestSim = sim;
       bestTarget = candidate;
     }
@@ -122,7 +132,7 @@ export function buildConversationStateAndTimeline(
         const activeCandidates = allTasks.filter(
           (t) => t.status === 'active' || t.status === 'pending',
         );
-        const target = findBestMatchingTask(sentence, activeCandidates) ?? activeCandidates[activeCandidates.length - 1];
+        const target = findBestMatchingTask(sentence, activeCandidates);
         if (target) {
           target.status = 'deferred';
         }
@@ -130,7 +140,7 @@ export function buildConversationStateAndTimeline(
         const activeCandidates = allTasks.filter(
           (t) => t.status === 'active' || t.status === 'pending',
         );
-        const target = findBestMatchingTask(sentence, activeCandidates) ?? activeCandidates[activeCandidates.length - 1];
+        const target = findBestMatchingTask(sentence, activeCandidates);
         if (target) {
           target.status = 'blocked';
         }
