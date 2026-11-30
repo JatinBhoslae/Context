@@ -19,7 +19,7 @@ describe('Focused Continuity & Prompt Budget Enforcement', () => {
         'Assistant: React is selected.',
 
         ...Array.from({ length: 10 }, (_, index) => [
-            `User: Historical discussion ${index + 1}.`,
+            `User: Historical discussion ${String(index + 1)}.`,
             `Assistant: ${'orchard meadow lantern pebble '.repeat(200)}`,
         ]).flat(),
 

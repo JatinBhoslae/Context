@@ -281,7 +281,7 @@ export async function compileContextPrompt(
 
   const warnings: string[] = [];
   if (candidate.omittedMessages.length > 0) {
-    warnings.push(`${candidate.omittedMessages.length} transcript message(s) intentionally excluded.`);
+    warnings.push(`${String(candidate.omittedMessages.length)} transcript message(s) intentionally excluded.`);
   }
   if (candidate.omittedSections.length > 0) {
     warnings.push(`Sections not included: ${candidate.omittedSections.join(', ')}.`);

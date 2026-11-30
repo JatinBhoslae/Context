@@ -140,7 +140,7 @@ export function previewBranchMerge(
       if (
         computeTokenSimilarity(d1.subject, d2.subject) >= 0.3 &&
         (d1.selectedOption ?? d1.proposedOption).toLowerCase() !==
-          (d2.selectedOption ?? d2.proposedOption).toLowerCase()
+        (d2.selectedOption ?? d2.proposedOption).toLowerCase()
       ) {
         conflictingDecisions.push({
           subject: d1.subject,
@@ -189,7 +189,7 @@ function buildSessionCir(
       capturedAt: session.updatedAt,
       platform: (session.sourceConnections[0]?.platform ?? 'pasted-text') as Conversation['captureMetadata']['platform'],
       sourceType: 'pasted-text',
-      captureMethod: 'manual-paste',
+      captureMethod: 'text-paste',
       sourceUrl: null,
       sourceFilename: null,
       capturedMessageCount: messages.length,
