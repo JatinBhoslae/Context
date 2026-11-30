@@ -13,7 +13,7 @@ describe('Token Management, Privacy & Context Integrity', () => {
       reservedOutputTokens: 50,
     });
 
-    expect(report.estimationMethod).toBe('heuristic-chars-per-token-4');
+    expect(report.estimationMethod).toBe('local-subword-tokenizer');
     expect(report.oversized).toBe(true);
     expect(report.warnings.length).toBeGreaterThan(0);
     expect(report.budgetGuidance).toContain('does not bypass');
