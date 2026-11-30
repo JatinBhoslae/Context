@@ -1,6 +1,15 @@
+
+import { encode } from 'gpt-tokenizer/encoding/cl100k_base';
+
 export interface TokenBudgetConfig {
   destinationLimitTokens: number;
   reservedOutputTokens: number;
+  overheadAllowanceTokens?: number | undefined;
+}
+
+export interface TokenBudgetInput {
+  destinationLimitTokens?: number | undefined;
+  reservedOutputTokens?: number | undefined;
   overheadAllowanceTokens?: number | undefined;
 }
 
@@ -10,14 +19,14 @@ export interface ResolvedTokenBudget {
   overheadAllowanceTokens: number;
   availablePromptBudgetTokens: number;
   encoding: string;
-  estimationMethod: 'local-subword-tokenizer';
+  estimationMethod: 'local-bpe-tokenizer';
 }
 
 export interface TokenEstimationReport {
   characterCount: number;
   wordCount: number;
   estimatedTokenCount: number;
-  estimationMethod: 'local-subword-tokenizer';
+  estimationMethod: 'local-bpe-tokenizer';
   encoding: string;
   destinationLimitTokens: number;
   reservedOutputTokens: number;
@@ -36,38 +45,75 @@ export const DEFAULT_TOKEN_BUDGET: TokenBudgetConfig = {
 };
 
 /**
- * Validates and resolves a canonical TokenBudgetConfig.
- * Throws on negative, non-finite, or impossible budgets instead of silently clamping.
+ * Resolves and validates the token budget.
+ * Rejects invalid, fractional, negative and impossible budgets.
  */
-export function resolveTokenBudget(config: Partial<TokenBudgetConfig> = {}): ResolvedTokenBudget {
+export function resolveTokenBudget(
+  config: TokenBudgetInput = {},
+): ResolvedTokenBudget {
   const destinationLimitTokens =
-    config.destinationLimitTokens ?? DEFAULT_TOKEN_BUDGET.destinationLimitTokens;
-  const reservedOutputTokens =
-    config.reservedOutputTokens ?? DEFAULT_TOKEN_BUDGET.reservedOutputTokens;
-  const overheadAllowanceTokens =
-    config.overheadAllowanceTokens ?? DEFAULT_TOKEN_BUDGET.overheadAllowanceTokens ?? 0;
+    config.destinationLimitTokens ??
+    DEFAULT_TOKEN_BUDGET.destinationLimitTokens;
 
-  if (!Number.isFinite(destinationLimitTokens) || !Number.isInteger(destinationLimitTokens) || destinationLimitTokens <= 0) {
+  const overheadAllowanceTokens =
+    config.overheadAllowanceTokens ??
+    DEFAULT_TOKEN_BUDGET.overheadAllowanceTokens ??
+    0;
+
+  if (
+    !Number.isSafeInteger(destinationLimitTokens) ||
+    destinationLimitTokens <= 0
+  ) {
     throw new Error(
-      `Invalid destinationLimitTokens: ${String(destinationLimitTokens)}. Must be a positive integer.`,
+      `Invalid destinationLimitTokens: ${String(
+        destinationLimitTokens,
+      )}. Must be a positive safe integer.`,
     );
   }
-  if (!Number.isFinite(reservedOutputTokens) || !Number.isInteger(reservedOutputTokens) || reservedOutputTokens < 0) {
+
+  if (
+    !Number.isSafeInteger(overheadAllowanceTokens) ||
+    overheadAllowanceTokens < 0
+  ) {
     throw new Error(
-      `Invalid reservedOutputTokens: ${String(reservedOutputTokens)}. Must be a non-negative integer.`,
+      `Invalid overheadAllowanceTokens: ${String(
+        overheadAllowanceTokens,
+      )}. Must be a non-negative safe integer.`,
     );
   }
-  if (!Number.isFinite(overheadAllowanceTokens) || !Number.isInteger(overheadAllowanceTokens) || overheadAllowanceTokens < 0) {
+
+  const reservedOutputTokens =
+    config.reservedOutputTokens ??
+    Math.min(
+      DEFAULT_TOKEN_BUDGET.reservedOutputTokens,
+      Math.floor(destinationLimitTokens * 0.25),
+    );
+
+  if (
+    !Number.isSafeInteger(reservedOutputTokens) ||
+    reservedOutputTokens < 0
+  ) {
     throw new Error(
-      `Invalid overheadAllowanceTokens: ${String(overheadAllowanceTokens)}. Must be a non-negative integer.`,
+      `Invalid reservedOutputTokens: ${String(
+        reservedOutputTokens,
+      )}. Must be a non-negative safe integer.`,
     );
   }
 
   const availablePromptBudgetTokens =
-    destinationLimitTokens - reservedOutputTokens - overheadAllowanceTokens;
+    destinationLimitTokens -
+    reservedOutputTokens -
+    overheadAllowanceTokens;
+
   if (availablePromptBudgetTokens <= 0) {
     throw new Error(
-      `Impossible token budget: destinationLimitTokens (${String(destinationLimitTokens)}) must exceed reservedOutputTokens (${String(reservedOutputTokens)}) + overheadAllowanceTokens (${String(overheadAllowanceTokens)}).`,
+      `Impossible token budget: destinationLimitTokens (${String(
+        destinationLimitTokens,
+      )}) must exceed reservedOutputTokens (${String(
+        reservedOutputTokens,
+      )}) + overheadAllowanceTokens (${String(
+        overheadAllowanceTokens,
+      )}).`,
     );
   }
 
@@ -76,62 +122,69 @@ export function resolveTokenBudget(config: Partial<TokenBudgetConfig> = {}): Res
     reservedOutputTokens,
     overheadAllowanceTokens,
     availablePromptBudgetTokens,
-    encoding: 'cl100k_base-approx',
-    estimationMethod: 'local-subword-tokenizer',
+    encoding: 'cl100k_base',
+    estimationMethod: 'local-bpe-tokenizer',
   };
 }
 
 /**
- * Browser-compatible local subword-aware token counter (no external APIs).
- * Handles plain English, code (camelCase/snake_case/operators), JSON, Markdown, and Unicode.
+ * Counts text tokens locally using the cl100k_base
+ * BPE vocabulary.
+ *
+ * Special-token spellings in imported conversations
+ * are treated as ordinary text.
+ *
+ * Counts are exact for this text encoding, but may
+ * differ from destination models using other tokenizers.
  */
 export function countLocalTokens(text: string): number {
-  if (text.length === 0) return 0;
-
-  let tokens = 0;
-  // Match: ASCII words, numbers, non-ASCII chars, or individual punctuation/whitespace runs
-  const segmentPattern = /[A-Za-z]+|[0-9]+|[^\u0020-\u007E]|\s+|[^\sA-Za-z0-9\u0020-\u007E]+|./gu;
-  const matches = text.match(segmentPattern);
-  if (!matches) return 0;
-
-  for (const seg of matches) {
-    if (/^[A-Za-z]+$/.test(seg)) {
-      // Common short words = 1 token; longer words split into ~4-5 char subwords
-      tokens += seg.length <= 5 ? 1 : Math.ceil(seg.length / 4.5);
-    } else if (/^[0-9]+$/.test(seg)) {
-      tokens += Math.ceil(seg.length / 3);
-    } else if (/^\s+$/.test(seg)) {
-      // Newlines and indentation runs
-      const newlines = (seg.match(/\n/g) ?? []).length;
-      tokens += newlines > 0 ? newlines : 1;
-    } else if (/^[^\u0020-\u007E]$/.test(seg)) {
-      // CJK / emoji / non-ASCII typically 1-2 tokens
-      tokens += (seg.codePointAt(0) ?? 0) > 0xffff ? 2 : 1;
-    } else {
-      tokens += 1;
-    }
+  if (text.length === 0) {
+    return 0;
   }
 
-  return Math.max(1, tokens);
+  return encode(text, {
+    allowedSpecial: new Set<string>(),
+    disallowedSpecial: new Set<string>(),
+  }).length;
 }
 
+/**
+ * Measures text and generates a complete token budget report.
+ */
 export function estimateTokens(
   text: string,
-  config: Partial<TokenBudgetConfig> = {},
+  config: TokenBudgetInput = {},
 ): TokenEstimationReport {
   const budget = resolveTokenBudget(config);
 
   const characterCount = text.length;
+
   const trimmed = text.trim();
-  const wordCount = trimmed.length === 0 ? 0 : trimmed.split(/\s+/).length;
+
+  const wordCount =
+    trimmed.length === 0
+      ? 0
+      : trimmed.split(/\s+/).length;
+
   const estimatedTokenCount = countLocalTokens(text);
-  const utilizationRatio = estimatedTokenCount / budget.availablePromptBudgetTokens;
-  const oversized = estimatedTokenCount > budget.availablePromptBudgetTokens;
+
+  const utilizationRatio =
+    estimatedTokenCount /
+    budget.availablePromptBudgetTokens;
+
+  const oversized =
+    estimatedTokenCount >
+    budget.availablePromptBudgetTokens;
 
   const warnings: string[] = [];
+
   if (oversized) {
     warnings.push(
-      `Estimated prompt (${String(estimatedTokenCount)} tokens) exceeds available budget (${String(budget.availablePromptBudgetTokens)} tokens).`,
+      `Estimated prompt (${String(
+        estimatedTokenCount,
+      )} tokens) exceeds available budget (${String(
+        budget.availablePromptBudgetTokens,
+      )} tokens).`,
     );
   }
 
@@ -144,27 +197,76 @@ export function estimateTokens(
     destinationLimitTokens: budget.destinationLimitTokens,
     reservedOutputTokens: budget.reservedOutputTokens,
     overheadAllowanceTokens: budget.overheadAllowanceTokens,
-    availablePromptBudgetTokens: budget.availablePromptBudgetTokens,
+    availablePromptBudgetTokens:
+      budget.availablePromptBudgetTokens,
     utilizationRatio,
     oversized,
     warnings,
     budgetGuidance: oversized
-      ? 'Consider full file export, focused continuity mode, or ordered multi-part output. Note: uploading files or splitting messages does not bypass the destination model context limits.'
+      ? 'Consider increasing the destination budget, using Focused Continuity, or explicitly reducing the selected context. Uploading files or splitting messages does not bypass the destination model context limits.'
       : null,
   };
 }
 
-export function splitPromptIntoParts(prompt: string, maxCharsPerPart: number): string[] {
-  if (maxCharsPerPart <= 0 || prompt.length <= maxCharsPerPart) {
+/**
+ * Splits a prompt into ordered character-based parts.
+ *
+ * This is an export utility, not a token-budget bypass.
+ */
+export function splitPromptIntoParts(
+  prompt: string,
+  maxCharsPerPart: number,
+): string[] {
+  if (
+    !Number.isSafeInteger(maxCharsPerPart) ||
+    maxCharsPerPart <= 0
+  ) {
+    throw new Error(
+      'maxCharsPerPart must be a positive safe integer.',
+    );
+  }
+
+  if (prompt.length <= maxCharsPerPart) {
     return [prompt];
   }
 
   const parts: string[] = [];
   let offset = 0;
+
   while (offset < prompt.length) {
-    parts.push(prompt.slice(offset, offset + maxCharsPerPart));
-    offset += maxCharsPerPart;
+    let end = Math.min(
+      offset + maxCharsPerPart,
+      prompt.length,
+    );
+
+    // Avoid splitting a UTF-16 surrogate pair.
+    if (end < prompt.length) {
+      const previousChar = prompt.charCodeAt(end - 1);
+      const nextChar = prompt.charCodeAt(end);
+
+      const splitsSurrogatePair =
+        previousChar >= 0xd800 &&
+        previousChar <= 0xdbff &&
+        nextChar >= 0xdc00 &&
+        nextChar <= 0xdfff;
+
+      if (splitsSurrogatePair) {
+        end -= 1;
+
+        if (end === offset) {
+          end = Math.min(offset + 2, prompt.length);
+        }
+      }
+    }
+
+    parts.push(prompt.slice(offset, end));
+    offset = end;
   }
 
-  return parts.map((part, idx) => `[Part ${String(idx + 1)} of ${String(parts.length)}]\n${part}`);
+  return parts.map(
+    (part, index) =>
+      `[Part ${String(index + 1)} of ${String(
+        parts.length,
+      )}]\n${part}`,
+  );
 }
