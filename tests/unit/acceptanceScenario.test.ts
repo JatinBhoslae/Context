@@ -8,44 +8,58 @@ import {
 import { createSession, deleteSession } from '../../core/storage/sessionStore';
 
 describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
-  it('preserves decisions, switches, preferences, deferred tasks, and working state across 3 sessions', async () => {
+  it('preserves all 7 messages, decisions, switches, preferences, deferred tasks, and working state across 3 sessions', async () => {
     const session = await createSession('Web App Project');
 
-    // 1. Initial conversation
+    // 1. Initial conversation (3 messages)
     const conv1 = await runContextOSPipeline({
       rawContent: [
         'User: We are building a web application. We will use React and PostgreSQL.',
-        'User: Always explain step by step and do not change unrelated code.',
-        'User: Here is our plan:\n1. Setup database\n2. Build authentication\n3. Deploy to production',
+        'Assistant: Understood. React and PostgreSQL.',
+        'User: Always explain step by step and do not change unrelated code. Here is our plan:\n1. Setup database\n2. Build authentication\n3. Deploy to production',
       ].join('\n'),
     });
     const s1 = await importConversationIntoSession(session.sessionId, conv1.cir, 'main');
+    expect(s1.messages).toHaveLength(3);
 
-    // 2. Subsequent conversation: switch React -> Vue, complete database, defer deployment
+    // 2. Subsequent conversation (3 messages): switch React -> Vue, complete database, defer deployment
     const conv2 = await runContextOSPipeline({
       rawContent: [
         'User: Actually, we switched to Vue.',
-        'User: I completed the database task.',
-        'User: Skip deployment for now.',
+        'Assistant: Switched frontend framework to Vue.',
+        'User: I completed the database task. Skip deployment for now.',
       ].join('\n'),
     });
     const s2 = await importConversationIntoSession(session.sessionId, conv2.cir, 'main');
+    expect(s2.messages).toHaveLength(6);
 
-    // 3. Third conversation: fix auth & generate full-session transfer
+    // 3. Third conversation (1 message): fix auth & generate full-session transfer
     const conv3 = await runContextOSPipeline({
       rawContent: 'User: Authentication is fixed and verified.',
     });
     const s3 = await importConversationIntoSession(session.sessionId, conv3.cir, 'main');
 
     expect(s3.version).toBeGreaterThan(s1.version);
-    expect(s3.messages.length).toBeGreaterThanOrEqual(3);
+    expect(s3.messages).toHaveLength(7);
 
-    expect(s3.decisions.length).toBeGreaterThanOrEqual(1);
+    const vueDecision = s3.decisions.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('vue'),
+    );
+    expect(vueDecision).toBeDefined();
+
+    const reactDecision = s3.decisions.find((d) =>
+      (d.selectedOption ?? d.proposedOption).toLowerCase().includes('react'),
+    );
+    expect(reactDecision?.status).toBe('superseded');
 
     const transfer = generateTransferPackage(s3, 'full-session');
     expect(transfer.prompt).toContain('CRP v1.0');
+    expect(transfer.prompt).toContain('Vue');
     expect(transfer.prompt).toContain('PostgreSQL');
+    expect(transfer.prompt).toContain('Authentication is fixed and verified.');
 
-    await deleteSession(s2.sessionId);
+    await deleteSession(s3.sessionId);
   });
 });

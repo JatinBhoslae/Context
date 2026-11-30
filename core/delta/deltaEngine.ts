@@ -16,10 +16,17 @@ export function isVerifiedCRPPromptMessage(text: string): boolean {
   );
 }
 
+function getCanonicalMessageKey(msg: Message): string {
+  if (msg.sourceRef.conversationId && msg.sourceRef.messageId) {
+    return `${msg.sourceRef.platform}::${msg.sourceRef.conversationId}::${msg.sourceRef.messageId}`;
+  }
+  return msg.id;
+}
+
 /**
  * Deduplicates incoming messages against existing session messages.
- * Uses source message ID + source conversation ID + contentHash for idempotent re-imports,
- * while preserving legitimate repeated messages with distinct source turns.
+ * Uses canonical message identity (platform + source conversation + source message ID,
+ * or deterministic CIR message ID for pasted transcripts) so unrelated conversations never collide.
  */
 export function deduplicateMessagesForSession(
   existingMessages: Message[],
@@ -27,10 +34,7 @@ export function deduplicateMessagesForSession(
 ): { added: Message[]; updated: Message[]; skippedRecursivePrompts: number } {
   const existingBySourceKey = new Map<string, Message>();
   for (const msg of existingMessages) {
-    if (msg.sourceRef.messageId) {
-      const key = `${msg.sourceRef.conversationId ?? ''}::${msg.sourceRef.messageId}`;
-      existingBySourceKey.set(key, msg);
-    }
+    existingBySourceKey.set(getCanonicalMessageKey(msg), msg);
   }
 
   const added: Message[] = [];
@@ -47,17 +51,15 @@ export function deduplicateMessagesForSession(
       continue;
     }
 
-    if (msg.sourceRef.messageId) {
-      const key = `${msg.sourceRef.conversationId ?? ''}::${msg.sourceRef.messageId}`;
-      const existing = existingBySourceKey.get(key);
-      if (existing) {
-        const existingHash = existing.versions[existing.versions.length - 1]?.contentHash;
-        const incomingHash = activeVersion?.contentHash;
-        if (existingHash !== incomingHash) {
-          updated.push(msg);
-        }
-        continue;
+    const key = getCanonicalMessageKey(msg);
+    const existing = existingBySourceKey.get(key);
+    if (existing) {
+      const existingHash = existing.versions[existing.versions.length - 1]?.contentHash;
+      const incomingHash = activeVersion?.contentHash;
+      if (existingHash !== incomingHash) {
+        updated.push(msg);
       }
+      continue;
     }
 
     added.push(msg);
