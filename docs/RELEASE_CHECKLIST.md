@@ -30,4 +30,3 @@ ContextOS is a local-first conversational context reconstruction and transfer en
   1. Compact Popup with generated `CRP v1.0` context.
   2. Workspace view with Session Teleportation and Context DNA inspection.
   3. Options page showing local-first privacy & token budget settings.
-

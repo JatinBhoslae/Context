@@ -25,4 +25,3 @@ Load `.output/chrome-mv3` as an unpacked extension in `chrome://extensions` with
   npm run build
   npm run test:e2e
   ```
-

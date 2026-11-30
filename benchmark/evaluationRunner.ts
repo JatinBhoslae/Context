@@ -50,7 +50,7 @@ export async function generateEvaluationPackages(
     } else {
       const result = await runContextOSPipeline(
         { rawContent: fixture.rawTranscript },
-        { mode: 'focused-continuity' },
+        { mode: 'focused-continuity', destinationLimitTokens: 2048 },
       );
       promptText = result.finalPrompt;
     }

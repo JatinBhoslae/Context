@@ -36,13 +36,13 @@ function getSectionsForAblation(mode: AblationMode): CRPSectionId[] {
     case 'transcript-plus-protocol':
       return ['A', 'L'];
     case 'without-behavioral-fingerprint':
-      return ALL_SECTIONS.filter((s) => s !== 'E' && s !== 'F');
+      return ALL_SECTIONS.filter((s) => s !== 'D' && s !== 'E');
     case 'without-negative-memory':
-      return ALL_SECTIONS.filter((s) => s !== 'G');
-    case 'without-decision-ledger':
       return ALL_SECTIONS.filter((s) => s !== 'H');
+    case 'without-decision-ledger':
+      return ALL_SECTIONS.filter((s) => s !== 'G');
     case 'without-session-checkpoint':
-      return ALL_SECTIONS.filter((s) => s !== 'K');
+      return ALL_SECTIONS.filter((s) => s !== 'C' && s !== 'M');
     case 'complete-context-dna':
     case 'transcript-only':
       return ALL_SECTIONS;

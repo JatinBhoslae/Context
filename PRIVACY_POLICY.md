@@ -18,4 +18,3 @@ ContextOS is a **local-first** Chrome Manifest V3 browser extension. It is desig
 ## Data Deletion
 
 You can delete all locally stored sessions and settings at any time from the ContextOS Workspace or Options page, or by uninstalling the extension.
-
