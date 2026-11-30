@@ -5,12 +5,13 @@ import type {
   TransferMode,
   TransferResult,
 } from '../../types/session';
-import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
-import { computeTokenSimilarity } from '../context-dna/textAnalysis';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
+import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
+import { computeTokenSimilarity } from '../context-dna/textAnalysis';
 import { computeSessionDelta, deduplicateMessagesForSession } from '../delta/deltaEngine';
 import { getSession, saveSession } from '../storage/sessionStore';
+import { resolveTokenBudget } from '../tokenization/tokenManager';
 import { buildSessionStateAndCheckpoint } from './sessionStateEngine';
 
 export async function importConversationIntoSession(
@@ -56,10 +57,6 @@ export async function importConversationIntoSession(
     id: session.sessionId,
     messages: allMessages,
   };
-
-  if (added.length === 0 && updated.length === 0 && session.messages.length > 0) {
-    return session;
-  }
 
   const dna = extractContextDNA(mergedCir);
   const behavior = analyzeBehaviorAndNegativeMemory(mergedCir);
@@ -169,17 +166,17 @@ export interface GenerateTransferOptions {
   excludeBehavioralContext?: boolean | undefined;
   destinationLimitTokens?: number | undefined;
   reservedOutputTokens?: number | undefined;
+  overheadAllowanceTokens?: number | undefined;
 }
 
-export async function generateTransferPackage(
+/** Builds a synthetic conversation from stored session messages.
+ * Reconstruction is not proof of the original source's completeness.
+ */
+function buildSessionCir(
   session: LogicalSession,
-  mode: TransferMode,
-  knownDestinationBaseVersion?: number,
-  options: GenerateTransferOptions = {},
-): Promise<TransferResult> {
-  const warnings: string[] = [];
-
-  const buildSessionCir = (messages: typeof session.messages): Conversation => ({
+  messages: LogicalSession['messages'],
+): Conversation {
+  return {
     schemaVersion: 1,
     id: session.sessionId,
     sourceConversationId: session.sourceConnections[0]?.sourceConversationId ?? null,
@@ -192,15 +189,15 @@ export async function generateTransferPackage(
       capturedAt: session.updatedAt,
       platform: (session.sourceConnections[0]?.platform ?? 'pasted-text') as Conversation['captureMetadata']['platform'],
       sourceType: 'pasted-text',
-      captureMethod: 'manual-paste' as Conversation['captureMetadata']['captureMethod'],
+      captureMethod: 'manual-paste',
       sourceUrl: null,
       sourceFilename: null,
       capturedMessageCount: messages.length,
-      completenessVerified: session.sourceConnections.length > 0 && messages.length > 0,
+      completenessVerified: false,
       verificationReason:
         session.sourceConnections.length > 0
-          ? 'Reconstructed from imported session sources'
-          : 'No imported source conversations',
+          ? 'Reconstructed session history. Original source completeness has not been independently verified.'
+          : 'No imported source conversations.',
       missingOrUnsupportedContent: [],
       duplicateRecords: [],
       warnings: [],
@@ -221,104 +218,72 @@ export async function generateTransferPackage(
     },
     deltas: [],
     integrityReport: null,
+  };
+}
+
+/**
+ * Compiles all session transfer modes through one canonical budget and
+ * privacy-aware output pipeline. Full and delta transfers retain all
+ * requested transcript messages, reporting oversized output rather than
+ * silently truncating it. Checkpoint mode intentionally omits the transcript.
+ */
+export async function generateTransferPackage(
+  session: LogicalSession,
+  mode: TransferMode,
+  knownDestinationBaseVersion?: number,
+  options: GenerateTransferOptions = {},
+): Promise<TransferResult> {
+  const resolvedBudget = resolveTokenBudget({
+    destinationLimitTokens: options.destinationLimitTokens,
+    reservedOutputTokens: options.reservedOutputTokens,
+    overheadAllowanceTokens: options.overheadAllowanceTokens,
   });
+  const redactSecrets = options.redactSecrets ?? true;
+  const warnings: string[] = [];
 
-  if (mode === 'incremental-delta') {
-    const latestDelta = session.deltas[session.deltas.length - 1] ?? null;
-    const changedSet = new Set([
-      ...(latestDelta?.addedMessageIds ?? []),
-      ...(latestDelta?.updatedMessageIds ?? []),
-    ]);
-    const deltaMessages = session.messages.filter((m) => changedSet.has(m.id));
-    const deltaCir = buildSessionCir(deltaMessages);
-    const dna = session.contextDna ?? extractContextDNA(buildSessionCir(session.messages));
-    const behavior = analyzeBehaviorAndNegativeMemory(buildSessionCir(session.messages));
-    const sessionState = buildSessionStateAndCheckpoint(
-      buildSessionCir(session.messages),
-      dna,
-      behavior.negativeMemory,
+  const isDelta = mode === 'incremental-delta';
+  const isCheckpoint = mode === 'checkpoint';
+  const latestDelta = isDelta ? session.deltas[session.deltas.length - 1] ?? null : null;
+  const baseMismatch = isDelta && (
+    knownDestinationBaseVersion === undefined ||
+    latestDelta === null ||
+    latestDelta.baseSessionVersion !== knownDestinationBaseVersion ||
+    latestDelta.targetSessionVersion !== session.version
+  );
+
+  if (baseMismatch) {
+    warnings.push(
+      'Destination base session version is unknown or mismatched, or the delta is stale; use a full-session transfer instead.',
     );
-    const compiledRaw = await compileContextPrompt({
-      conversation: deltaCir,
-      contextDna: dna,
-      decisionLedger: dna.decisionLedger,
-      technicalIndex: dna.technicalIndex,
-      behavioralFingerprint: behavior.fingerprint,
-      styleBlueprint: behavior.styleBlueprint,
-      negativeMemory: behavior.negativeMemory,
-      timeline: sessionState.timeline,
-      referenceIndex: sessionState.referenceIndex,
-      checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
-      integrityReport: null,
-      privacyOptions: {
-        excludeBehavioralContext: options.excludeBehavioralContext,
-      },
-      mode: 'full-continuity',
-      format: 'markdown',
-    });
-    const finalized = await finalizeCompiledOutput(compiledRaw, {
-      redactSecrets: options.redactSecrets ?? true,
-      destinationLimitTokens: options.destinationLimitTokens,
-      reservedOutputTokens: options.reservedOutputTokens,
-    });
-    const compiled = finalized.compiled;
-
-    if (
-      knownDestinationBaseVersion === undefined ||
-      !latestDelta ||
-      latestDelta.baseSessionVersion !== knownDestinationBaseVersion
-    ) {
-      warnings.push(
-        'Destination base session version is unknown or mismatched; recommend full-session transfer.',
-      );
-      return {
-        mode: 'incremental-delta',
-        recommendedFallback: 'full-session',
-        requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
-        sessionVersion: session.version,
-        prompt: compiled.prompt,
-        delta: latestDelta,
-        warnings: [...warnings, ...compiled.warnings],
-        compilation: {
-          tokenEstimate: compiled.estimatedTokenCount,
-          characterCount: compiled.prompt.length,
-          contentIntegrityHash: compiled.contentIntegrityHash,
-          includedMessageIds: compiled.includedMessageIds,
-          omittedMessageIds: compiled.omittedMessageIds,
-          includedSections: compiled.includedSections,
-          privacyApplied: finalized.privacyApplied,
-          redactionCount: finalized.redactionCount,
-        },
-      };
-    }
-
+    // An unverified or stale delta must not be presented as a usable prompt.
     return {
-      mode: 'incremental-delta',
-      recommendedFallback: null,
-      requiredBaseVersion: latestDelta.baseSessionVersion,
+      mode,
+      recommendedFallback: 'full-session',
+      requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
       sessionVersion: session.version,
-      prompt: compiled.prompt,
+      prompt: '',
       delta: latestDelta,
-      warnings: [...warnings, ...compiled.warnings],
-      compilation: {
-        tokenEstimate: compiled.estimatedTokenCount,
-        characterCount: compiled.prompt.length,
-        contentIntegrityHash: compiled.contentIntegrityHash,
-        includedMessageIds: compiled.includedMessageIds,
-        omittedMessageIds: compiled.omittedMessageIds,
-        includedSections: compiled.includedSections,
-        privacyApplied: finalized.privacyApplied,
-        redactionCount: finalized.redactionCount,
-      },
+      warnings,
     };
   }
 
-  const fullCir = buildSessionCir(session.messages);
+  const fullCir = buildSessionCir(session, session.messages);
   const dna = session.contextDna ?? extractContextDNA(fullCir);
-  const behavior = analyzeBehaviorAndNegativeMemory(fullCir);
+  const behavior = analyzeBehaviorAndNegativeMemory(fullCir, {
+    excludeBehavioralContext: options.excludeBehavioralContext,
+  });
   const sessionState = buildSessionStateAndCheckpoint(fullCir, dna, behavior.negativeMemory);
+
+  const changedIds = new Set([
+    ...(latestDelta?.addedMessageIds ?? []),
+    ...(latestDelta?.updatedMessageIds ?? []),
+  ]);
+  const transferCir = isDelta
+    ? buildSessionCir(session, session.messages.filter((message) => changedIds.has(message.id)))
+    : fullCir;
+
   const compiledRaw = await compileContextPrompt({
-    conversation: mode === 'checkpoint' ? buildSessionCir([]) : fullCir,
+    conversation: transferCir,
     contextDna: dna,
     decisionLedger: dna.decisionLedger,
     technicalIndex: dna.technicalIndex,
@@ -331,35 +296,44 @@ export async function generateTransferPackage(
     integrityReport: null,
     privacyOptions: {
       excludeBehavioralContext: options.excludeBehavioralContext,
+      redactSecrets,
     },
-    mode: mode === 'checkpoint' ? 'custom' : 'full-continuity',
+    budget: {
+      maxEstimatedTokens: resolvedBudget.availablePromptBudgetTokens,
+    },
+    mode: isCheckpoint ? 'custom' : 'full-continuity',
     format: 'markdown',
-    ...(mode === 'checkpoint'
-      ? { customSections: ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N'] as const }
-      : {}),
+    customSections: isCheckpoint
+      ? ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N']
+      : undefined,
   });
+
   const finalized = await finalizeCompiledOutput(compiledRaw, {
-    redactSecrets: options.redactSecrets ?? true,
-    destinationLimitTokens: options.destinationLimitTokens,
-    reservedOutputTokens: options.reservedOutputTokens,
+    redactSecrets,
+    resolvedBudget,
   });
   const compiled = finalized.compiled;
 
   return {
     mode,
     recommendedFallback: null,
-    requiredBaseVersion: null,
+    requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
     sessionVersion: session.version,
     prompt: compiled.prompt,
-    delta: null,
-    warnings: [...warnings, ...compiled.warnings],
+    delta: latestDelta,
+    warnings: [...new Set([...warnings, ...compiled.warnings, ...finalized.tokenReport.warnings])],
     compilation: {
       tokenEstimate: compiled.estimatedTokenCount,
-      characterCount: compiled.prompt.length,
+      characterCount: compiled.characterCount,
       contentIntegrityHash: compiled.contentIntegrityHash,
+      tokenReport: finalized.tokenReport,
       includedMessageIds: compiled.includedMessageIds,
       omittedMessageIds: compiled.omittedMessageIds,
+      mandatoryMessageIds: compiled.mandatoryMessageIds ?? [],
       includedSections: compiled.includedSections,
+      omittedSections: compiled.omittedSections ?? [],
+      availablePromptBudgetTokens: compiled.availablePromptBudgetTokens ?? resolvedBudget.availablePromptBudgetTokens,
+      oversized: compiled.oversized ?? finalized.tokenReport.oversized,
       privacyApplied: finalized.privacyApplied,
       redactionCount: finalized.redactionCount,
     },
