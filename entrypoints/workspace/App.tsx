@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { exportRawCIRJson, exportRedactedCIRJson } from '../../core/privacy/privacyEngine';
 import {
   runContextOSPipeline,
   type PipelineExecutionResult,
@@ -198,15 +199,22 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          handleDownload(
-                            JSON.stringify(result.cir, null, 2),
-                            'contextos-cir.json',
-                            'application/json',
-                          );
+                          const { json } = exportRedactedCIRJson(result.cir);
+                          handleDownload(json, 'contextos-cir-redacted.json', 'application/json');
                         }}
                         className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700"
                       >
-                        Export .json
+                        Export Redacted .json
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const { json } = exportRawCIRJson(result.cir);
+                          handleDownload(json, 'contextos-cir-raw.json', 'application/json');
+                        }}
+                        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-amber-300"
+                      >
+                        Export Raw .json
                       </button>
                     </div>
                   </div>
