@@ -9,7 +9,12 @@ import {
 } from '../../types/compiler';
 import { computeContentHash } from '../integrity/contentHash';
 import { redactSensitiveText, type RedactionResult } from '../privacy/privacyEngine';
-import { countLocalTokens, DEFAULT_TOKEN_BUDGET, estimateTokens } from '../tokenization/tokenManager';
+import {
+  countLocalTokens,
+  DEFAULT_TOKEN_BUDGET,
+  estimateTokens,
+  resolveTokenBudget,
+} from '../tokenization/tokenManager';
 import {
   CRP_INITIALIZATION_INSTRUCTIONS,
   wrapImportedContentSafely,
@@ -134,7 +139,9 @@ export async function compileContextPrompt(
     input.budget?.maxEstimatedTokens ??
     (input.budget?.maxCharacters !== undefined
       ? Math.max(1, Math.floor(input.budget.maxCharacters / 4))
-      : undefined);
+      : mode === 'focused-continuity'
+        ? resolveTokenBudget().availablePromptBudgetTokens
+        : undefined);
 
   const importantMessageIds = new Set<string>();
   for (const d of input.decisionLedger) {
