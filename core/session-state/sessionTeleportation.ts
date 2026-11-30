@@ -22,11 +22,32 @@ export async function importConversationIntoSession(
     throw new Error(`Session ${sessionId} not found.`);
   }
 
-  const dna = extractContextDNA(incomingCir);
-  const behavior = analyzeBehaviorAndNegativeMemory(incomingCir);
-  const sessionState = buildSessionStateAndCheckpoint(incomingCir, dna, behavior.negativeMemory);
-
   const { added, updated } = deduplicateMessagesForSession(session.messages, incomingCir.messages);
+  if (added.length === 0 && updated.length === 0) {
+    return session;
+  }
+
+  const updatedMap = new Map(updated.map((m) => [m.id, m]));
+  const mergedMessages = session.messages.map((existing) => {
+    const incoming = updatedMap.get(existing.id);
+    if (!incoming) return existing;
+    const newVersion = incoming.versions[0];
+    if (!newVersion) return existing;
+    return {
+      ...existing,
+      activeVersionId: newVersion.versionId,
+      versions: [...existing.versions, { ...newVersion, versionIndex: existing.versions.length }],
+    };
+  });
+  const allMessages = [...mergedMessages, ...added];
+  const mergedCir: Conversation = {
+    ...incomingCir,
+    messages: allMessages,
+  };
+
+  const dna = extractContextDNA(mergedCir);
+  const behavior = analyzeBehaviorAndNegativeMemory(mergedCir);
+  const sessionState = buildSessionStateAndCheckpoint(mergedCir, dna, behavior.negativeMemory);
   const delta = computeSessionDelta({
     session,
     incomingCir,
@@ -56,25 +77,25 @@ export async function importConversationIntoSession(
         messageCount: added.length,
       },
     ],
-    messages: [...session.messages, ...added],
+    messages: allMessages,
     checkpoints: [...session.checkpoints, sessionState.checkpoint],
     versionHistory: [
       ...session.versionHistory,
       {
         version: nextVersion,
         createdAt: now,
-        summary: `Imported ${String(added.length)} message(s) from ${incomingCir.captureMetadata.platform}`,
+        summary: `Imported ${String(added.length)} added, ${String(updated.length)} updated message(s) from ${incomingCir.captureMetadata.platform}`,
         branchId,
-        messageCount: session.messages.length + added.length,
+        messageCount: allMessages.length,
       },
     ],
     contextDna: dna,
-    decisions: [...session.decisions, ...dna.decisionLedger],
-    negativeMemory: [...session.negativeMemory, ...behavior.negativeMemory.records],
+    decisions: dna.decisionLedger,
+    negativeMemory: behavior.negativeMemory.records,
     tasks: [
-      ...session.tasks,
       ...(sessionState.state.activeTask ? [sessionState.state.activeTask] : []),
       ...sessionState.state.pendingTasks,
+      ...sessionState.state.completedTasks,
     ],
     deltas: [...session.deltas, delta],
   };
@@ -93,12 +114,12 @@ export function previewBranchMerge(
 
   for (let i = 0; i < session.decisions.length; i++) {
     const d1 = session.decisions[i];
-    if (!d1 || d1.status !== 'confirmed') {
+    if (!d1 || (d1.status !== 'confirmed' && d1.status !== 'conflicted')) {
       continue;
     }
     for (let j = i + 1; j < session.decisions.length; j++) {
       const d2 = session.decisions[j];
-      if (!d2 || d2.status !== 'confirmed') {
+      if (!d2 || (d2.status !== 'confirmed' && d2.status !== 'conflicted')) {
         continue;
       }
       if (
@@ -134,6 +155,23 @@ export function generateTransferPackage(
 
   if (mode === 'incremental-delta') {
     const latestDelta = session.deltas[session.deltas.length - 1] ?? null;
+    const addedSet = new Set(latestDelta?.addedMessageIds ?? []);
+    const addedMessagesText = session.messages
+      .filter((m) => addedSet.has(m.id))
+      .map((m) => {
+        const v = m.versions.find((ver) => ver.versionId === m.activeVersionId) ?? m.versions[0];
+        return `[${m.role.toUpperCase()}]: ${v?.normalizedText ?? ''}`;
+      })
+      .join('\n');
+
+    const deltaPrompt = [
+      `## [A] ContextOS Incremental Delta (CRP v1.0)`,
+      `- Session: ${session.title} (${session.sessionId})`,
+      `- Base Version: v${String(latestDelta?.baseSessionVersion ?? 0)} -> v${String(session.version)}`,
+      `## [B] Added Messages (${String(latestDelta?.addedMessageIds.length ?? 0)})`,
+      addedMessagesText || '- None',
+    ].join('\n');
+
     if (
       knownDestinationBaseVersion === undefined ||
       !latestDelta ||
@@ -147,7 +185,7 @@ export function generateTransferPackage(
         recommendedFallback: 'full-session',
         requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
         sessionVersion: session.version,
-        prompt: `ContextOS Delta (Base v${String(latestDelta?.baseSessionVersion ?? 0)} -> v${String(session.version)}): ${String(latestDelta?.addedMessageIds.length ?? 0)} new message(s).`,
+        prompt: deltaPrompt,
         delta: latestDelta,
         warnings,
       };
@@ -158,7 +196,7 @@ export function generateTransferPackage(
       recommendedFallback: null,
       requiredBaseVersion: latestDelta.baseSessionVersion,
       sessionVersion: session.version,
-      prompt: `ContextOS Delta (Base v${String(latestDelta.baseSessionVersion)} -> v${String(session.version)}): ${String(latestDelta.addedMessageIds.length)} new message(s).`,
+      prompt: deltaPrompt,
       delta: latestDelta,
       warnings,
     };
@@ -166,23 +204,54 @@ export function generateTransferPackage(
 
   if (mode === 'checkpoint') {
     const latestCheckpoint = session.checkpoints[session.checkpoints.length - 1];
+    const confirmedDecisions = session.decisions
+      .filter((d) => d.status === 'confirmed')
+      .map((d) => `- ${d.subject}: ${d.selectedOption ?? d.proposedOption}`)
+      .join('\n');
+    const checkpointPrompt = [
+      `## [A] ContextOS Continuation Checkpoint (CRP v1.0)`,
+      `- Session: ${session.title} (v${String(session.version)})`,
+      `- Objective: ${latestCheckpoint?.currentObjective ?? 'Not specified'}`,
+      `- Continuation Point: ${latestCheckpoint?.suggestedContinuationPoint ?? 'No continuation point.'}`,
+      `## [G] Confirmed Decisions`,
+      confirmedDecisions || '- None',
+    ].join('\n');
     return {
       mode: 'checkpoint',
       recommendedFallback: null,
       requiredBaseVersion: null,
       sessionVersion: session.version,
-      prompt: `ContextOS Checkpoint v${String(session.version)}: ${latestCheckpoint?.suggestedContinuationPoint ?? 'No continuation point.'}`,
+      prompt: checkpointPrompt,
       delta: null,
       warnings,
     };
   }
+
+  const transcript = session.messages
+    .map((m) => {
+      const v = m.versions.find((ver) => ver.versionId === m.activeVersionId) ?? m.versions[0];
+      return `[${m.role.toUpperCase()} | ${m.id}]\n${v?.normalizedText ?? ''}`;
+    })
+    .join('\n\n');
+  const confirmedDecisions = session.decisions
+    .filter((d) => d.status === 'confirmed')
+    .map((d) => `- ${d.subject}: ${d.selectedOption ?? d.proposedOption}`)
+    .join('\n');
+  const fullPrompt = [
+    `## [A] ContextOS Full Session Transfer (CRP v1.0)`,
+    `- Session: ${session.title} (v${String(session.version)}, ${String(session.messages.length)} messages)`,
+    `## [G] Confirmed Decisions`,
+    confirmedDecisions || '- None',
+    `## [L] Accumulated Conversation Transcript`,
+    transcript || '- Empty',
+  ].join('\n\n');
 
   return {
     mode: 'full-session',
     recommendedFallback: null,
     requiredBaseVersion: null,
     sessionVersion: session.version,
-    prompt: `ContextOS Full Session v${String(session.version)}: ${String(session.messages.length)} message(s).`,
+    prompt: fullPrompt,
     delta: null,
     warnings,
   };

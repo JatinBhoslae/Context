@@ -99,15 +99,21 @@ export function buildConversationStateAndTimeline(
       ) {
         const candidates = allTasks.filter((t) => t.status === 'active' || t.status === 'pending');
         let target: StateTaskItem | undefined;
-        let bestSim = 0;
-        for (const candidate of candidates) {
-          const sim = computeTokenSimilarity(candidate.title, sentence);
-          if (sim > bestSim) {
-            bestSim = sim;
-            target = candidate;
+        const stepMatch = /\bstep\s+(\d+)\b/i.exec(sentence);
+        if (stepMatch?.[1]) {
+          const stepNum = Number(stepMatch[1]);
+          target = candidates.find((c) => c.orderInPlan === stepNum);
+        }
+        if (!target) {
+          let bestSim = 0;
+          for (const candidate of candidates) {
+            const sim = computeTokenSimilarity(candidate.title, sentence);
+            if (sim > bestSim) {
+              bestSim = sim;
+              target = candidate;
+            }
           }
         }
-        target ??= candidates[0];
         if (target) {
           target.status = 'completed';
         }
