@@ -166,7 +166,7 @@ const ASSIGNMENT_VALUE_PATTERN =
     .source;
 
 const SECRET_ASSIGNMENT_PATTERN = new RegExp(
-  String.raw`(?<![\w-])(["']?(${ASSIGNMENT_KEY_PATTERN})["']?\s*[:=]\s*)(${ASSIGNMENT_VALUE_PATTERN})`,
+  String.raw`(?<![\w-])(["']?(${ASSIGNMENT_KEY_PATTERN})["']?[ \t]*[:=][ \t]*)(${ASSIGNMENT_VALUE_PATTERN})`,
   'gi',
 );
 
@@ -386,7 +386,13 @@ function redactSecretAssignments(
 
       if (
         value.length === 0 ||
-        isRedactedValue(value)
+        isRedactedValue(value) ||
+        (
+          !isQuoted &&
+          isRedactedValue(
+            value.replace(/[.!?]+$/g, ''),
+          )
+        )
       ) {
         return match;
       }
