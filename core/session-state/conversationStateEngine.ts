@@ -6,7 +6,16 @@ import type {
   ConversationState,
   StateTaskItem,
 } from '../../types/sessionState';
-import { createEvidence, segmentSentences } from '../context-dna/textAnalysis';
+import {
+  computeTokenSimilarity,
+  createEvidence,
+  segmentSentences,
+} from '../context-dna/textAnalysis';
+
+const NEGATED_COMPLETION_PATTERN =
+  /\b(not|haven't|have not|hasn't|has not|didn't|did not|never|incomplete|unfinished)\b/i;
+const PLAN_CONTEXT_PATTERN =
+  /\b(plan|steps|tasks|todo|roadmap|phases|implement|build|complete|let's|we will)\b/i;
 
 const ORDERED_ITEM_REGEX = /^\s*(\d+)\.\s+(.+)$/gm;
 const USER_DONE_PATTERN = /\b(completed|done with|finished|verified|works now|passed)\b/i;
@@ -43,29 +52,32 @@ export function buildConversationStateAndTimeline(
       }
     }
 
-    // Parse ordered lists (e.g., study plans or step-by-step tasks)
-    for (const match of text.matchAll(ORDERED_ITEM_REGEX)) {
-      const orderNum = Number(match[1]);
-      const title = match[2]?.trim();
-      if (title && !Number.isNaN(orderNum)) {
-        allTasks.push({
-          id: crypto.randomUUID(),
-          title,
-          status: 'pending',
-          orderInPlan: orderNum,
-          sourceMessageId: message.id,
-          assertionStatus: message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
-          evidence: [
-            createEvidence({
-              conversationId: conversation.id,
-              message,
-              supportingText: match[0].trim(),
-              extractionMethod: 'pattern-match',
-              assertionStatus:
-                message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
-            }),
-          ],
-        });
+    // Parse ordered lists only when the message indicates a task plan
+    if (PLAN_CONTEXT_PATTERN.test(text)) {
+      for (const match of text.matchAll(ORDERED_ITEM_REGEX)) {
+        const orderNum = Number(match[1]);
+        const title = match[2]?.trim();
+        if (title && !Number.isNaN(orderNum)) {
+          allTasks.push({
+            id: crypto.randomUUID(),
+            title,
+            status: 'pending',
+            orderInPlan: orderNum,
+            sourceMessageId: message.id,
+            assertionStatus:
+              message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+            evidence: [
+              createEvidence({
+                conversationId: conversation.id,
+                message,
+                supportingText: match[0].trim(),
+                extractionMethod: 'pattern-match',
+                assertionStatus:
+                  message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+              }),
+            ],
+          });
+        }
       }
     }
 
@@ -80,8 +92,22 @@ export function buildConversationStateAndTimeline(
         if (target) {
           target.status = 'blocked';
         }
-      } else if (message.role === 'user' && USER_DONE_PATTERN.test(sentence)) {
-        const target = allTasks.find((t) => t.status === 'active' || t.status === 'pending');
+      } else if (
+        message.role === 'user' &&
+        USER_DONE_PATTERN.test(sentence) &&
+        !NEGATED_COMPLETION_PATTERN.test(sentence)
+      ) {
+        const candidates = allTasks.filter((t) => t.status === 'active' || t.status === 'pending');
+        let target: StateTaskItem | undefined;
+        let bestSim = 0;
+        for (const candidate of candidates) {
+          const sim = computeTokenSimilarity(candidate.title, sentence);
+          if (sim > bestSim) {
+            bestSim = sim;
+            target = candidate;
+          }
+        }
+        target ??= candidates[0];
         if (target) {
           target.status = 'completed';
         }

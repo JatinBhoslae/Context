@@ -26,6 +26,7 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
   const conflicts: ConflictRecord[] = [];
 
   let lastAssistantProposal: DecisionLedgerEntry | null = null;
+  let lastProposalOrderIndex = -1;
 
   for (const message of conversation.messages) {
     const activeVersion =
@@ -37,11 +38,23 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
     const sentences = segmentSentences(activeVersion.normalizedText);
 
     for (const sentence of sentences) {
+      const trimmedSentence = sentence.trim();
+      if (
+        trimmedSentence.endsWith('?') ||
+        /^(should|can|could|would|what|which|how)\b/i.test(trimmedSentence)
+      ) {
+        continue;
+      }
+
       if (message.role === 'user') {
         if (isExplicitRejection(sentence)) {
           continue;
         }
-        if (isExplicitConfirmation(sentence) && lastAssistantProposal) {
+        if (
+          isExplicitConfirmation(sentence) &&
+          lastAssistantProposal &&
+          message.orderIndex <= lastProposalOrderIndex + 1
+        ) {
           lastAssistantProposal.status = 'confirmed';
           lastAssistantProposal.selectedOption = lastAssistantProposal.proposedOption;
           lastAssistantProposal.supportingMessageIds.push(message.id);
@@ -111,6 +124,7 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
 
           ledger.push(proposal);
           lastAssistantProposal = proposal;
+          lastProposalOrderIndex = message.orderIndex;
         }
       }
     }
@@ -135,11 +149,6 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
   }
 
   return { decisions, decisionLedger: ledger, conflicts };
-}
-
-function inferSubject(option: string): string {
-  const words = option.split(/\s+/).slice(0, 4).join(' ');
-  return words.length > 0 ? words : 'General Decision';
 }
 
 function createUserConfirmedEntry(
@@ -221,4 +230,21 @@ function handlePotentialSupersedeOrConflict(
       });
     }
   }
+}
+
+function inferSubject(option: string): string {
+  const lower = option.toLowerCase();
+  if (/\b(react|vue|angular|svelte|next\.?js)\b/.test(lower)) {
+    return 'frontend-framework';
+  }
+  if (/\b(postgres|postgresql|mysql|sqlite|mongodb|redis|indexeddb)\b/.test(lower)) {
+    return 'database';
+  }
+  if (/\b(rest|graphql|grpc|trpc)\b/.test(lower)) {
+    return 'api-protocol';
+  }
+  if (/\b(vitest|jest|playwright|cypress)\b/.test(lower)) {
+    return 'testing-framework';
+  }
+  return lower.split(/\s+/).slice(0, 3).join(' ');
 }

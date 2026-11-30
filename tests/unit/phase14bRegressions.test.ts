@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { runContextOSPipeline } from '../../core/compiler/pipelineOrchestrator';
+
+describe('Phase 14B — Deep Context Intelligence Regression Tests', () => {
+  it('does not classify questions as confirmed decisions', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: 'User: Should we use React?\nAssistant: React is one option.',
+    });
+    const confirmed = result.dna.decisionLedger.filter((d) => d.status === 'confirmed');
+    expect(confirmed).toHaveLength(0);
+  });
+
+  it('recognizes React -> Vue switch as superseding frontend-framework decision', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: We will use React.',
+        'Assistant: Using React.',
+        'User: Actually, we switched to Vue.',
+      ].join('\n'),
+    });
+    const reactEntry = result.dna.decisionLedger.find((d) =>
+      d.proposedOption.toLowerCase().includes('react'),
+    );
+    const vueEntry = result.dna.decisionLedger.find((d) =>
+      d.proposedOption.toLowerCase().includes('vue'),
+    );
+    expect(reactEntry?.status).toBe('superseded');
+    expect(vueEntry?.status).toBe('confirmed');
+    expect(vueEntry?.subject).toBe('frontend-framework');
+  });
+
+  it('handles negated completion statements and out-of-order task completion', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: Here is our implementation plan:\n1. Setup database\n2. Build authentication\n3. Add tests',
+        'User: I have not completed authentication.',
+        'User: I completed the tests task.',
+      ].join('\n'),
+    });
+
+    const authTask = result.sessionState.state.pendingTasks.find((t) =>
+      t.title.toLowerCase().includes('authentication'),
+    );
+    const testTask = result.sessionState.state.completedTasks.find((t) =>
+      t.title.toLowerCase().includes('tests'),
+    );
+    expect(authTask).toBeDefined();
+    expect(testTask).toBeDefined();
+  });
+
+  it('ignores ordinary numbered explanation lists that are not task plans', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'Assistant: There are two reasons why caching helps:\n1. Lower latency\n2. Reduced database load',
+      ].join('\n'),
+    });
+    expect(result.sessionState.state.pendingTasks).toHaveLength(0);
+  });
+
+  it('resolves "the second option" to the actual second numbered option', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'Assistant: Here are two options:\n1. Redis TTL\n2. Promise deduplication',
+        'User: Let us implement the second option.',
+      ].join('\n'),
+    });
+    const entry = result.sessionState.referenceIndex.entries.find(
+      (e) => e.phrase.toLowerCase() === 'the second option',
+    );
+    expect(entry).toBeDefined();
+    expect(entry?.candidates[0]?.label).toContain('Promise deduplication');
+  });
+
+  it('never resolves an earlier "next" reference using tasks introduced later', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: ['User: What is next?', 'User: Here is our plan:\n1. Future task'].join('\n'),
+    });
+    const entry = result.sessionState.referenceIndex.entries.find(
+      (e) => e.phrase.toLowerCase() === 'next',
+    );
+    expect(entry).toBeDefined();
+    expect(entry?.candidates).toHaveLength(0);
+  });
+});

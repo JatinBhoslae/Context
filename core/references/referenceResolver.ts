@@ -18,6 +18,7 @@ export function resolveConversationalReferences(
   state: ConversationState,
 ): ConversationalReferenceIndex {
   const entries: ReferenceResolutionEntry[] = [];
+  const messageOrderById = new Map(conversation.messages.map((m) => [m.id, m.orderIndex]));
 
   for (const message of conversation.messages) {
     if (message.role !== 'user') {
@@ -37,7 +38,15 @@ export function resolveConversationalReferences(
           continue;
         }
 
-        const candidates = findCandidatesForPhrase(phrase.toLowerCase(), message.id, dna, state);
+        const candidates = findCandidatesForPhrase(
+          phrase.toLowerCase(),
+          message.id,
+          message.orderIndex,
+          conversation,
+          messageOrderById,
+          dna,
+          state,
+        );
         entries.push({
           id: crypto.randomUUID(),
           phrase,
@@ -65,13 +74,43 @@ export function resolveConversationalReferences(
 function findCandidatesForPhrase(
   phrase: string,
   sourceMessageId: string,
+  currentOrderIndex: number,
+  conversation: Conversation,
+  messageOrderById: Map<string, number>,
   dna: ContextDNAExtractionResult,
   state: ConversationState,
 ): ReferenceCandidateTarget[] {
   const candidates: ReferenceCandidateTarget[] = [];
+  const isBeforeCurrent = (msgId: string | null): boolean => {
+    if (!msgId) return false;
+    const idx = messageOrderById.get(msgId);
+    return idx !== undefined && idx < currentOrderIndex;
+  };
+
+  if (phrase === 'the second option') {
+    for (let i = conversation.messages.length - 1; i >= 0; i -= 1) {
+      const prev = conversation.messages[i];
+      if (!prev || prev.orderIndex >= currentOrderIndex) continue;
+      const ver =
+        prev.versions.find((v) => v.versionId === prev.activeVersionId) ?? prev.versions[0];
+      if (!ver) continue;
+      const optionMatch = /(?:^|\n)\s*(?:2\.|Option 2[:\s])\s*([^\n]+)/i.exec(ver.normalizedText);
+      if (optionMatch?.[1]) {
+        candidates.push({
+          targetId: `${prev.id}:option-2`,
+          targetType: 'decision',
+          label: optionMatch[1].trim(),
+          confidence: 0.9,
+          sourceMessageId: prev.id,
+        });
+        break;
+      }
+    }
+    return candidates;
+  }
 
   if (phrase === 'next' || phrase === 'continue') {
-    if (state.activeTask) {
+    if (state.activeTask && isBeforeCurrent(state.activeTask.sourceMessageId)) {
       candidates.push({
         targetId: state.activeTask.id,
         targetType: 'task',
@@ -80,7 +119,9 @@ function findCandidatesForPhrase(
         sourceMessageId: state.activeTask.sourceMessageId,
       });
     }
-    for (const pending of state.pendingTasks.slice(0, 2)) {
+    for (const pending of state.pendingTasks
+      .filter((t) => isBeforeCurrent(t.sourceMessageId))
+      .slice(0, 2)) {
       if (pending.id !== state.activeTask?.id) {
         candidates.push({
           targetId: pending.id,
