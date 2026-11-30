@@ -9,7 +9,7 @@ import {
 } from '../../types/compiler';
 import { computeContentHash } from '../integrity/contentHash';
 import { redactSensitiveText, type RedactionResult } from '../privacy/privacyEngine';
-import { DEFAULT_TOKEN_BUDGET, estimateTokens } from '../tokenization/tokenManager';
+import { countLocalTokens, DEFAULT_TOKEN_BUDGET, estimateTokens } from '../tokenization/tokenManager';
 import {
   CRP_INITIALIZATION_INSTRUCTIONS,
   wrapImportedContentSafely,
@@ -52,38 +52,69 @@ function resolveSections(input: ContextCompilerInput, mode: CompilationMode): CR
   return sections;
 }
 
+function scoreMessageRelevance(
+  msg: Message,
+  index: number,
+  total: number,
+  importantMessageIds: Set<string>,
+  queryTerms: Set<string>,
+): number {
+  let score = 0;
+  if (index === total - 1) score += 8; // Latest message
+  score += (index / Math.max(1, total - 1)) * 3; // Recency weight 0..3
+  if (importantMessageIds.has(msg.id)) score += 10; // Confirmed decision, correction, negative memory, or task evidence
+
+  const activeVersion =
+    msg.versions.find((v) => v.versionId === msg.activeVersionId) ?? msg.versions[0];
+  const text = (activeVersion?.normalizedText ?? '').toLowerCase();
+  if (queryTerms.size > 0 && text.length > 0) {
+    let matches = 0;
+    for (const term of queryTerms) {
+      if (text.includes(term)) matches += 1;
+    }
+    score += Math.min(6, matches * 1.5);
+  }
+  return score;
+}
+
 function selectMessagesForBudget(
   messages: Message[],
   mode: CompilationMode,
-  maxCharacters?: number,
+  maxTokens?: number,
+  importantMessageIds: Set<string> = new Set(),
+  queryTerms: Set<string> = new Set(),
 ): { included: Message[]; omitted: Message[] } {
-  if (mode !== 'focused-continuity' || maxCharacters === undefined) {
+  if (mode !== 'focused-continuity' || maxTokens === undefined) {
     return { included: messages, omitted: [] };
   }
 
-  // Reserve ~40% of budget for structured sections, keep most recent messages within remaining budget
-  const transcriptBudget = Math.max(200, Math.floor(maxCharacters * 0.6));
-  const included: Message[] = [];
-  const omitted: Message[] = [];
-  let used = 0;
-
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const msg = messages[i];
-    if (!msg) {
-      continue;
-    }
+  const transcriptBudget = Math.max(50, Math.floor(maxTokens * 0.6));
+  const scored = messages.map((msg, idx) => {
     const activeVersion =
       msg.versions.find((v) => v.versionId === msg.activeVersionId) ?? msg.versions[0];
-    const len = (activeVersion?.normalizedText.length ?? 0) + 40;
+    const tokens = countLocalTokens(activeVersion?.normalizedText ?? '') + 10;
+    return {
+      msg,
+      idx,
+      tokens,
+      score: scoreMessageRelevance(msg, idx, messages.length, importantMessageIds, queryTerms),
+    };
+  });
 
-    if (used + len <= transcriptBudget || included.length === 0) {
-      included.unshift(msg);
-      used += len;
-    } else {
-      omitted.unshift(msg);
+  // Sort by relevance score descending (tie-break by recency)
+  const ranked = [...scored].sort((a, b) => b.score - a.score || b.idx - a.idx);
+  const selectedIds = new Set<string>();
+  let used = 0;
+
+  for (const item of ranked) {
+    if (used + item.tokens <= transcriptBudget || selectedIds.size === 0) {
+      selectedIds.add(item.msg.id);
+      used += item.tokens;
     }
   }
 
+  const included = messages.filter((m) => selectedIds.has(m.id));
+  const omitted = messages.filter((m) => !selectedIds.has(m.id));
   return { included, omitted };
 }
 
@@ -99,16 +130,39 @@ export async function compileContextPrompt(
   const sections = resolveSections(input, mode);
   const warnings: string[] = [];
 
-  const maxChars =
-    input.budget?.maxCharacters ??
-    (input.budget?.maxEstimatedTokens !== undefined
-      ? input.budget.maxEstimatedTokens * 4
+  const maxTokens =
+    input.budget?.maxEstimatedTokens ??
+    (input.budget?.maxCharacters !== undefined
+      ? Math.max(1, Math.floor(input.budget.maxCharacters / 4))
       : undefined);
+
+  const importantMessageIds = new Set<string>();
+  for (const d of input.decisionLedger) {
+    if (d.status === 'confirmed' || d.status === 'conflicted') {
+      for (const id of d.supportingMessageIds) importantMessageIds.add(id);
+    }
+  }
+  for (const c of input.contextDna.contextDna.corrections) {
+    for (const ev of c.evidence) importantMessageIds.add(ev.sourceMessageId);
+  }
+  for (const n of input.negativeMemory.records) {
+    for (const id of n.supportingMessageIds) importantMessageIds.add(id);
+  }
+  const queryText = [
+    input.checkpoint.currentObjective ?? '',
+    input.checkpoint.suggestedContinuationPoint ?? '',
+    input.nextUserRequest ?? '',
+  ]
+    .join(' ')
+    .toLowerCase();
+  const queryTerms = new Set(queryText.split(/\W+/).filter((w) => w.length >= 4));
 
   const { included: includedMessages, omitted: omittedMessages } = selectMessagesForBudget(
     input.conversation.messages,
     mode,
-    maxChars,
+    maxTokens,
+    importantMessageIds,
+    queryTerms,
   );
 
   if (omittedMessages.length > 0) {
@@ -294,7 +348,7 @@ export async function compileContextPrompt(
     format,
     prompt,
     characterCount: prompt.length,
-    estimatedTokenCount: Math.ceil(prompt.length / 4),
+    estimatedTokenCount: countLocalTokens(prompt),
     includedSections: sections,
     includedMessageIds: includedMessages.map((m) => m.id),
     omittedMessageIds: omittedMessages.map((m) => m.id),

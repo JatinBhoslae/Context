@@ -47,19 +47,19 @@ export function resolveTokenBudget(config: Partial<TokenBudgetConfig> = {}): Res
   const overheadAllowanceTokens =
     config.overheadAllowanceTokens ?? DEFAULT_TOKEN_BUDGET.overheadAllowanceTokens ?? 0;
 
-  if (!Number.isFinite(destinationLimitTokens) || destinationLimitTokens <= 0) {
+  if (!Number.isFinite(destinationLimitTokens) || !Number.isInteger(destinationLimitTokens) || destinationLimitTokens <= 0) {
     throw new Error(
-      `Invalid destinationLimitTokens: ${String(destinationLimitTokens)}. Must be a positive finite number.`,
+      `Invalid destinationLimitTokens: ${String(destinationLimitTokens)}. Must be a positive integer.`,
     );
   }
-  if (!Number.isFinite(reservedOutputTokens) || reservedOutputTokens < 0) {
+  if (!Number.isFinite(reservedOutputTokens) || !Number.isInteger(reservedOutputTokens) || reservedOutputTokens < 0) {
     throw new Error(
-      `Invalid reservedOutputTokens: ${String(reservedOutputTokens)}. Must be a non-negative finite number.`,
+      `Invalid reservedOutputTokens: ${String(reservedOutputTokens)}. Must be a non-negative integer.`,
     );
   }
-  if (!Number.isFinite(overheadAllowanceTokens) || overheadAllowanceTokens < 0) {
+  if (!Number.isFinite(overheadAllowanceTokens) || !Number.isInteger(overheadAllowanceTokens) || overheadAllowanceTokens < 0) {
     throw new Error(
-      `Invalid overheadAllowanceTokens: ${String(overheadAllowanceTokens)}. Must be a non-negative finite number.`,
+      `Invalid overheadAllowanceTokens: ${String(overheadAllowanceTokens)}. Must be a non-negative integer.`,
     );
   }
 
