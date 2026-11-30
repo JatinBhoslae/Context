@@ -19,6 +19,11 @@ import {
   CRP_INITIALIZATION_INSTRUCTIONS,
   wrapImportedContentSafely,
 } from '../protocol/crpProtocol';
+import {
+  getActiveMessageText,
+  rankFocusedMessages,
+  type RetrievalEvidenceKind,
+} from './focusedRetrieval';
 
 const ALL_SECTIONS: CRPSectionId[] = [
   'A',
@@ -61,70 +66,16 @@ const REQUIRED_FOCUSED_SECTIONS = new Set<CRPSectionId>([
   'A', 'B', 'C', 'F', 'G', 'H', 'L', 'M', 'N',
 ]);
 
-function activeText(message: Message): string {
-  const version =
-    message.versions.find((v) => v.versionId === message.activeVersionId) ??
-    message.versions[0];
-  return version?.normalizedText ?? '';
-}
-
-function terms(text: string): Set<string> {
-  return new Set(
-    (text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [])
-      .filter((term) => term.length >= 3),
-  );
-}
-
-function getImportantMessageIds(input: ContextCompilerInput): Set<string> {
-  const ids = new Set<string>();
-  for (const decision of input.decisionLedger) {
-    if (decision.status === 'confirmed' || decision.status === 'conflicted') {
-      for (const id of decision.supportingMessageIds) ids.add(id);
-    }
-  }
-  for (const record of [
-    ...input.contextDna.requirements,
-    ...input.contextDna.constraints,
-    ...input.contextDna.objectives,
-    ...input.contextDna.contextDna.corrections,
-  ]) {
-    for (const evidence of record.evidence) ids.add(evidence.sourceMessageId);
-  }
-  for (const record of input.negativeMemory.records) {
-    for (const id of record.supportingMessageIds) ids.add(id);
-  }
-  for (const artifact of input.technicalIndex.items) {
-    ids.add(artifact.sourceMessageId);
-  }
-  if (!input.privacyOptions?.excludeBehavioralContext) {
-    for (const preference of input.behavioralFingerprint.preferences) {
-      for (const evidence of preference.evidence) ids.add(evidence.sourceMessageId);
-    }
-  }
-  for (const reference of input.referenceIndex.entries) {
-    for (const candidate of reference.candidates) ids.add(candidate.sourceMessageId);
-  }
-  for (const evidence of input.checkpoint.evidence) ids.add(evidence.sourceMessageId);
-  for (const id of input.checkpoint.latestRelevantMessageIds) ids.add(id);
-  return ids;
-}
-
-function scoreMessageRelevance(
-  message: Message,
-  index: number,
-  total: number,
-  importantIds: ReadonlySet<string>,
-  queryTerms: ReadonlySet<string>,
-): number {
-  const messageTerms = terms(activeText(message));
-  let matches = 0;
-  for (const term of queryTerms) {
-    if (messageTerms.has(term)) matches += 1;
-  }
-  return (importantIds.has(message.id) ? 12 : 0) +
-    Math.min(6, matches * 1.5) +
-    (index / Math.max(1, total - 1)) * 3;
-}
+// Preserve strong evidence before spending the remaining budget on general
+// relevance. Lower-priority evidence competes with lexical matches by score.
+const CRITICAL_RETRIEVAL_EVIDENCE = new Set<RetrievalEvidenceKind>([
+  'confirmed-decision',
+  'conflicted-decision',
+  'correction',
+  'constraint',
+  'requirement',
+  'negative-memory',
+]);
 
 function formatSectionHeader(id: CRPSectionId, title: string, format: CompilerFormat): string {
   return format === 'markdown' ? `## [${id}] ${title}` : `=== [${id}] ${title} ===`;
@@ -156,14 +107,7 @@ export async function compileContextPrompt(
     throw new Error('Invalid prompt character budget: expected a positive safe integer.');
   }
 
-  const importantIds = getImportantMessageIds(input);
   const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user');
-  const queryTerms = terms([
-    input.nextUserRequest ?? '',
-    latestUserMessage ? activeText(latestUserMessage) : '',
-    input.checkpoint.currentObjective ?? '',
-    input.checkpoint.suggestedContinuationPoint ?? '',
-  ].join(' '));
 
   const mandatoryIds = new Set<string>();
   if (requestedSections.includes('L')) {
@@ -225,10 +169,9 @@ export async function compileContextPrompt(
   }
 
   if (focused && candidate.fits && !completeContextFits) {
-    const ranked = messages.map((message, index) => ({
-      message, index,
-      score: scoreMessageRelevance(message, index, messages.length, importantIds, queryTerms),
-    })).sort((a, b) => b.score - a.score || b.index - a.index);
+    const ranked = rankFocusedMessages(input);
+    const isCritical = (item: (typeof ranked)[number]): boolean =>
+      item.evidenceKinds.some((kind) => CRITICAL_RETRIEVAL_EVIDENCE.has(kind));
 
     const tryMessage = (item: (typeof ranked)[number]) => {
       if (!selectedSections.has('L') || selectedIds.has(item.message.id)) return;
@@ -236,7 +179,7 @@ export async function compileContextPrompt(
       trialIds.add(item.message.id);
       const neighbor = messages[item.index + (item.message.role === 'assistant' ? -1 : 1)];
       if (neighbor && ((item.message.role === 'assistant' && neighbor.role === 'user') ||
-        (item.message.role === 'user' && neighbor.role === 'assistant'))) {
+          (item.message.role === 'user' && neighbor.role === 'assistant'))) {
         trialIds.add(neighbor.id);
       }
       const trial = buildCandidate(trialIds, selectedSections);
@@ -245,9 +188,10 @@ export async function compileContextPrompt(
         candidate = trial;
         return;
       }
-      // A standalone user statement may carry an explicit decision even
-      // when its adjacent assistant reply is too large to include.
-      if (item.message.role === 'user' && importantIds.has(item.message.id)) {
+      // Prefer complete user/assistant pairs. If the reply is too large,
+      // retain a relevant or evidence-backed user statement on its own.
+      if (item.message.role === 'user' &&
+          (item.hasImportantEvidence || item.bm25Score > 0)) {
         const evidenceIds = new Set(selectedIds);
         evidenceIds.add(item.message.id);
         const evidenceTrial = buildCandidate(evidenceIds, selectedSections);
@@ -268,13 +212,15 @@ export async function compileContextPrompt(
       }
     };
 
-    // Prioritize evidence over unrelated history and large style examples.
+    // Preserve critical evidence first, in BM25 combined-score order.
     for (const item of ranked) {
-      if (importantIds.has(item.message.id)) tryMessage(item);
+      if (isCritical(item)) tryMessage(item);
     }
     for (const section of ['I', 'K', 'D'] as const) trySection(section);
+    // Rank the remaining candidates together rather than placing every
+    // low-priority evidence record ahead of a strong lexical match.
     for (const item of ranked) {
-      if (!importantIds.has(item.message.id)) tryMessage(item);
+      if (!isCritical(item)) tryMessage(item);
     }
     for (const section of ['J', 'E'] as const) trySection(section);
   }
@@ -461,7 +407,7 @@ function renderContextPrompt(
           .map((msg) => {
             const cached = transcriptCache.get(msg.id);
             if (cached !== undefined) return cached;
-            const body = wrapImportedContentSafely(activeText(msg), format);
+            const body = wrapImportedContentSafely(getActiveMessageText(msg), format);
             const entry = `[${msg.role.toUpperCase()} | ${msg.id}]\n${body}`;
             transcriptCache.set(msg.id, entry);
             return entry;
@@ -488,9 +434,10 @@ function renderContextPrompt(
       case 'N': {
         const nextReq = input.nextUserRequest?.trim();
         parts.push(
-          `${formatSectionHeader('N', 'Next User Request', format)}\n${nextReq && nextReq.length > 0
-            ? nextReq
-            : 'No new request provided yet. Acknowledge readiness briefly and wait for the next instruction.'
+          `${formatSectionHeader('N', 'Next User Request', format)}\n${
+            nextReq && nextReq.length > 0
+              ? nextReq
+              : 'No new request provided yet. Acknowledge readiness briefly and wait for the next instruction.'
           }`,
         );
         break;
