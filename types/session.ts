@@ -99,4 +99,14 @@ export interface TransferResult {
   prompt: string;
   delta: SessionDelta | null;
   warnings: string[];
+  compilation?: {
+    tokenEstimate: number;
+    characterCount: number;
+    contentIntegrityHash: string;
+    includedMessageIds: string[];
+    omittedMessageIds: string[];
+    includedSections: string[];
+    privacyApplied: boolean;
+    redactionCount: number;
+  };
 }

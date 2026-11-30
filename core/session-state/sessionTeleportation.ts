@@ -187,9 +187,12 @@ export async function generateTransferPackage(
       captureMethod: 'manual-paste' as Conversation['captureMetadata']['captureMethod'],
       sourceUrl: null,
       sourceFilename: null,
-      capturedMessageCount: session.messages.length,
-      completenessVerified: true,
-      verificationReason: 'Session transfer package',
+      capturedMessageCount: messages.length,
+      completenessVerified: session.sourceConnections.length > 0 && messages.length > 0,
+      verificationReason:
+        session.sourceConnections.length > 0
+          ? 'Reconstructed from imported session sources'
+          : 'No imported source conversations',
       missingOrUnsupportedContent: [],
       duplicateRecords: [],
       warnings: [],
@@ -259,6 +262,16 @@ export async function generateTransferPackage(
         prompt: compiled.prompt,
         delta: latestDelta,
         warnings: [...warnings, ...compiled.warnings],
+        compilation: {
+          tokenEstimate: compiled.estimatedTokenCount,
+          characterCount: compiled.prompt.length,
+          contentIntegrityHash: compiled.contentIntegrityHash,
+          includedMessageIds: compiled.includedMessageIds,
+          omittedMessageIds: compiled.omittedMessageIds,
+          includedSections: compiled.includedSections,
+          privacyApplied: false,
+          redactionCount: 0,
+        },
       };
     }
 
@@ -270,6 +283,16 @@ export async function generateTransferPackage(
       prompt: compiled.prompt,
       delta: latestDelta,
       warnings: [...warnings, ...compiled.warnings],
+      compilation: {
+        tokenEstimate: compiled.estimatedTokenCount,
+        characterCount: compiled.prompt.length,
+        contentIntegrityHash: compiled.contentIntegrityHash,
+        includedMessageIds: compiled.includedMessageIds,
+        omittedMessageIds: compiled.omittedMessageIds,
+        includedSections: compiled.includedSections,
+        privacyApplied: false,
+        redactionCount: 0,
+      },
     };
   }
 
@@ -292,7 +315,7 @@ export async function generateTransferPackage(
     mode: mode === 'checkpoint' ? 'custom' : 'full-continuity',
     format: 'markdown',
     ...(mode === 'checkpoint'
-      ? { customIncludedSections: ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N'] }
+      ? { customSections: ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N'] as const }
       : {}),
   });
 
@@ -304,5 +327,15 @@ export async function generateTransferPackage(
     prompt: compiled.prompt,
     delta: null,
     warnings: [...warnings, ...compiled.warnings],
+    compilation: {
+      tokenEstimate: compiled.estimatedTokenCount,
+      characterCount: compiled.prompt.length,
+      contentIntegrityHash: compiled.contentIntegrityHash,
+      includedMessageIds: compiled.includedMessageIds,
+      omittedMessageIds: compiled.omittedMessageIds,
+      includedSections: compiled.includedSections,
+      privacyApplied: false,
+      redactionCount: 0,
+    },
   };
 }

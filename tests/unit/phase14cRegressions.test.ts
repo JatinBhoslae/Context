@@ -22,6 +22,20 @@ describe('Phase 14C — Session Teleportation & Delta Regression Tests', () => {
     const checkpointTransfer = await generateTransferPackage(s1, 'checkpoint');
     expect(checkpointTransfer.prompt).toContain('CRP v1.0');
     expect(checkpointTransfer.prompt).toContain('Decision Ledger');
+    expect(checkpointTransfer.compilation?.includedSections).toEqual([
+      'A',
+      'B',
+      'C',
+      'F',
+      'G',
+      'H',
+      'I',
+      'M',
+      'N',
+    ]);
+    expect(checkpointTransfer.prompt).not.toContain('## [L]');
+    expect(fullTransfer.compilation?.contentIntegrityHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(fullTransfer.compilation?.tokenEstimate).toBeGreaterThan(0);
 
     const deltaTransfer = await generateTransferPackage(s1, 'incremental-delta', 1);
     expect(deltaTransfer.prompt).toContain('CRP v1.0');
