@@ -1,0 +1,42 @@
+# Architecture
+
+## Design Principles
+
+- **Local-First & Offline**: All runtime processing executes inside extension pages, service workers, or user-authorized content scripts with zero backend dependencies.
+- **Strict Context Separation**:
+  - **Popup (`entrypoints/popup/`)** and **Options (`entrypoints/options/`)** handle UI rendering and dispatch typed runtime requests via `utils/messaging.ts`.
+  - **Background Service Worker (`entrypoints/background.ts`)** stays minimal, event-driven, and routes validated messages via `utils/backgroundHandler.ts`.
+  - **Content Scripts / Adapters (`adapters/`)** are deferred to future phases and isolated from storage/core internals.
+- **Runtime Schema Validation**: Every message crossing `browser.runtime.sendMessage` / `onMessage` and every object read from or written to `browser.storage.local` is validated with Zod (`schemas/extension.ts`).
+- **No Premature Abstractions**: Future-phase directories exist to lock the modular boundary layout without stubbing fake implementations.
+
+## Modular Directory Structure
+
+| Directory               | Responsibility                                                                     | Status                  |
+| ----------------------- | ---------------------------------------------------------------------------------- | ----------------------- |
+| `entrypoints/`          | WXT MV3 extension entrypoints (`background.ts`, `popup/`, `options/`)              | Implemented (Phase 1)   |
+| `components/`           | Reusable React UI components (`StatusBadge`, `ErrorBanner`, `CaptureImporter`)     | Implemented (Phase 1–2) |
+| `types/`                | Strict TypeScript contracts (`extension.ts`, `capture.ts`)                         | Implemented (Phase 1–2) |
+| `schemas/`              | Zod runtime schemas (`extension.ts`, `capture.ts`)                                 | Implemented (Phase 1–2) |
+| `utils/`                | Typed runtime messaging, storage, and background routing                           | Implemented (Phase 1)   |
+| `adapters/`             | `PlatformAdapter` interface, importer adapters, prepared descriptors, and registry | Implemented (Phase 2)   |
+| `importers/`            | ChatGPT export, Generic JSON, Markdown transcript, and Pasted Text importers       | Implemented (Phase 2)   |
+| `core/capture/`         | Conversation Capture Engine, completeness, duplicate & attachment reporting        | Implemented (Phase 2)   |
+| `core/normalization/`   | Turndown + GFM HTML-to-Markdown normalization & fence-safe code extraction         | Implemented (Phase 2)   |
+| `core/context-dna/`     | Context DNA extraction & provenance tracking                                       | Reserved (`.gitkeep`)   |
+| `core/behavior/`        | Behavioral Fingerprinting Engine                                                   | Reserved (`.gitkeep`)   |
+| `core/negative-memory/` | Rejected approaches, mistakes, and corrections                                     | Reserved (`.gitkeep`)   |
+| `core/decisions/`       | Decision Ledger                                                                    | Reserved (`.gitkeep`)   |
+| `core/session-state/`   | Conversation State Engine & continuation point                                     | Reserved (`.gitkeep`)   |
+| `core/references/`      | Conversational Reference Resolver                                                  | Reserved (`.gitkeep`)   |
+| `core/compiler/`        | Context Compiler                                                                   | Reserved (`.gitkeep`)   |
+| `core/protocol/`        | Context Rehydration Protocol                                                       | Reserved (`.gitkeep`)   |
+| `core/delta/`           | Context Delta Engine                                                               | Reserved (`.gitkeep`)   |
+| `core/integrity/`       | Context Integrity Validator                                                        | Reserved (`.gitkeep`)   |
+| `core/privacy/`         | Local PII/secret scrubbing & boundary enforcement                                  | Reserved (`.gitkeep`)   |
+| `core/tokenization/`    | Local token budgeting & chunking                                                   | Reserved (`.gitkeep`)   |
+| `core/storage/`         | IndexedDB (Dexie.js) immutable snapshot persistence                                | Reserved (`.gitkeep`)   |
+| `core/export/`          | Portable plain-text & Markdown exporters                                           | Reserved (`.gitkeep`)   |
+| `templates/`            | Portable context prompt templates                                                  | Reserved (`.gitkeep`)   |
+| `tests/`                | `fixtures/`, `unit/`, `integration/`, `e2e/` test suites                           | Implemented             |
+| `docs/`                 | Persistent engineering documentation                                               | Implemented             |

@@ -1,0 +1,242 @@
+import type {
+  ContextCorrection,
+  ContextFact,
+  Conversation,
+  RejectedApproach,
+  TaskState,
+  UserPreference,
+} from '../../types/cir';
+import type { ContextCandidate, UnresolvedQuestion } from '../../types/contextDna';
+import { createEvidence, isExplicitRejection, segmentSentences } from './textAnalysis';
+
+const PREFERENCE_PATTERN =
+  /\b(i prefer|my preference is|please always|always use|never use|i like)\b/i;
+const REQUIREMENT_PATTERN = /\b(must|required|requirement|needs to|has to|shall)\b/i;
+const CONSTRAINT_PATTERN =
+  /\b(cannot|can't|must not|limit|restricted to|no external|offline|local-first|budget)\b/i;
+const OBJECTIVE_PATTERN = /\b(goal is|objective is|we want to|trying to|aim to|purpose is)\b/i;
+const CORRECTION_PATTERN = /\b(actually|correction|i meant|sorry, i meant|not\s+.+\s+but)\b/i;
+const TASK_PATTERN = /\b(todo|need to|next step|task:|implement|create|add|fix|update)\b/i;
+
+export interface DimensionExtractionOutput {
+  facts: ContextFact[];
+  preferences: UserPreference[];
+  corrections: ContextCorrection[];
+  rejectedApproaches: RejectedApproach[];
+  tasks: TaskState[];
+  instructions: ContextCandidate[];
+  requirements: ContextCandidate[];
+  constraints: ContextCandidate[];
+  objectives: ContextCandidate[];
+  candidates: ContextCandidate[];
+  unresolvedQuestions: UnresolvedQuestion[];
+}
+
+export function extractDimensions(conversation: Conversation): DimensionExtractionOutput {
+  const facts: ContextFact[] = [];
+  const preferences: UserPreference[] = [];
+  const corrections: ContextCorrection[] = [];
+  const rejectedApproaches: RejectedApproach[] = [];
+  const tasks: TaskState[] = [];
+  const instructions: ContextCandidate[] = [];
+  const requirements: ContextCandidate[] = [];
+  const constraints: ContextCandidate[] = [];
+  const objectives: ContextCandidate[] = [];
+  const candidates: ContextCandidate[] = [];
+  const unresolvedQuestions: UnresolvedQuestion[] = [];
+
+  for (const message of conversation.messages) {
+    const activeVersion =
+      message.versions.find((v) => v.versionId === message.activeVersionId) ?? message.versions[0];
+    if (!activeVersion) {
+      continue;
+    }
+
+    const assertionStatus =
+      message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant';
+
+    for (const sentence of segmentSentences(activeVersion.normalizedText)) {
+      if (sentence.endsWith('?')) {
+        unresolvedQuestions.push({
+          id: crypto.randomUUID(),
+          question: sentence,
+          askedByRole: message.role,
+          status: 'open',
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus,
+            }),
+          ],
+        });
+        continue;
+      }
+
+      if (isExplicitRejection(sentence)) {
+        rejectedApproaches.push({
+          id: crypto.randomUUID(),
+          approach: sentence,
+          reason: null,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: message.role === 'user' ? 'rejected' : 'suggested-by-assistant',
+            }),
+          ],
+        });
+      }
+
+      if (message.role === 'user' && PREFERENCE_PATTERN.test(sentence)) {
+        preferences.push({
+          id: crypto.randomUUID(),
+          category: 'user-preference',
+          key: 'stated-preference',
+          value: sentence,
+          confidence: 0.85,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: 'explicitly-stated',
+            }),
+          ],
+        });
+      }
+
+      if (message.role === 'user' && CORRECTION_PATTERN.test(sentence)) {
+        corrections.push({
+          id: crypto.randomUUID(),
+          targetDescription: 'User correction',
+          previousClaim: '',
+          correctedClaim: sentence,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: 'explicitly-stated',
+            }),
+          ],
+        });
+      }
+
+      if (CONSTRAINT_PATTERN.test(sentence)) {
+        constraints.push({
+          id: crypto.randomUUID(),
+          dimension: 'constraint',
+          statement: sentence,
+          confidence: message.role === 'user' ? 0.85 : 0.6,
+          assertionStatus,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus,
+            }),
+          ],
+        });
+      }
+
+      if (REQUIREMENT_PATTERN.test(sentence)) {
+        requirements.push({
+          id: crypto.randomUUID(),
+          dimension: 'requirement',
+          statement: sentence,
+          confidence: message.role === 'user' ? 0.85 : 0.6,
+          assertionStatus,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus,
+            }),
+          ],
+        });
+      }
+
+      if (OBJECTIVE_PATTERN.test(sentence)) {
+        objectives.push({
+          id: crypto.randomUUID(),
+          dimension: 'objective',
+          statement: sentence,
+          confidence: message.role === 'user' ? 0.85 : 0.6,
+          assertionStatus,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus,
+            }),
+          ],
+        });
+      }
+
+      if (message.role === 'user' && /^(please|always|never|make sure|ensure)\b/i.test(sentence)) {
+        instructions.push({
+          id: crypto.randomUUID(),
+          dimension: 'instruction',
+          statement: sentence,
+          confidence: 0.85,
+          assertionStatus: 'explicitly-stated',
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: 'explicitly-stated',
+            }),
+          ],
+        });
+      }
+
+      if (TASK_PATTERN.test(sentence)) {
+        tasks.push({
+          id: crypto.randomUUID(),
+          title: sentence.slice(0, 120),
+          status: 'pending',
+          details: null,
+          dependencies: [],
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus,
+            }),
+          ],
+        });
+      }
+    }
+  }
+
+  return {
+    facts,
+    preferences,
+    corrections,
+    rejectedApproaches,
+    tasks,
+    instructions,
+    requirements,
+    constraints,
+    objectives,
+    candidates,
+    unresolvedQuestions,
+  };
+}

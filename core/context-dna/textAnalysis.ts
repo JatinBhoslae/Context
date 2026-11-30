@@ -1,0 +1,127 @@
+import type {
+  AssertionStatus,
+  ConflictStatus,
+  ContextEvidence,
+  ExtractionMethod,
+  Message,
+} from '../../types/cir';
+
+const STOPWORDS = new Set([
+  'a',
+  'an',
+  'the',
+  'and',
+  'or',
+  'but',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'been',
+  'being',
+  'in',
+  'on',
+  'at',
+  'to',
+  'for',
+  'of',
+  'with',
+  'by',
+  'from',
+  'as',
+  'it',
+  'this',
+  'that',
+  'we',
+  'you',
+  'i',
+]);
+
+/**
+ * Strips fenced code blocks from prose before sentence segmentation
+ * so code comments or statements are not misclassified as user decisions.
+ */
+export function stripFencedCodeBlocks(text: string): string {
+  return text.replace(/```[\s\S]*?```/g, ' ');
+}
+
+/**
+ * Segments prose text into trimmed non-empty sentences.
+ */
+export function segmentSentences(text: string): string[] {
+  const prose = stripFencedCodeBlocks(text);
+  const raw = prose
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return raw;
+}
+
+/**
+ * Tokenizes text into lowercase alphanumeric words, excluding common stopwords.
+ */
+export function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9_./-]+/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t));
+}
+
+/**
+ * Computes Jaccard similarity between two strings based on their filtered tokens.
+ */
+export function computeTokenSimilarity(a: string, b: string): number {
+  const setA = new Set(tokenize(a));
+  const setB = new Set(tokenize(b));
+  if (setA.size === 0 || setB.size === 0) {
+    return 0;
+  }
+
+  let intersection = 0;
+  for (const token of setA) {
+    if (setB.has(token)) {
+      intersection++;
+    }
+  }
+  const union = setA.size + setB.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+const CONFIRMATION_PATTERN =
+  /^(yes|yep|yeah|correct|confirmed|agreed|sounds good|let'?s do (that|it)|go with|approved|ok(ay)?,?\s*(let'?s|we'?ll|use|go))/i;
+
+const REJECTION_PATTERN =
+  /\b(do not use|don't use|never use|avoid|reject|rejected|won't use|no longer use|instead of|stop using|drop)\b/i;
+
+export function isExplicitConfirmation(sentence: string): boolean {
+  return CONFIRMATION_PATTERN.test(sentence.trim());
+}
+
+export function isExplicitRejection(sentence: string): boolean {
+  return REJECTION_PATTERN.test(sentence.trim());
+}
+
+export function createEvidence(params: {
+  conversationId: string;
+  message: Message;
+  supportingText: string;
+  extractionMethod: ExtractionMethod;
+  assertionStatus: AssertionStatus;
+  conflictStatus?: ConflictStatus;
+}): ContextEvidence {
+  return {
+    evidenceId: crypto.randomUUID(),
+    conversationId: params.conversationId,
+    sourceMessageId: params.message.id,
+    supportingText: params.supportingText,
+    sourceRole: params.message.role,
+    evidenceLocation: null,
+    extractionMethod: params.extractionMethod,
+    assertionStatus: params.assertionStatus,
+    conflictStatus: params.conflictStatus ?? 'none',
+    timestamp: params.message.timestamp,
+  };
+}
+
