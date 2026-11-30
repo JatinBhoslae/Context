@@ -11,13 +11,23 @@ import {
 } from '../../types/cir';
 import { computeCanonicalHash, computeContentHash } from '../integrity/contentHash';
 
-async function buildContentBlocks(msg: CapturedMessage): Promise<ContentBlock[]> {
+async function deriveDeterministicId(prefix: string, seed: unknown): Promise<string> {
+  const hash = await computeCanonicalHash(seed);
+  return `${prefix}_${hash.slice(0, 24)}`;
+}
+
+async function buildContentBlocks(
+  msg: CapturedMessage,
+  versionId: string,
+): Promise<ContentBlock[]> {
   const blocks: ContentBlock[] = [];
+  let blockIdx = 0;
 
   if (msg.content.length > 0) {
+    const id = await deriveDeterministicId('blk', { versionId, idx: blockIdx++ });
     if (msg.rawContentFormat === 'text') {
       blocks.push({
-        id: crypto.randomUUID(),
+        id,
         type: 'plain-text',
         text: msg.content,
         contentHash: await computeContentHash(msg.content),
@@ -25,7 +35,7 @@ async function buildContentBlocks(msg: CapturedMessage): Promise<ContentBlock[]>
       });
     } else {
       blocks.push({
-        id: crypto.randomUUID(),
+        id,
         type: 'markdown',
         markdown: msg.content,
         contentHash: await computeContentHash(msg.content),
@@ -35,8 +45,9 @@ async function buildContentBlocks(msg: CapturedMessage): Promise<ContentBlock[]>
   }
 
   for (const codeBlock of msg.codeBlocks) {
+    const id = await deriveDeterministicId('blk', { versionId, idx: blockIdx++ });
     blocks.push({
-      id: crypto.randomUUID(),
+      id,
       type: 'code',
       language: codeBlock.language,
       code: codeBlock.code,
@@ -68,36 +79,61 @@ async function buildContentBlocks(msg: CapturedMessage): Promise<ContentBlock[]>
   return blocks;
 }
 
-function mapAttachments(msg: CapturedMessage): Attachment[] {
-  return msg.attachments.map((att) => ({
-    id: crypto.randomUUID(),
-    sourceId: att.id,
-    name: att.name,
-    mimeType: att.mimeType,
-    sizeBytes: att.sizeBytes,
-    availability: att.availability,
-    sourceRef: att.sourceRef,
-    unavailableReason: att.unavailableReason,
-  }));
+async function mapAttachments(msg: CapturedMessage, versionId: string): Promise<Attachment[]> {
+  return Promise.all(
+    msg.attachments.map(async (att, idx) => ({
+      id: await deriveDeterministicId('att', { versionId, idx, sourceId: att.id }),
+      sourceId: att.id,
+      name: att.name,
+      mimeType: att.mimeType,
+      sizeBytes: att.sizeBytes,
+      availability: att.availability,
+      sourceRef: att.sourceRef,
+      unavailableReason: att.unavailableReason,
+    })),
+  );
 }
 
-function mapCitations(msg: CapturedMessage): Citation[] {
-  return msg.citations.map((cit) => ({
-    id: crypto.randomUUID(),
-    title: cit.title,
-    url: cit.url,
-    snippet: cit.snippet,
-  }));
+async function mapCitations(msg: CapturedMessage, versionId: string): Promise<Citation[]> {
+  return Promise.all(
+    msg.citations.map(async (cit, idx) => ({
+      id: await deriveDeterministicId('cit', { versionId, idx, url: cit.url }),
+      title: cit.title,
+      url: cit.url,
+      snippet: cit.snippet,
+    })),
+  );
 }
 
-async function convertMessage(msg: CapturedMessage): Promise<Message> {
-  const versionId = crypto.randomUUID();
-  const blocks = await buildContentBlocks(msg);
+async function convertMessage(msg: CapturedMessage, conversationScope: string): Promise<Message> {
   const contentHash = await computeCanonicalHash({
     role: msg.role,
     content: msg.content,
     rawContent: msg.rawContent,
   });
+
+  const messageId = await deriveDeterministicId(
+    'msg',
+    msg.sourceRef.messageId
+      ? { conversationScope, sourceMessageId: msg.sourceRef.messageId }
+      : {
+          conversationScope,
+          role: msg.role,
+          orderIndex: msg.orderIndex,
+          branchId: msg.branchId,
+        },
+  );
+
+  const versionId = await deriveDeterministicId('ver', {
+    messageId,
+    contentHash,
+    isEdited: msg.isEdited,
+    isRegenerated: msg.isRegenerated,
+  });
+
+  const blocks = await buildContentBlocks(msg, versionId);
+  const attachments = await mapAttachments(msg, versionId);
+  const citations = await mapCitations(msg, versionId);
 
   const version: MessageVersion = {
     versionId,
@@ -109,8 +145,8 @@ async function convertMessage(msg: CapturedMessage): Promise<Message> {
     rawContentFormat: msg.rawContentFormat,
     contentHash,
     blocks,
-    attachments: mapAttachments(msg),
-    citations: mapCitations(msg),
+    attachments,
+    citations,
     isEdited: msg.isEdited,
     isRegenerated: msg.isRegenerated,
     modelSlug: msg.modelSlug,
@@ -118,7 +154,7 @@ async function convertMessage(msg: CapturedMessage): Promise<Message> {
   };
 
   return {
-    id: crypto.randomUUID(),
+    id: messageId,
     orderIndex: msg.orderIndex,
     role: msg.role,
     roleLabel: msg.roleLabel,
@@ -160,7 +196,10 @@ export async function convertCapturedConversationToCIR(
   captured: CapturedConversation,
 ): Promise<Conversation> {
   const conversationId = crypto.randomUUID();
-  const messages = await Promise.all(captured.messages.map((msg) => convertMessage(msg)));
+  const conversationScope = captured.conversationId ?? captured.title ?? 'local-conversation';
+  const messages = await Promise.all(
+    captured.messages.map((msg) => convertMessage(msg, conversationScope)),
+  );
   const branches = buildBranches(captured, messages);
 
   return {

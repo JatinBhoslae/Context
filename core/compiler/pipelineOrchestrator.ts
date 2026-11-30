@@ -7,6 +7,7 @@ import type { SessionStateResult } from '../../types/sessionState';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { captureConversation } from '../capture/captureEngine';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
+import { computeContentHash } from '../integrity/contentHash';
 import {
   validateConversationIntegrity,
   type DetailedIntegrityValidation,
@@ -59,6 +60,15 @@ export async function runContextOSPipeline(
   const sessionState = buildSessionStateAndCheckpoint(cir, dna, behavior.negativeMemory);
   const integrity = await validateConversationIntegrity(cir);
 
+  const reservedOutputTokens =
+    options.destinationLimitTokens !== undefined
+      ? Math.min(1024, Math.floor(options.destinationLimitTokens * 0.25))
+      : undefined;
+  const maxPromptTokens =
+    options.destinationLimitTokens !== undefined && reservedOutputTokens !== undefined
+      ? Math.max(256, options.destinationLimitTokens - reservedOutputTokens)
+      : undefined;
+
   const compiled = await compileContextPrompt({
     conversation: cir,
     contextDna: dna,
@@ -74,12 +84,19 @@ export async function runContextOSPipeline(
     privacyOptions: {
       excludeBehavioralContext: options.excludeBehavioralContext,
     },
+    budget: maxPromptTokens !== undefined ? { maxEstimatedTokens: maxPromptTokens } : undefined,
     nextUserRequest: options.nextUserRequest,
     mode: options.mode ?? 'full-continuity',
   });
 
   const redaction = options.redactSecrets ? redactSensitiveText(compiled.prompt) : null;
   const finalPrompt = redaction ? redaction.redactedText : compiled.prompt;
+  const finalIntegrityHash = await computeContentHash(finalPrompt);
+  const compiledWithFinalHash: CompiledContextOutput = {
+    ...compiled,
+    prompt: finalPrompt,
+    contentIntegrityHash: finalIntegrityHash,
+  };
   const tokenReport = estimateTokens(
     finalPrompt,
     options.destinationLimitTokens !== undefined
@@ -94,7 +111,7 @@ export async function runContextOSPipeline(
     behavior,
     sessionState,
     integrity,
-    compiled,
+    compiled: compiledWithFinalHash,
     tokenReport,
     redaction,
     finalPrompt,

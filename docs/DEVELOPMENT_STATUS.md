@@ -1,7 +1,7 @@
 # Development Status
 
-**Current Phase**: Phase 13 — Comprehensive Implementation Audit and Corrective Engineering  
-**Status**: Audit complete (not yet production-ready; see `docs/IMPLEMENTATION_AUDIT.md`, `docs/KNOWN_ISSUES.md`, and `docs/CORRECTIVE_ROADMAP.md`)
+**Current Phase**: Phase 14A — Core Identity, Privacy, and Token Budget Repair  
+**Status**: Phase 14A complete (deterministic CIR IDs, budget forwarding, and post-redaction hashing repaired; Phases 14B–14D pending)
 
 ## Implemented in Phase 1
 
