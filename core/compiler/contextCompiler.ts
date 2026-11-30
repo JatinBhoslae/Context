@@ -8,7 +8,7 @@ import {
   type CRPSectionId,
 } from '../../types/compiler';
 import { computeContentHash } from '../integrity/contentHash';
-import { redactSensitiveText } from '../privacy/privacyEngine';
+import { redactSensitiveText, type RedactionResult } from '../privacy/privacyEngine';
 import { DEFAULT_TOKEN_BUDGET, estimateTokens } from '../tokenization/tokenManager';
 import {
   CRP_INITIALIZATION_INSTRUCTIONS,
@@ -313,6 +313,7 @@ export interface FinalizedCompiledOutput {
   compiled: CompiledContextOutput;
   privacyApplied: boolean;
   redactionCount: number;
+  redaction: RedactionResult | null;
   tokenReport: ReturnType<typeof estimateTokens>;
 }
 
@@ -347,6 +348,7 @@ export async function finalizeCompiledOutput(
     },
     privacyApplied: redactSecrets,
     redactionCount: redaction ? redaction.findings.length : 0,
+    redaction,
     tokenReport,
   };
 }

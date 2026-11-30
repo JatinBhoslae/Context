@@ -7,20 +7,18 @@ import type { SessionStateResult } from '../../types/sessionState';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { captureConversation } from '../capture/captureEngine';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
-import { computeContentHash } from '../integrity/contentHash';
 import {
   validateConversationIntegrity,
   type DetailedIntegrityValidation,
 } from '../integrity/integrityValidator';
 import { convertCapturedConversationToCIR } from '../normalization/cirBuilder';
-import { redactSensitiveText, type RedactionResult } from '../privacy/privacyEngine';
+import type { RedactionResult } from '../privacy/privacyEngine';
 import { buildSessionStateAndCheckpoint } from '../session-state/sessionStateEngine';
 import {
   DEFAULT_TOKEN_BUDGET,
-  estimateTokens,
   type TokenEstimationReport,
 } from '../tokenization/tokenManager';
-import { compileContextPrompt } from './contextCompiler';
+import { compileContextPrompt, finalizeCompiledOutput } from './contextCompiler';
 
 export interface PipelineOptions {
   mode?: CompilationMode | undefined;
@@ -99,20 +97,16 @@ export async function runContextOSPipeline(
     mode: options.mode ?? 'full-continuity',
   });
 
-  const redaction = options.redactSecrets ? redactSensitiveText(compiled.prompt) : null;
-  const finalPrompt = redaction ? redaction.redactedText : compiled.prompt;
-  const finalIntegrityHash = await computeContentHash(finalPrompt);
-  const tokenReport = estimateTokens(finalPrompt, {
+  const {
+    compiled: compiledWithFinalHash,
+    tokenReport,
+    redaction,
+  } = await finalizeCompiledOutput(compiled, {
+    redactSecrets: options.redactSecrets,
     destinationLimitTokens,
     reservedOutputTokens,
   });
-  const compiledWithFinalHash: CompiledContextOutput = {
-    ...compiled,
-    prompt: finalPrompt,
-    characterCount: finalPrompt.length,
-    estimatedTokenCount: tokenReport.estimatedTokenCount,
-    contentIntegrityHash: finalIntegrityHash,
-  };
+  const finalPrompt = compiledWithFinalHash.prompt;
 
   return {
     captured,
