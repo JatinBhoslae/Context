@@ -85,3 +85,53 @@ export function redactSensitiveText(input: string): RedactionResult {
     disclaimer: PRIVACY_DETECTION_DISCLAIMER,
   };
 }
+
+function redactValueRecursively(value: unknown, counter: { count: number }): unknown {
+  if (typeof value === 'string') {
+    const res = redactSensitiveText(value);
+    counter.count += res.findings.length;
+    return res.redactedText;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactValueRecursively(item, counter));
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = redactValueRecursively(v, counter);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Exports raw (unredacted) CIR JSON with an explicit warning.
+ */
+export function exportRawCIRJson(cir: unknown): {
+  json: string;
+  warning: string;
+} {
+  return {
+    json: JSON.stringify(cir, null, 2),
+    warning: 'Unredacted export: may contain sensitive tokens or private conversation data.',
+  };
+}
+
+/**
+ * Exports privacy-filtered CIR JSON by recursively redacting detected secrets
+ * without mutating the original local CIR record.
+ */
+export function exportRedactedCIRJson(cir: unknown): {
+  json: string;
+  redactionCount: number;
+  disclaimer: string;
+} {
+  const counter = { count: 0 };
+  const redacted = redactValueRecursively(cir, counter);
+  return {
+    json: JSON.stringify(redacted, null, 2),
+    redactionCount: counter.count,
+    disclaimer: PRIVACY_DETECTION_DISCLAIMER,
+  };
+}

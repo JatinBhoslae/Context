@@ -15,7 +15,11 @@ import {
 import { convertCapturedConversationToCIR } from '../normalization/cirBuilder';
 import { redactSensitiveText, type RedactionResult } from '../privacy/privacyEngine';
 import { buildSessionStateAndCheckpoint } from '../session-state/sessionStateEngine';
-import { estimateTokens, type TokenEstimationReport } from '../tokenization/tokenManager';
+import {
+  DEFAULT_TOKEN_BUDGET,
+  estimateTokens,
+  type TokenEstimationReport,
+} from '../tokenization/tokenManager';
 import { compileContextPrompt } from './contextCompiler';
 
 export interface PipelineOptions {
@@ -24,6 +28,7 @@ export interface PipelineOptions {
   redactSecrets?: boolean | undefined;
   nextUserRequest?: string | undefined;
   destinationLimitTokens?: number | undefined;
+  reservedOutputTokens?: number | undefined;
 }
 
 export interface PipelineExecutionResult {
@@ -60,14 +65,19 @@ export async function runContextOSPipeline(
   const sessionState = buildSessionStateAndCheckpoint(cir, dna, behavior.negativeMemory);
   const integrity = await validateConversationIntegrity(cir);
 
+  const destinationLimitTokens =
+    options.destinationLimitTokens ?? DEFAULT_TOKEN_BUDGET.destinationLimitTokens;
   const reservedOutputTokens =
-    options.destinationLimitTokens !== undefined
-      ? Math.min(1024, Math.floor(options.destinationLimitTokens * 0.25))
-      : undefined;
-  const maxPromptTokens =
-    options.destinationLimitTokens !== undefined && reservedOutputTokens !== undefined
-      ? Math.max(256, options.destinationLimitTokens - reservedOutputTokens)
-      : undefined;
+    options.reservedOutputTokens ??
+    (options.destinationLimitTokens !== undefined
+      ? Math.min(
+          DEFAULT_TOKEN_BUDGET.reservedOutputTokens,
+          Math.floor(destinationLimitTokens * 0.25),
+        )
+      : DEFAULT_TOKEN_BUDGET.reservedOutputTokens);
+  const availablePromptBudgetTokens = Math.max(1, destinationLimitTokens - reservedOutputTokens);
+  const hasExplicitBudget =
+    options.destinationLimitTokens !== undefined || options.reservedOutputTokens !== undefined;
 
   const compiled = await compileContextPrompt({
     conversation: cir,
@@ -84,7 +94,7 @@ export async function runContextOSPipeline(
     privacyOptions: {
       excludeBehavioralContext: options.excludeBehavioralContext,
     },
-    budget: maxPromptTokens !== undefined ? { maxEstimatedTokens: maxPromptTokens } : undefined,
+    budget: hasExplicitBudget ? { maxEstimatedTokens: availablePromptBudgetTokens } : undefined,
     nextUserRequest: options.nextUserRequest,
     mode: options.mode ?? 'full-continuity',
   });
@@ -92,17 +102,17 @@ export async function runContextOSPipeline(
   const redaction = options.redactSecrets ? redactSensitiveText(compiled.prompt) : null;
   const finalPrompt = redaction ? redaction.redactedText : compiled.prompt;
   const finalIntegrityHash = await computeContentHash(finalPrompt);
+  const tokenReport = estimateTokens(finalPrompt, {
+    destinationLimitTokens,
+    reservedOutputTokens,
+  });
   const compiledWithFinalHash: CompiledContextOutput = {
     ...compiled,
     prompt: finalPrompt,
+    characterCount: finalPrompt.length,
+    estimatedTokenCount: tokenReport.estimatedTokenCount,
     contentIntegrityHash: finalIntegrityHash,
   };
-  const tokenReport = estimateTokens(
-    finalPrompt,
-    options.destinationLimitTokens !== undefined
-      ? { destinationLimitTokens: options.destinationLimitTokens }
-      : {},
-  );
 
   return {
     captured,

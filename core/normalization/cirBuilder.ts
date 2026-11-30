@@ -195,8 +195,20 @@ function buildBranches(captured: CapturedConversation, messages: Message[]): Con
 export async function convertCapturedConversationToCIR(
   captured: CapturedConversation,
 ): Promise<Conversation> {
-  const conversationId = crypto.randomUUID();
-  const conversationScope = captured.conversationId ?? captured.title ?? 'local-conversation';
+  const conversationScope =
+    captured.conversationId ??
+    (await deriveDeterministicId('conv', {
+      title: captured.title,
+      messages: captured.messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+      })),
+    }));
+  const conversationId = captured.conversationId
+    ? await deriveDeterministicId('conv', {
+        sourceConversationId: captured.conversationId,
+      })
+    : conversationScope;
   const messages = await Promise.all(
     captured.messages.map((msg) => convertMessage(msg, conversationScope)),
   );

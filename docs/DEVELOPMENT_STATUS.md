@@ -1,7 +1,7 @@
 # Development Status
 
-**Current Phase**: Phase 14A — Core Identity, Privacy, and Token Budget Repair  
-**Status**: Phase 14A complete (deterministic CIR IDs, budget forwarding, and post-redaction hashing repaired; Phases 14B–14D pending)
+**Current Phase**: Phase 14A.1 — Core Identity, Privacy, and Token Budget Repair  
+**Status**: Phase 14A.1 complete (canonical `TokenBudgetConfig`, content-fingerprinted conversation namespaces, raw/redacted CIR JSON exports, and post-redaction prompt metadata verified; Phases 14B–14D pending)
 
 ## Implemented in Phase 1
 
