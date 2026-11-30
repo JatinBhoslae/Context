@@ -1,3 +1,4 @@
+
 export type SecretCategory =
   | 'api-key'
   | 'auth-token'
@@ -24,114 +25,648 @@ interface SecretRule {
   replacement: string;
 }
 
-const SECRET_RULES: SecretRule[] = [
+interface RedactionCounter {
+  count: number;
+}
+
+const REDACTION_MARKERS: Record<SecretCategory, string> = {
+  'api-key': '[REDACTED_API_KEY]',
+  'auth-token': '[REDACTED_TOKEN]',
+  'password-assignment': '[REDACTED_PASSWORD]',
+  'database-connection-string':
+    '[REDACTED_DB_CONNECTION_STRING]',
+  'private-key': '[REDACTED_PRIVATE_KEY]',
+  'credential-url': '[REDACTED_CREDENTIAL_URL]',
+};
+
+const SENSITIVE_KEY_GROUPS: Record<
+  SecretCategory,
+  readonly string[]
+> = {
+  'api-key': [
+    'api_key',
+    'x_api_key',
+    'access_key',
+    'access_key_id',
+    'aws_access_key_id',
+    'openai_api_key',
+    'anthropic_api_key',
+    'gemini_api_key',
+    'google_api_key',
+    'stripe_secret_key',
+  ],
+
+  'auth-token': [
+    'token',
+    'api_token',
+    'auth_token',
+    'access_token',
+    'refresh_token',
+    'id_token',
+    'session_token',
+    'authorization',
+    'github_token',
+    'github_pat',
+    'npm_token',
+    'slack_token',
+    'aws_session_token',
+    'bearer_token',
+  ],
+
+  'password-assignment': [
+    'password',
+    'passwd',
+    'pwd',
+    'secret',
+    'client_secret',
+    'secret_key',
+    'db_password',
+    'database_password',
+    'redis_password',
+    'aws_secret_access_key',
+    'session_secret',
+    'jwt_secret',
+    'signing_key',
+    'webhook_secret',
+    'encryption_key',
+  ],
+
+  'database-connection-string': [
+    'database_url',
+    'database_uri',
+    'connection_string',
+    'db_url',
+    'db_uri',
+    'mongodb_uri',
+    'mongodb_url',
+    'postgres_url',
+    'postgresql_url',
+    'mysql_url',
+    'redis_url',
+    'redis_uri',
+  ],
+
+  'private-key': [
+    'private_key',
+    'ssh_private_key',
+  ],
+
+  'credential-url': [
+    'credential_url',
+  ],
+};
+
+/**
+ * Normalizes snake_case, camelCase, kebab-case
+ * and uppercase environment variable names.
+ */
+function normalizeSensitiveKey(key: string): string {
+  return key
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[_-]/g, '');
+}
+
+const SENSITIVE_KEY_MAP = new Map<
+  string,
+  SecretCategory
+>();
+
+const assignmentKeyPatterns: string[] = [];
+
+for (const [category, keys] of Object.entries(
+  SENSITIVE_KEY_GROUPS,
+) as Array<[SecretCategory, readonly string[]]>) {
+  for (const key of keys) {
+    SENSITIVE_KEY_MAP.set(
+      normalizeSensitiveKey(key),
+      category,
+    );
+
+    assignmentKeyPatterns.push(
+      key.replace(/_/g, '[_-]?'),
+    );
+  }
+}
+
+// Prefer longer key names before shorter aliases.
+assignmentKeyPatterns.sort(
+  (a, b) => b.length - a.length,
+);
+
+const ASSIGNMENT_KEY_PATTERN =
+  assignmentKeyPatterns.join('|');
+
+/**
+ * Supports quoted values, escaped characters,
+ * inline code values and ordinary assignments.
+ */
+const ASSIGNMENT_VALUE_PATTERN =
+  /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`[^`\r\n]*`|(?:Bearer|Basic)\s+(?:\[REDACTED_TOKEN\]|[^\s"'`,;{}()<>]+)|[^\s"'`,;{}()<>]+/
+    .source;
+
+const SECRET_ASSIGNMENT_PATTERN = new RegExp(
+  String.raw`(?<![\w-])(["']?(${ASSIGNMENT_KEY_PATTERN})["']?\s*[:=]\s*)(${ASSIGNMENT_VALUE_PATTERN})`,
+  'gi',
+);
+
+/**
+ * Standalone credential detection.
+ *
+ * More specific patterns are evaluated before
+ * generic credential assignments.
+ */
+const SECRET_RULES: readonly SecretRule[] = [
   {
     category: 'private-key',
+
     pattern:
-      /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
-    replacement: '[REDACTED_PRIVATE_KEY]',
+      /-----BEGIN ((?:RSA |EC |OPENSSH |DSA |ENCRYPTED )?PRIVATE KEY)-----[\s\S]*?-----END \1-----/g,
+
+    replacement:
+      REDACTION_MARKERS['private-key'],
   },
-  {
-    category: 'api-key',
-    pattern: /\b(?:sk-[a-zA-Z0-9]{16,}|AIza[0-9A-Za-z\-_]{20,}|ghp_[a-zA-Z0-9]{20,})\b/g,
-    replacement: '[REDACTED_API_KEY]',
-  },
-  {
-    category: 'auth-token',
-    pattern: /\bBearer\s+[a-zA-Z0-9\-._~+/]+=*/gi,
-    replacement: 'Bearer [REDACTED_TOKEN]',
-  },
+
   {
     category: 'database-connection-string',
-    pattern: /\b(?:postgres|postgresql|mongodb|mysql|redis):\/\/[^:\s]+:[^@\s]+@[^\s]+/gi,
-    replacement: '[REDACTED_DB_CONNECTION_STRING]',
+
+    pattern:
+      /\b(?:postgres|postgresql|mongodb(?:\+srv)?|mysql|mariadb|redis|rediss|mssql|amqp|amqps):\/\/[^\s/@<>"'`]+@[^\s<>"'`),;]+/gi,
+
+    replacement:
+      REDACTION_MARKERS[
+      'database-connection-string'
+      ],
   },
+
   {
     category: 'credential-url',
-    pattern: /https?:\/\/[^:\s/]+:[^@\s/]+@[^\s]+/gi,
-    replacement: '[REDACTED_CREDENTIAL_URL]',
+
+    pattern:
+      /\bhttps?:\/\/[^\s/@<>"'`]+@[^\s<>"'`),;]+/gi,
+
+    replacement:
+      REDACTION_MARKERS['credential-url'],
   },
+
   {
-    category: 'password-assignment',
-    pattern: /\b(password|passwd|secret|api_key|apikey)\s*[:=]\s*(['"]?)[^\s'"]{4,}\2/gi,
-    replacement: '$1=[REDACTED]',
+    category: 'auth-token',
+
+    pattern:
+      /\bBearer\s+[a-zA-Z0-9._~+/-]+=*/gi,
+
+    replacement:
+      'Bearer [REDACTED_TOKEN]',
+  },
+
+  {
+    category: 'auth-token',
+
+    pattern:
+      /\bBasic\s+[a-zA-Z0-9+/]{8,}={0,2}/gi,
+
+    replacement:
+      'Basic [REDACTED_TOKEN]',
+  },
+
+  {
+    category: 'auth-token',
+
+    pattern:
+      /\beyJ[a-zA-Z0-9_-]{5,}\.[a-zA-Z0-9_-]{2,}\.[a-zA-Z0-9_-]{2,}(?![a-zA-Z0-9_-])/g,
+
+    replacement:
+      REDACTION_MARKERS['auth-token'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\bsk-[a-zA-Z0-9_-]{16,}(?![a-zA-Z0-9_-])/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\bAIza[a-zA-Z0-9_-]{20,}(?![a-zA-Z0-9_-])/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\b(?:ghp|gho|ghu|ghs|ghr)_[a-zA-Z0-9]{20,}\b/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\bgithub_pat_[a-zA-Z0-9_]{20,}\b/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\b(?:sk|rk)_(?:live|test)_[a-zA-Z0-9]{12,}\b/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
+  },
+
+  {
+    category: 'auth-token',
+
+    pattern:
+      /\bxox[baprs]-[a-zA-Z0-9-]{10,}(?![a-zA-Z0-9-])/g,
+
+    replacement:
+      REDACTION_MARKERS['auth-token'],
+  },
+
+  {
+    category: 'api-key',
+
+    pattern:
+      /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,
+
+    replacement:
+      REDACTION_MARKERS['api-key'],
   },
 ];
 
 export const PRIVACY_DETECTION_DISCLAIMER =
-  'Pattern-based secret detection is heuristic and cannot guarantee finding every secret.';
+  'Pattern-based secret detection is heuristic and cannot guarantee finding every secret. Review redacted output before sharing it.';
 
 /**
- * Detects likely secrets and returns redacted text + manifest without mutating the input.
+ * Identifies already-redacted values.
+ *
+ * Prevents repeated processing from replacing
+ * existing placeholders unnecessarily.
  */
-export function redactSensitiveText(input: string): RedactionResult {
+function isRedactedValue(value: string): boolean {
+  return /^(?:(?:Bearer|Basic)\s+)?\[REDACTED(?:_[A-Z_]+)?\]$/i.test(
+    value,
+  );
+}
+
+/**
+ * Records a privacy-safe finding.
+ *
+ * Never stores any characters from the detected
+ * original secret in the redaction manifest.
+ */
+function createSecretFinding(
+  category: SecretCategory,
+  replacement: string,
+): SecretFinding {
+  return {
+    category,
+    matchPreview: '[REDACTED]',
+    replacement,
+  };
+}
+
+/**
+ * Redacts assignment-style credentials while
+ * preserving the original key, separator and quotes.
+ */
+function redactSecretAssignments(
+  input: string,
+  findings: SecretFinding[],
+): string {
+  return input.replace(
+    SECRET_ASSIGNMENT_PATTERN,
+
+    (
+      match: string,
+      prefix: string,
+      key: string,
+      rawValue: string,
+    ): string => {
+      const category = SENSITIVE_KEY_MAP.get(
+        normalizeSensitiveKey(key),
+      );
+
+      if (!category) {
+        return match;
+      }
+
+      const firstCharacter = rawValue[0];
+
+      const quote =
+        firstCharacter === '"' ||
+          firstCharacter === "'" ||
+          firstCharacter === '`'
+          ? firstCharacter
+          : '';
+
+      const isQuoted =
+        quote !== '' &&
+        rawValue.endsWith(quote);
+
+      const value = isQuoted
+        ? rawValue.slice(1, -1)
+        : rawValue;
+
+      if (
+        value.length === 0 ||
+        isRedactedValue(value)
+      ) {
+        return match;
+      }
+
+      const replacement =
+        REDACTION_MARKERS[category];
+
+      findings.push(
+        createSecretFinding(
+          category,
+          replacement,
+        ),
+      );
+
+      if (isQuoted) {
+        return `${prefix}${quote}${replacement}${quote}`;
+      }
+
+      return `${prefix}${replacement}`;
+    },
+  );
+}
+
+/**
+ * Detects likely secrets and returns a redacted
+ * string and a privacy-safe redaction manifest.
+ *
+ * Does not mutate the original string.
+ */
+export function redactSensitiveText(
+  input: string,
+): RedactionResult {
   let redactedText = input;
+
   const findings: SecretFinding[] = [];
 
   for (const rule of SECRET_RULES) {
-    redactedText = redactedText.replace(rule.pattern, (match) => {
-      findings.push({
-        category: rule.category,
-        matchPreview: match.slice(0, 6) + '...',
-        replacement: rule.replacement,
-      });
-      return rule.replacement;
-    });
+    redactedText = redactedText.replace(
+      rule.pattern,
+      () => {
+        findings.push(
+          createSecretFinding(
+            rule.category,
+            rule.replacement,
+          ),
+        );
+
+        return rule.replacement;
+      },
+    );
   }
+
+  redactedText = redactSecretAssignments(
+    redactedText,
+    findings,
+  );
 
   return {
     redactedText,
     findings,
-    disclaimer: PRIVACY_DETECTION_DISCLAIMER,
+    disclaimer:
+      PRIVACY_DETECTION_DISCLAIMER,
   };
 }
 
-function redactValueRecursively(value: unknown, counter: { count: number }): unknown {
+/**
+ * Redacts a structured sensitive field based on
+ * its key, even when the value does not match
+ * a recognizable credential format.
+ */
+function redactSensitiveField(
+  value: unknown,
+  category: SecretCategory,
+  counter: RedactionCounter,
+): unknown {
+  if (
+    value === null ||
+    value === undefined ||
+    value === ''
+  ) {
+    return value;
+  }
+
+  if (
+    typeof value === 'string' &&
+    isRedactedValue(value)
+  ) {
+    return value;
+  }
+
+  counter.count += 1;
+
+  return REDACTION_MARKERS[category];
+}
+
+/**
+ * Prevents data loss when multiple sensitive
+ * object keys become the same redacted key.
+ */
+function createUniqueRedactedKey(
+  baseKey: string,
+  usedKeys: ReadonlySet<string>,
+): string {
+  if (!usedKeys.has(baseKey)) {
+    return baseKey;
+  }
+
+  let suffix = 2;
+
+  let candidate =
+    `${baseKey}_${String(suffix)}`;
+
+  while (usedKeys.has(candidate)) {
+    suffix += 1;
+
+    candidate =
+      `${baseKey}_${String(suffix)}`;
+  }
+
+  return candidate;
+}
+
+/**
+ * Recursively redacts JSON values, credential
+ * fields and secrets embedded in object keys.
+ *
+ * Builds new objects instead of mutating
+ * the original CIR data.
+ */
+function redactValueRecursively(
+  value: unknown,
+  counter: RedactionCounter,
+): unknown {
   if (typeof value === 'string') {
-    const res = redactSensitiveText(value);
-    counter.count += res.findings.length;
-    return res.redactedText;
+    const result = redactSensitiveText(value);
+
+    counter.count += result.findings.length;
+
+    return result.redactedText;
   }
+
   if (Array.isArray(value)) {
-    return value.map((item) => redactValueRecursively(item, counter));
+    return value.map(
+      (item: unknown) =>
+        redactValueRecursively(
+          item,
+          counter,
+        ),
+    );
   }
-  if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) {
-      out[k] = redactValueRecursively(v, counter);
+
+  if (
+    value !== null &&
+    typeof value === 'object'
+  ) {
+    const entries: Array<[string, unknown]> = [];
+
+    const usedKeys = new Set<string>();
+
+    for (const [key, fieldValue] of
+      Object.entries(
+        value as Record<string, unknown>,
+      )) {
+      const redactedKey =
+        redactSensitiveText(key);
+
+      counter.count +=
+        redactedKey.findings.length;
+
+      const safeKey = createUniqueRedactedKey(
+        redactedKey.redactedText,
+        usedKeys,
+      );
+
+      usedKeys.add(safeKey);
+
+      const category = SENSITIVE_KEY_MAP.get(
+        normalizeSensitiveKey(key),
+      );
+
+      const safeValue = category
+        ? redactSensitiveField(
+          fieldValue,
+          category,
+          counter,
+        )
+        : redactValueRecursively(
+          fieldValue,
+          counter,
+        );
+
+      entries.push([
+        safeKey,
+        safeValue,
+      ]);
     }
-    return out;
+
+    // Object.fromEntries safely constructs own
+    // properties, including "__proto__" keys.
+    return Object.fromEntries(entries);
   }
+
   return value;
 }
 
 /**
- * Exports raw (unredacted) CIR JSON with an explicit warning.
+ * Serializes JSON and explicitly rejects values
+ * that cannot produce a JSON document.
  */
-export function exportRawCIRJson(cir: unknown): {
+function serializeJson(value: unknown): string {
+  const json: unknown = JSON.stringify(
+    value,
+    null,
+    2,
+  );
+
+  if (typeof json !== 'string') {
+    throw new Error(
+      'Provided value cannot be serialized as JSON.',
+    );
+  }
+
+  return json;
+}
+
+/**
+ * Exports raw, unredacted CIR JSON.
+ *
+ * The caller must display an explicit warning
+ * and obtain confirmation before sharing it.
+ */
+export function exportRawCIRJson(
+  cir: unknown,
+): {
   json: string;
   warning: string;
 } {
   return {
-    json: JSON.stringify(cir, null, 2),
-    warning: 'Unredacted export: may contain sensitive tokens or private conversation data.',
+    json: serializeJson(cir),
+
+    warning:
+      'Unredacted export: may contain sensitive tokens or private conversation data.',
   };
 }
 
 /**
- * Exports privacy-filtered CIR JSON by recursively redacting detected secrets
- * without mutating the original local CIR record.
+ * Exports privacy-filtered CIR JSON.
+ *
+ * Normalizes input to its JSON representation,
+ * redacts sensitive values and keys, and returns
+ * a separate document without mutating the source.
  */
-export function exportRedactedCIRJson(cir: unknown): {
+export function exportRedactedCIRJson(
+  cir: unknown,
+): {
   json: string;
   redactionCount: number;
   disclaimer: string;
 } {
-  const counter = { count: 0 };
-  const redacted = redactValueRecursively(cir, counter);
+  const serialized = serializeJson(cir);
+
+  const jsonValue: unknown =
+    JSON.parse(serialized);
+
+  const counter: RedactionCounter = {
+    count: 0,
+  };
+
+  const redacted =
+    redactValueRecursively(
+      jsonValue,
+      counter,
+    );
+
   return {
-    json: JSON.stringify(redacted, null, 2),
+    json: serializeJson(redacted),
+
     redactionCount: counter.count,
-    disclaimer: PRIVACY_DETECTION_DISCLAIMER,
+
+    disclaimer:
+      PRIVACY_DETECTION_DISCLAIMER,
   };
 }
