@@ -15,15 +15,15 @@ describe('Phase 14C — Session Teleportation & Delta Regression Tests', () => {
     });
     const s1 = await importConversationIntoSession(session.sessionId, conv1.cir);
 
-    const fullTransfer = generateTransferPackage(s1, 'full-session');
+    const fullTransfer = await generateTransferPackage(s1, 'full-session');
     expect(fullTransfer.prompt).toContain('CRP v1.0');
     expect(fullTransfer.prompt).toContain('We will use TypeScript.');
 
-    const checkpointTransfer = generateTransferPackage(s1, 'checkpoint');
+    const checkpointTransfer = await generateTransferPackage(s1, 'checkpoint');
     expect(checkpointTransfer.prompt).toContain('CRP v1.0');
-    expect(checkpointTransfer.prompt).toContain('Confirmed Decisions');
+    expect(checkpointTransfer.prompt).toContain('Decision Ledger');
 
-    const deltaTransfer = generateTransferPackage(s1, 'incremental-delta', 1);
+    const deltaTransfer = await generateTransferPackage(s1, 'incremental-delta', 1);
     expect(deltaTransfer.prompt).toContain('CRP v1.0');
     expect(deltaTransfer.prompt).toContain('We will use TypeScript.');
 

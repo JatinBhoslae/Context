@@ -75,7 +75,7 @@ describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
 
     expect(s3.checkpoints.length).toBeGreaterThan(0);
 
-    const transfer = generateTransferPackage(s3, 'full-session');
+    const transfer = await generateTransferPackage(s3, 'full-session');
     expect(transfer.prompt).toContain('CRP v1.0');
     expect(transfer.prompt).toContain('Vue');
     expect(transfer.prompt).toContain('PostgreSQL');

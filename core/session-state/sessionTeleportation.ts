@@ -5,6 +5,7 @@ import type {
   TransferMode,
   TransferResult,
 } from '../../types/session';
+import { compileContextPrompt } from '../compiler/contextCompiler';
 import { computeTokenSimilarity } from '../context-dna/textAnalysis';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
@@ -163,31 +164,84 @@ export function previewBranchMerge(
   };
 }
 
-export function generateTransferPackage(
+export async function generateTransferPackage(
   session: LogicalSession,
   mode: TransferMode,
   knownDestinationBaseVersion?: number,
-): TransferResult {
+): Promise<TransferResult> {
   const warnings: string[] = [];
+
+  const buildSessionCir = (messages: typeof session.messages): Conversation => ({
+    schemaVersion: 1,
+    id: session.sessionId,
+    sourceConversationId: session.sourceConnections[0]?.sourceConversationId ?? null,
+    title: session.title,
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    rawSource: '',
+    captureMetadata: {
+      captureId: session.sessionId,
+      capturedAt: session.updatedAt,
+      platform: (session.sourceConnections[0]?.platform ?? 'pasted-text') as Conversation['captureMetadata']['platform'],
+      sourceType: 'pasted-text',
+      captureMethod: 'manual-paste' as Conversation['captureMetadata']['captureMethod'],
+      sourceUrl: null,
+      sourceFilename: null,
+      capturedMessageCount: session.messages.length,
+      completenessVerified: true,
+      verificationReason: 'Session transfer package',
+      missingOrUnsupportedContent: [],
+      duplicateRecords: [],
+      warnings: [],
+    },
+    branches: [],
+    messages,
+    contextDna: {
+      conversationId: session.sessionId,
+      generatedAt: session.updatedAt,
+      preferences: [],
+      facts: [],
+      decisions: [],
+      corrections: [],
+      rejectedApproaches: [],
+      tasks: [],
+      checkpoints: [],
+      references: [],
+    },
+    deltas: [],
+    integrityReport: null,
+  });
 
   if (mode === 'incremental-delta') {
     const latestDelta = session.deltas[session.deltas.length - 1] ?? null;
-    const addedSet = new Set(latestDelta?.addedMessageIds ?? []);
-    const addedMessagesText = session.messages
-      .filter((m) => addedSet.has(m.id))
-      .map((m) => {
-        const v = m.versions.find((ver) => ver.versionId === m.activeVersionId) ?? m.versions[0];
-        return `[${m.role.toUpperCase()}]: ${v?.normalizedText ?? ''}`;
-      })
-      .join('\n');
-
-    const deltaPrompt = [
-      `## [A] ContextOS Incremental Delta (CRP v1.0)`,
-      `- Session: ${session.title} (${session.sessionId})`,
-      `- Base Version: v${String(latestDelta?.baseSessionVersion ?? 0)} -> v${String(session.version)}`,
-      `## [B] Added Messages (${String(latestDelta?.addedMessageIds.length ?? 0)})`,
-      addedMessagesText || '- None',
-    ].join('\n');
+    const changedSet = new Set([
+      ...(latestDelta?.addedMessageIds ?? []),
+      ...(latestDelta?.updatedMessageIds ?? []),
+    ]);
+    const deltaMessages = session.messages.filter((m) => changedSet.has(m.id));
+    const deltaCir = buildSessionCir(deltaMessages);
+    const dna = session.contextDna ?? extractContextDNA(buildSessionCir(session.messages));
+    const behavior = analyzeBehaviorAndNegativeMemory(buildSessionCir(session.messages));
+    const sessionState = buildSessionStateAndCheckpoint(
+      buildSessionCir(session.messages),
+      dna,
+      behavior.negativeMemory,
+    );
+    const compiled = await compileContextPrompt({
+      conversation: deltaCir,
+      contextDna: dna,
+      decisionLedger: dna.decisionLedger,
+      technicalIndex: dna.technicalIndex,
+      behavioralFingerprint: behavior.fingerprint,
+      styleBlueprint: behavior.styleBlueprint,
+      negativeMemory: behavior.negativeMemory,
+      timeline: sessionState.timeline,
+      referenceIndex: sessionState.referenceIndex,
+      checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
+      integrityReport: null,
+      mode: 'full-continuity',
+      format: 'markdown',
+    });
 
     if (
       knownDestinationBaseVersion === undefined ||
@@ -202,9 +256,9 @@ export function generateTransferPackage(
         recommendedFallback: 'full-session',
         requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
         sessionVersion: session.version,
-        prompt: deltaPrompt,
+        prompt: compiled.prompt,
         delta: latestDelta,
-        warnings,
+        warnings: [...warnings, ...compiled.warnings],
       };
     }
 
@@ -213,63 +267,42 @@ export function generateTransferPackage(
       recommendedFallback: null,
       requiredBaseVersion: latestDelta.baseSessionVersion,
       sessionVersion: session.version,
-      prompt: deltaPrompt,
+      prompt: compiled.prompt,
       delta: latestDelta,
-      warnings,
+      warnings: [...warnings, ...compiled.warnings],
     };
   }
 
-  if (mode === 'checkpoint') {
-    const latestCheckpoint = session.checkpoints[session.checkpoints.length - 1];
-    const confirmedDecisions = session.decisions
-      .filter((d) => d.status === 'confirmed')
-      .map((d) => `- ${d.subject}: ${d.selectedOption ?? d.proposedOption}`)
-      .join('\n');
-    const checkpointPrompt = [
-      `## [A] ContextOS Continuation Checkpoint (CRP v1.0)`,
-      `- Session: ${session.title} (v${String(session.version)})`,
-      `- Objective: ${latestCheckpoint?.currentObjective ?? 'Not specified'}`,
-      `- Continuation Point: ${latestCheckpoint?.suggestedContinuationPoint ?? 'No continuation point.'}`,
-      `## [G] Confirmed Decisions`,
-      confirmedDecisions || '- None',
-    ].join('\n');
-    return {
-      mode: 'checkpoint',
-      recommendedFallback: null,
-      requiredBaseVersion: null,
-      sessionVersion: session.version,
-      prompt: checkpointPrompt,
-      delta: null,
-      warnings,
-    };
-  }
-
-  const transcript = session.messages
-    .map((m) => {
-      const v = m.versions.find((ver) => ver.versionId === m.activeVersionId) ?? m.versions[0];
-      return `[${m.role.toUpperCase()} | ${m.id}]\n${v?.normalizedText ?? ''}`;
-    })
-    .join('\n\n');
-  const confirmedDecisions = session.decisions
-    .filter((d) => d.status === 'confirmed')
-    .map((d) => `- ${d.subject}: ${d.selectedOption ?? d.proposedOption}`)
-    .join('\n');
-  const fullPrompt = [
-    `## [A] ContextOS Full Session Transfer (CRP v1.0)`,
-    `- Session: ${session.title} (v${String(session.version)}, ${String(session.messages.length)} messages)`,
-    `## [G] Confirmed Decisions`,
-    confirmedDecisions || '- None',
-    `## [L] Accumulated Conversation Transcript`,
-    transcript || '- Empty',
-  ].join('\n\n');
+  const fullCir = buildSessionCir(session.messages);
+  const dna = session.contextDna ?? extractContextDNA(fullCir);
+  const behavior = analyzeBehaviorAndNegativeMemory(fullCir);
+  const sessionState = buildSessionStateAndCheckpoint(fullCir, dna, behavior.negativeMemory);
+  const compiled = await compileContextPrompt({
+    conversation: mode === 'checkpoint' ? buildSessionCir([]) : fullCir,
+    contextDna: dna,
+    decisionLedger: dna.decisionLedger,
+    technicalIndex: dna.technicalIndex,
+    behavioralFingerprint: behavior.fingerprint,
+    styleBlueprint: behavior.styleBlueprint,
+    negativeMemory: behavior.negativeMemory,
+    timeline: sessionState.timeline,
+    referenceIndex: sessionState.referenceIndex,
+    checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
+    integrityReport: null,
+    mode: mode === 'checkpoint' ? 'custom' : 'full-continuity',
+    format: 'markdown',
+    ...(mode === 'checkpoint'
+      ? { customIncludedSections: ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N'] }
+      : {}),
+  });
 
   return {
-    mode: 'full-session',
+    mode,
     recommendedFallback: null,
     requiredBaseVersion: null,
     sessionVersion: session.version,
-    prompt: fullPrompt,
+    prompt: compiled.prompt,
     delta: null,
-    warnings,
+    warnings: [...warnings, ...compiled.warnings],
   };
 }

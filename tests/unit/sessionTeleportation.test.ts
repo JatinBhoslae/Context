@@ -96,11 +96,11 @@ describe('Session Teleportation & Context Delta Engine', () => {
     const cir1 = await buildCir('User: Hello', 'c1');
     const s2 = await importConversationIntoSession(session.sessionId, cir1);
 
-    const validDelta = generateTransferPackage(s2, 'incremental-delta', 1);
+    const validDelta = await generateTransferPackage(s2, 'incremental-delta', 1);
     expect(validDelta.recommendedFallback).toBeNull();
     expect(validDelta.requiredBaseVersion).toBe(1);
 
-    const mismatchedDelta = generateTransferPackage(s2, 'incremental-delta', 99);
+    const mismatchedDelta = await generateTransferPackage(s2, 'incremental-delta', 99);
     expect(mismatchedDelta.recommendedFallback).toBe('full-session');
     expect(mismatchedDelta.warnings.length).toBeGreaterThan(0);
   });
