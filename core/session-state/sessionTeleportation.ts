@@ -39,11 +39,25 @@ export async function importConversationIntoSession(
       versions: [...existing.versions, { ...newVersion, versionIndex: existing.versions.length }],
     };
   });
-  const allMessages = [...mergedMessages, ...added];
+  const allMessages = [...mergedMessages, ...added].map((msg, idx) => ({
+    ...msg,
+    orderIndex: idx,
+    metadata: {
+      ...msg.metadata,
+      sourceLocalOrderIndex:
+        typeof msg.metadata['sourceLocalOrderIndex'] === 'number'
+          ? msg.metadata['sourceLocalOrderIndex']
+          : msg.orderIndex,
+    },
+  }));
   const mergedCir: Conversation = {
     ...incomingCir,
     messages: allMessages,
   };
+
+  if (added.length === 0 && updated.length === 0 && session.messages.length > 0) {
+    return session;
+  }
 
   const dna = extractContextDNA(mergedCir);
   const behavior = analyzeBehaviorAndNegativeMemory(mergedCir);
@@ -96,6 +110,8 @@ export async function importConversationIntoSession(
       ...(sessionState.state.activeTask ? [sessionState.state.activeTask] : []),
       ...sessionState.state.pendingTasks,
       ...sessionState.state.completedTasks,
+      ...sessionState.state.deferredTasks,
+      ...sessionState.state.blockedTasks,
     ],
     deltas: [...session.deltas, delta],
   };

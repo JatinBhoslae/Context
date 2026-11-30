@@ -7,6 +7,7 @@ import type {
   ReferenceResolutionEntry,
 } from '../../types/sessionState';
 import { createEvidence } from '../context-dna/textAnalysis';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 const REFERENCE_PHRASES: RegExp[] = [
   /\b(next|continue|the previous one|the second option|our project|the same approach|this function|that file|the previous error|don't change the rest)\b/gi,
@@ -48,7 +49,11 @@ export function resolveConversationalReferences(
           state,
         );
         entries.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('ref', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            phrase,
+          }),
           phrase,
           sourceMessageId: message.id,
           ambiguous: candidates.length > 1 || candidates.length === 0,

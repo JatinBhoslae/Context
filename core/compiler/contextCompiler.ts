@@ -159,12 +159,12 @@ export async function compileContextPrompt(
         break;
       }
       case 'E': {
-        const examples = input.styleBlueprint.acceptedExamples
-          .slice(0, 2)
-          .map(
-            (ex) =>
-              `- User: ${ex.userText.slice(0, 120)}\n  Assistant: ${ex.assistantText.slice(0, 120)}`,
-          )
+        const sourceExamples =
+          input.styleBlueprint.acceptedExamples.length > 0
+            ? input.styleBlueprint.acceptedExamples
+            : input.styleBlueprint.representativePairs;
+        const examples = sourceExamples
+          .map((ex) => `- User: ${ex.userText}\n  Assistant: ${ex.assistantText}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('E', 'Response Style Examples', format)}\n${examples || '- No explicitly accepted examples.'}`,
@@ -222,7 +222,6 @@ export async function compileContextPrompt(
       }
       case 'J': {
         const events = input.timeline.entries
-          .slice(-10)
           .map((e) => `- [${e.eventType}] ${e.summary}`)
           .join('\n');
         parts.push(

@@ -6,6 +6,7 @@ import {
   type DetailedSessionCheckpoint,
   type SessionStateResult,
 } from '../../types/sessionState';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import { resolveConversationalReferences } from '../references/referenceResolver';
 import { buildConversationStateAndTimeline } from './conversationStateEngine';
 
@@ -21,7 +22,13 @@ export function buildSessionStateAndCheckpoint(
   const latestRelevantMessageIds = conversation.messages.slice(-5).map((m) => m.id);
 
   const checkpoint: DetailedSessionCheckpoint = {
-    id: crypto.randomUUID(),
+    id: deriveLogicalIdSync('chk', {
+      conversationId: conversation.id,
+      activeBranchId: activeBranch?.branchId ?? null,
+      latestRelevantMessageIds,
+      currentObjective: state.currentObjective,
+      activeTaskStatus: state.activeTask?.status ?? 'none',
+    }),
     createdAt: new Date().toISOString(),
     currentObjective: state.currentObjective,
     activeBranchId: activeBranch?.branchId ?? null,

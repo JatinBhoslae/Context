@@ -6,6 +6,7 @@ import type {
   ConversationState,
   StateTaskItem,
 } from '../../types/sessionState';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import {
   computeTokenSimilarity,
   createEvidence,
@@ -21,8 +22,38 @@ const ORDERED_ITEM_REGEX = /^\s*(\d+)\.\s+(.+)$/gm;
 const USER_DONE_PATTERN = /\b(completed|done with|finished|verified|works now|passed)\b/i;
 const ASSISTANT_DONE_PATTERN =
   /\b(i have completed|i've completed|is now complete|done!|all set)\b/i;
-const DEFERRED_PATTERN = /\b(defer|postpone|skip for now|later|next phase)\b/i;
+const DEFERRED_PATTERN =
+  /\b(defer|postpone|skip(?:\s+\w+){0,3}\s+for now|later|next phase)\b/i;
 const BLOCKED_PATTERN = /\b(blocked|waiting on|cannot proceed|stuck on)\b/i;
+
+/**
+ * Finds the best matching task for a given sentence text, considering step numbers and similarity.
+ */
+function findBestMatchingTask(
+  sentence: string,
+  candidates: StateTaskItem[],
+): StateTaskItem | undefined {
+  // Try step-number match first
+  const stepMatch = /\bstep\s+(\d+)\b/i.exec(sentence);
+  if (stepMatch?.[1]) {
+    const stepNum = Number(stepMatch[1]);
+    const target = candidates.find((c) => c.orderInPlan === stepNum);
+    if (target) return target;
+  }
+
+  // Try keyword match for specific task references
+  const taskKeywords = sentence.toLowerCase();
+  let bestSim = 0;
+  let bestTarget: StateTaskItem | undefined;
+  for (const candidate of candidates) {
+    const sim = computeTokenSimilarity(candidate.title, taskKeywords);
+    if (sim > bestSim) {
+      bestSim = sim;
+      bestTarget = candidate;
+    }
+  }
+  return bestTarget;
+}
 
 export function buildConversationStateAndTimeline(
   conversation: Conversation,
@@ -59,7 +90,12 @@ export function buildConversationStateAndTimeline(
         const title = match[2]?.trim();
         if (title && !Number.isNaN(orderNum)) {
           allTasks.push({
-            id: crypto.randomUUID(),
+            id: deriveLogicalIdSync('task', {
+              conversationId: conversation.id,
+              sourceMessageId: message.id,
+              orderInPlan: orderNum,
+              title,
+            }),
             title,
             status: 'pending',
             orderInPlan: orderNum,
@@ -83,12 +119,18 @@ export function buildConversationStateAndTimeline(
 
     for (const sentence of segmentSentences(text)) {
       if (DEFERRED_PATTERN.test(sentence)) {
-        const target = allTasks[allTasks.length - 1];
+        const activeCandidates = allTasks.filter(
+          (t) => t.status === 'active' || t.status === 'pending',
+        );
+        const target = findBestMatchingTask(sentence, activeCandidates) ?? activeCandidates[activeCandidates.length - 1];
         if (target) {
           target.status = 'deferred';
         }
       } else if (BLOCKED_PATTERN.test(sentence)) {
-        const target = allTasks[allTasks.length - 1];
+        const activeCandidates = allTasks.filter(
+          (t) => t.status === 'active' || t.status === 'pending',
+        );
+        const target = findBestMatchingTask(sentence, activeCandidates) ?? activeCandidates[activeCandidates.length - 1];
         if (target) {
           target.status = 'blocked';
         }
@@ -98,27 +140,17 @@ export function buildConversationStateAndTimeline(
         !NEGATED_COMPLETION_PATTERN.test(sentence)
       ) {
         const candidates = allTasks.filter((t) => t.status === 'active' || t.status === 'pending');
-        let target: StateTaskItem | undefined;
-        const stepMatch = /\bstep\s+(\d+)\b/i.exec(sentence);
-        if (stepMatch?.[1]) {
-          const stepNum = Number(stepMatch[1]);
-          target = candidates.find((c) => c.orderInPlan === stepNum);
-        }
-        if (!target) {
-          let bestSim = 0;
-          for (const candidate of candidates) {
-            const sim = computeTokenSimilarity(candidate.title, sentence);
-            if (sim > bestSim) {
-              bestSim = sim;
-              target = candidate;
-            }
-          }
-        }
+        const target = findBestMatchingTask(sentence, candidates);
         if (target) {
           target.status = 'completed';
         }
         timelineEntries.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('tl', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            eventType: 'task-completed',
+            summary: sentence,
+          }),
           orderIndex: timelineOrder++,
           messageOrderIndex: message.orderIndex,
           timestamp: message.timestamp,
@@ -145,7 +177,12 @@ export function buildConversationStateAndTimeline(
   // Merge chronological events from ContextDNA into timeline preserving message order
   for (const ev of dna.chronologicalEvents) {
     timelineEntries.push({
-      id: crypto.randomUUID(),
+      id: deriveLogicalIdSync('tl', {
+        conversationId: conversation.id,
+        sourceMessageId: ev.sourceMessageId,
+        eventType: ev.eventType,
+        summary: ev.summary,
+      }),
       orderIndex: timelineOrder++,
       messageOrderIndex: ev.orderIndex,
       timestamp: ev.timestamp,

@@ -7,6 +7,7 @@ import type {
   UserPreference,
 } from '../../types/cir';
 import type { ContextCandidate, UnresolvedQuestion } from '../../types/contextDna';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import { createEvidence, isExplicitRejection, segmentSentences } from './textAnalysis';
 
 const PREFERENCE_PATTERN =
@@ -58,7 +59,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
     for (const sentence of segmentSentences(activeVersion.normalizedText)) {
       if (sentence.endsWith('?')) {
         unresolvedQuestions.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           question: sentence,
           askedByRole: message.role,
           status: 'open',
@@ -77,7 +78,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (isExplicitRejection(sentence)) {
         rejectedApproaches.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           approach: sentence,
           reason: null,
           evidence: [
@@ -94,7 +95,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && PREFERENCE_PATTERN.test(sentence)) {
         preferences.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           category: 'user-preference',
           key: 'stated-preference',
           value: sentence,
@@ -113,7 +114,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && CORRECTION_PATTERN.test(sentence)) {
         corrections.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           targetDescription: 'User correction',
           previousClaim: '',
           correctedClaim: sentence,
@@ -131,7 +132,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (CONSTRAINT_PATTERN.test(sentence)) {
         constraints.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           dimension: 'constraint',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -150,7 +151,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (REQUIREMENT_PATTERN.test(sentence)) {
         requirements.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           dimension: 'requirement',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -169,7 +170,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (OBJECTIVE_PATTERN.test(sentence)) {
         objectives.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           dimension: 'objective',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -188,7 +189,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && /^(please|always|never|make sure|ensure)\b/i.test(sentence)) {
         instructions.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           dimension: 'instruction',
           statement: sentence,
           confidence: 0.85,
@@ -207,7 +208,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (TASK_PATTERN.test(sentence)) {
         tasks.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
           title: sentence.slice(0, 120),
           status: 'pending',
           details: null,

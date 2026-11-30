@@ -1,5 +1,6 @@
 import type { ContextDecision, Conversation, Message } from '../../types/cir';
 import type { ConflictRecord, DecisionLedgerEntry } from '../../types/contextDna';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import {
   computeTokenSimilarity,
   createEvidence,
@@ -14,10 +15,38 @@ const USER_DECISION_PATTERN =
 const ASSISTANT_PROPOSAL_PATTERN =
   /\b(i recommend|i suggest|you could use|we could use|consider using|try using|how about)\s+([^.!?\n]+)/i;
 
+/**
+ * Pattern to split compound decisions: "X and Y", "X, Y, and Z"
+ */
+const COMPOUND_SPLIT_PATTERN = /\s*(?:,\s*)?(?:and|&)\s+/i;
+
 export interface DecisionExtractionOutput {
   decisions: ContextDecision[];
   decisionLedger: DecisionLedgerEntry[];
   conflicts: ConflictRecord[];
+}
+
+/**
+ * Splits compound options like "React and PostgreSQL" into individual options.
+ * Only splits when each part maps to a different subject domain.
+ */
+function splitCompoundOptions(option: string): Array<{ option: string; subject: string }> {
+  const parts = option.split(COMPOUND_SPLIT_PATTERN).map((p) => p.trim()).filter((p) => p.length > 0);
+
+  if (parts.length <= 1) {
+    return [{ option, subject: inferSubject(option) }];
+  }
+
+  const withSubjects = parts.map((p) => ({ option: p, subject: inferSubject(p) }));
+
+  // Only split if the parts have different subjects (meaning they're genuinely independent decisions)
+  const subjects = new Set(withSubjects.map((w) => w.subject));
+  if (subjects.size <= 1) {
+    // Same subject domain — keep as single compound decision
+    return [{ option, subject: withSubjects[0]?.subject ?? inferSubject(option) }];
+  }
+
+  return withSubjects;
 }
 
 export function extractDecisionsAndConflicts(conversation: Conversation): DecisionExtractionOutput {
@@ -73,17 +102,20 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
 
         const match = USER_DECISION_PATTERN.exec(sentence);
         if (match?.[2]) {
-          const option = match[2].trim();
-          const subject = inferSubject(option);
-          const entry = createUserConfirmedEntry(
-            conversation.id,
-            message,
-            subject,
-            option,
-            sentence,
-          );
-          handlePotentialSupersedeOrConflict(ledger, conflicts, entry, message, conversation.id);
-          ledger.push(entry);
+          const rawOption = match[2].trim();
+          const compoundParts = splitCompoundOptions(rawOption);
+
+          for (const part of compoundParts) {
+            const entry = createUserConfirmedEntry(
+              conversation.id,
+              message,
+              part.subject,
+              part.option,
+              sentence,
+            );
+            handlePotentialSupersedeOrConflict(ledger, conflicts, entry, message, conversation.id);
+            ledger.push(entry);
+          }
         }
       } else if (message.role === 'assistant') {
         const match = ASSISTANT_PROPOSAL_PATTERN.exec(sentence);
@@ -97,7 +129,13 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
           );
 
           const proposal: DecisionLedgerEntry = {
-            id: crypto.randomUUID(),
+            id: deriveLogicalIdSync('dec', {
+              conversationId: conversation.id,
+              subject,
+              proposedOption: option,
+              messageId: message.id,
+              role: 'assistant',
+            }),
             subject,
             proposedOption: option,
             selectedOption: null,
@@ -151,6 +189,10 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
   return { decisions, decisionLedger: ledger, conflicts };
 }
 
+const HYPOTHETICAL_PATTERN = /\b(might|could|maybe|perhaps|possibly|considering|what if)\b/i;
+const NEGATIVE_CONSTRAINT_PATTERN =
+  /\b(should not|must not|do not use|don't use|avoid|never use|not use)\b/i;
+
 function createUserConfirmedEntry(
   conversationId: string,
   message: Message,
@@ -158,14 +200,22 @@ function createUserConfirmedEntry(
   option: string,
   sentence: string,
 ): DecisionLedgerEntry {
+  const isHypothetical = HYPOTHETICAL_PATTERN.test(sentence);
+  const isNegative = NEGATIVE_CONSTRAINT_PATTERN.test(sentence);
+  const status = isHypothetical || isNegative ? 'proposed' : 'confirmed';
   return {
-    id: crypto.randomUUID(),
+    id: deriveLogicalIdSync('dec', {
+      conversationId,
+      subject,
+      proposedOption: option,
+      messageId: message.id,
+    }),
     subject,
     proposedOption: option,
-    selectedOption: option,
+    selectedOption: status === 'confirmed' ? option : null,
     alternativeOptions: [],
     rationale: null,
-    status: 'confirmed',
+    status,
     supportingMessageIds: [message.id],
     supersededDecisionIds: [],
     associatedConstraints: [],
@@ -211,7 +261,11 @@ function handlePotentialSupersedeOrConflict(
       existing.status = 'conflicted';
       incoming.status = 'conflicted';
       conflicts.push({
-        id: crypto.randomUUID(),
+        id: deriveLogicalIdSync('cfl', {
+          subject: incoming.subject,
+          existingId: existing.id,
+          incomingId: incoming.id,
+        }),
         subject: incoming.subject,
         recordIds: [existing.id, incoming.id],
         descriptions: [existing.proposedOption, incoming.proposedOption],
@@ -245,6 +299,15 @@ function inferSubject(option: string): string {
   }
   if (/\b(vitest|jest|playwright|cypress)\b/.test(lower)) {
     return 'testing-framework';
+  }
+  if (/\b(tailwind|bootstrap|material|chakra)\b/.test(lower)) {
+    return 'css-framework';
+  }
+  if (/\b(docker|kubernetes|k8s|vercel|netlify|aws|gcp|azure)\b/.test(lower)) {
+    return 'deployment-platform';
+  }
+  if (/\b(typescript|javascript|python|rust|go|java)\b/.test(lower)) {
+    return 'programming-language';
   }
   return lower.split(/\s+/).slice(0, 3).join(' ');
 }

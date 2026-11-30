@@ -81,4 +81,68 @@ describe('Phase 14B — Deep Context Intelligence Regression Tests', () => {
     expect(entry).toBeDefined();
     expect(entry?.candidates).toHaveLength(0);
   });
+
+  it('keeps hypothetical statements uncertain and negative constraints non-confirmed', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: We might use React.',
+        'User: We should not use MongoDB.',
+      ].join('\n'),
+    });
+    const confirmed = result.dna.decisionLedger.filter((d) => d.status === 'confirmed');
+    expect(confirmed).toHaveLength(0);
+    const mongoConfirmed = result.dna.decisionLedger.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('mongodb'),
+    );
+    expect(mongoConfirmed).toBeUndefined();
+  });
+
+  it('keeps compound decisions independent when switching frontend framework', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: We will use React and PostgreSQL.',
+        'User: Actually, switch to Vue.',
+      ].join('\n'),
+    });
+    const pg = result.dna.decisionLedger.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('postgresql'),
+    );
+    const react = result.dna.decisionLedger.find((d) =>
+      (d.selectedOption ?? d.proposedOption).toLowerCase().includes('react'),
+    );
+    const vue = result.dna.decisionLedger.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('vue'),
+    );
+    expect(pg).toBeDefined();
+    expect(react?.status).toBe('superseded');
+    expect(vue).toBeDefined();
+  });
+
+  it('handles deferred and blocked tasks without modifying unrelated tasks', async () => {
+    const result = await runContextOSPipeline({
+      rawContent: [
+        'User: Here is our plan:\n1. Setup database\n2. Build authentication\n3. Deploy to production',
+        'User: Authentication is blocked.',
+        'User: Skip deployment for now.',
+      ].join('\n'),
+    });
+    const auth = result.sessionState.state.blockedTasks.find((t) =>
+      t.title.toLowerCase().includes('authentication'),
+    );
+    const deploy = result.sessionState.state.deferredTasks.find((t) =>
+      t.title.toLowerCase().includes('deploy'),
+    );
+    const db = result.sessionState.state.pendingTasks.find((t) =>
+      t.title.toLowerCase().includes('database'),
+    );
+    expect(auth).toBeDefined();
+    expect(deploy).toBeDefined();
+    expect(db).toBeDefined();
+  });
 });

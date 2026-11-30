@@ -1,6 +1,7 @@
 import type { Conversation } from '../../types/cir';
 import type { ResponseStyleBlueprint, VerbatimExamplePair } from '../../types/behavior';
 import { createEvidence, isExplicitConfirmation } from '../context-dna/textAnalysis';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 const CORRECTION_FOLLOWUP_PATTERN =
   /\b(no,|not like that|instead|too long|too short|too complex|simpler|fix|wrong|actually)\b/i;
@@ -58,7 +59,11 @@ export function buildResponseStyleBlueprint(conversation: Conversation): Respons
       CORRECTION_FOLLOWUP_PATTERN.test(followUpVersion.normalizedText);
 
     const pair: VerbatimExamplePair = {
-      id: crypto.randomUUID(),
+      id: deriveLogicalIdSync('ex', {
+        conversationId: conversation.id,
+        userMessageId: current.id,
+        assistantMessageId: next.id,
+      }),
       userMessageId: current.id,
       assistantMessageId: next.id,
       userText: userVersion.normalizedText,

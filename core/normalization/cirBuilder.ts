@@ -10,11 +10,11 @@ import {
   type MessageVersion,
 } from '../../types/cir';
 import { computeCanonicalHash, computeContentHash } from '../integrity/contentHash';
-
-async function deriveDeterministicId(prefix: string, seed: unknown): Promise<string> {
-  const hash = await computeCanonicalHash(seed);
-  return `${prefix}_${hash.slice(0, 24)}`;
-}
+import {
+  deriveContentFingerprint,
+  deriveLogicalId,
+  deriveRevisionId,
+} from '../identity/deterministicId';
 
 async function buildContentBlocks(
   msg: CapturedMessage,
@@ -24,7 +24,7 @@ async function buildContentBlocks(
   let blockIdx = 0;
 
   if (msg.content.length > 0) {
-    const id = await deriveDeterministicId('blk', { versionId, idx: blockIdx++ });
+    const id = await deriveLogicalId('blk', { versionId, idx: blockIdx++ });
     if (msg.rawContentFormat === 'text') {
       blocks.push({
         id,
@@ -45,7 +45,7 @@ async function buildContentBlocks(
   }
 
   for (const codeBlock of msg.codeBlocks) {
-    const id = await deriveDeterministicId('blk', { versionId, idx: blockIdx++ });
+    const id = await deriveLogicalId('blk', { versionId, idx: blockIdx++ });
     blocks.push({
       id,
       type: 'code',
@@ -58,8 +58,14 @@ async function buildContentBlocks(
   }
 
   for (const artifact of msg.artifacts) {
+    const id = await deriveLogicalId('art', {
+      versionId,
+      idx: blockIdx++,
+      sourceId: artifact.id,
+      title: artifact.title,
+    });
     blocks.push({
-      id: crypto.randomUUID(),
+      id,
       type: 'artifact',
       sourceId: artifact.id,
       title: artifact.title,
@@ -82,7 +88,7 @@ async function buildContentBlocks(
 async function mapAttachments(msg: CapturedMessage, versionId: string): Promise<Attachment[]> {
   return Promise.all(
     msg.attachments.map(async (att, idx) => ({
-      id: await deriveDeterministicId('att', { versionId, idx, sourceId: att.id }),
+      id: await deriveLogicalId('att', { versionId, idx, sourceId: att.id }),
       sourceId: att.id,
       name: att.name,
       mimeType: att.mimeType,
@@ -97,7 +103,7 @@ async function mapAttachments(msg: CapturedMessage, versionId: string): Promise<
 async function mapCitations(msg: CapturedMessage, versionId: string): Promise<Citation[]> {
   return Promise.all(
     msg.citations.map(async (cit, idx) => ({
-      id: await deriveDeterministicId('cit', { versionId, idx, url: cit.url }),
+      id: await deriveLogicalId('cit', { versionId, idx, url: cit.url }),
       title: cit.title,
       url: cit.url,
       snippet: cit.snippet,
@@ -106,13 +112,13 @@ async function mapCitations(msg: CapturedMessage, versionId: string): Promise<Ci
 }
 
 async function convertMessage(msg: CapturedMessage, conversationScope: string): Promise<Message> {
-  const contentHash = await computeCanonicalHash({
+  const contentHash = await deriveContentFingerprint({
     role: msg.role,
     content: msg.content,
     rawContent: msg.rawContent,
   });
 
-  const messageId = await deriveDeterministicId(
+  const messageId = await deriveLogicalId(
     'msg',
     msg.sourceRef.messageId
       ? { conversationScope, sourceMessageId: msg.sourceRef.messageId }
@@ -124,12 +130,11 @@ async function convertMessage(msg: CapturedMessage, conversationScope: string): 
         },
   );
 
-  const versionId = await deriveDeterministicId('ver', {
+  const versionId = await deriveRevisionId(
     messageId,
     contentHash,
-    isEdited: msg.isEdited,
-    isRegenerated: msg.isRegenerated,
-  });
+    `${String(msg.isEdited)}:${String(msg.isRegenerated)}`,
+  );
 
   const blocks = await buildContentBlocks(msg, versionId);
   const attachments = await mapAttachments(msg, versionId);
@@ -169,7 +174,11 @@ async function convertMessage(msg: CapturedMessage, conversationScope: string): 
   };
 }
 
-function buildBranches(captured: CapturedConversation, messages: Message[]): ConversationBranch[] {
+function buildBranches(
+  captured: CapturedConversation,
+  messages: Message[],
+  sourceMessageIdToCirId: Map<string, string>,
+): ConversationBranch[] {
   const branchMessagesMap = new Map<string, string[]>();
   for (const msg of messages) {
     if (msg.branchId) {
@@ -181,7 +190,10 @@ function buildBranches(captured: CapturedConversation, messages: Message[]): Con
 
   return captured.completeness.detectedBranches.map((branch) => ({
     branchId: branch.branchId,
-    parentMessageId: branch.parentMessageId,
+    parentMessageId:
+      branch.parentMessageId !== null
+        ? (sourceMessageIdToCirId.get(branch.parentMessageId) ?? branch.parentMessageId)
+        : null,
     messageIds: branchMessagesMap.get(branch.branchId) ?? [],
     messageCount: branch.messageCount,
     isActive: branch.isActive,
@@ -195,24 +207,41 @@ function buildBranches(captured: CapturedConversation, messages: Message[]): Con
 export async function convertCapturedConversationToCIR(
   captured: CapturedConversation,
 ): Promise<Conversation> {
-  const conversationScope =
-    captured.conversationId ??
-    (await deriveDeterministicId('conv', {
-      title: captured.title,
-      messages: captured.messages.map((m) => ({
-        role: m.role,
-        content: m.content,
-      })),
-    }));
+  const conversationScope = captured.conversationId
+    ? await deriveLogicalId('scope', {
+        platform: captured.platform,
+        sourceConversationId: captured.conversationId,
+      })
+    : await deriveLogicalId('conv', {
+        title: captured.title,
+        messages: captured.messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+      });
   const conversationId = captured.conversationId
-    ? await deriveDeterministicId('conv', {
+    ? await deriveLogicalId('conv', {
+        platform: captured.platform,
         sourceConversationId: captured.conversationId,
       })
     : conversationScope;
-  const messages = await Promise.all(
+  const rawMessages = await Promise.all(
     captured.messages.map((msg) => convertMessage(msg, conversationScope)),
   );
-  const branches = buildBranches(captured, messages);
+  const sourceMessageIdToCirId = new Map<string, string>();
+  for (const msg of rawMessages) {
+    if (msg.sourceRef.messageId) {
+      sourceMessageIdToCirId.set(msg.sourceRef.messageId, msg.id);
+    }
+  }
+  const messages = rawMessages.map((msg) => ({
+    ...msg,
+    parentMessageId:
+      msg.parentMessageId !== null
+        ? (sourceMessageIdToCirId.get(msg.parentMessageId) ?? null)
+        : null,
+  }));
+  const branches = buildBranches(captured, messages, sourceMessageIdToCirId);
 
   return {
     schemaVersion: CIR_SCHEMA_VERSION,

@@ -1,5 +1,6 @@
 import type { Conversation } from '../../types/cir';
 import type { TechnicalArtifactIndex, TechnicalArtifactItem } from '../../types/contextDna';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import { createEvidence, segmentSentences } from './textAnalysis';
 
 const KNOWN_LANGUAGES = [
@@ -71,7 +72,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
           addUnique(languages, block.language);
         }
         items.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: block.code }),
           category: 'code-block',
           value: block.code,
           language: block.language,
@@ -120,7 +121,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
     for (const sentence of segmentSentences(text)) {
       if (ERROR_PATTERN.test(sentence)) {
         items.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: sentence }),
           category: 'error-message',
           value: sentence,
           language: null,
@@ -136,7 +137,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
         });
       } else if (TROUBLESHOOT_PATTERN.test(sentence)) {
         items.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: sentence }),
           category: 'troubleshooting-attempt',
           value: sentence,
           language: null,

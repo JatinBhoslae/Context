@@ -1,6 +1,7 @@
 import type { Conversation } from '../../types/cir';
 import type { NegativeMemoryCollection, NegativeMemoryRecord } from '../../types/behavior';
 import { createEvidence, isExplicitRejection, segmentSentences } from '../context-dna/textAnalysis';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 const POSTPONE_PATTERN =
   /\b(postpone|defer|later|skip\s+.+\s+for now|skip for now|hold off|not right now|next phase)\b/i;
@@ -22,7 +23,12 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
     for (const sentence of segmentSentences(activeVersion.normalizedText)) {
       if (POSTPONE_PATTERN.test(sentence)) {
         records.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('neg', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            category: 'unwanted-feature',
+            sentence,
+          }),
           category: 'unwanted-feature',
           originalApproach: sentence,
           reason: 'Temporarily postponed by user',
@@ -46,7 +52,12 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
 
       if (PROHIBITED_PATTERN.test(sentence) && message.role === 'user') {
         records.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('neg', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            category: 'prohibited-change',
+            sentence,
+          }),
           category: 'prohibited-change',
           originalApproach: sentence,
           reason: null,
@@ -69,7 +80,12 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
 
       if (FAILED_FIX_PATTERN.test(sentence)) {
         records.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('neg', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            category: 'unsuccessful-fix',
+            sentence,
+          }),
           category: 'unsuccessful-fix',
           originalApproach: sentence,
           reason: 'Reported as unsuccessful',
@@ -93,7 +109,12 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
 
       if (isExplicitRejection(sentence) && message.role === 'user') {
         records.push({
-          id: crypto.randomUUID(),
+          id: deriveLogicalIdSync('neg', {
+            conversationId: conversation.id,
+            messageId: message.id,
+            category: 'rejected-idea',
+            sentence,
+          }),
           category: 'rejected-idea',
           originalApproach: sentence,
           reason: null,

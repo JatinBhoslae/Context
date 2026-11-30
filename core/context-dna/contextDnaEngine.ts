@@ -4,6 +4,7 @@ import {
   type ChronologicalEvent,
   type ContextDNAExtractionResult,
 } from '../../types/contextDna';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 import { extractDecisionsAndConflicts } from './decisionLedger';
 import { extractDimensions } from './dimensionExtractors';
 import { extractTechnicalContext } from './technicalExtractor';
@@ -27,7 +28,11 @@ export function extractContextDNA(conversation: Conversation): ContextDNAExtract
       continue;
     }
     chronologicalEvents.push({
-      id: crypto.randomUUID(),
+      id: deriveLogicalIdSync('evt', {
+        conversationId: conversation.id,
+        entryId: entry.id,
+        status: entry.status,
+      }),
       orderIndex: eventOrder++,
       timestamp: firstEvidence.timestamp,
       eventType:
@@ -48,7 +53,10 @@ export function extractContextDNA(conversation: Conversation): ContextDNAExtract
       continue;
     }
     chronologicalEvents.push({
-      id: crypto.randomUUID(),
+      id: deriveLogicalIdSync('evt', {
+        conversationId: conversation.id,
+        correctionId: correction.id,
+      }),
       orderIndex: eventOrder++,
       timestamp: firstEvidence.timestamp,
       eventType: 'correction',

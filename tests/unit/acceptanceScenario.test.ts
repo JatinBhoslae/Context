@@ -41,6 +41,8 @@ describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
 
     expect(s3.version).toBeGreaterThan(s1.version);
     expect(s3.messages).toHaveLength(7);
+    expect(s3.messages.map((m) => m.orderIndex)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(s3.sourceConnections).toHaveLength(3);
 
     const vueDecision = s3.decisions.find(
       (d) =>
@@ -49,10 +51,29 @@ describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
     );
     expect(vueDecision).toBeDefined();
 
+    const pgDecision = s3.decisions.find(
+      (d) =>
+        d.status === 'confirmed' &&
+        (d.selectedOption ?? d.proposedOption).toLowerCase().includes('postgresql'),
+    );
+    expect(pgDecision).toBeDefined();
+
     const reactDecision = s3.decisions.find((d) =>
       (d.selectedOption ?? d.proposedOption).toLowerCase().includes('react'),
     );
     expect(reactDecision?.status).toBe('superseded');
+
+    const dbTask = s3.tasks.find(
+      (t) => t.status === 'completed' && t.title.toLowerCase().includes('database'),
+    );
+    expect(dbTask).toBeDefined();
+
+    const deployTask = s3.tasks.find(
+      (t) => t.status === 'deferred' && t.title.toLowerCase().includes('deploy'),
+    );
+    expect(deployTask).toBeDefined();
+
+    expect(s3.checkpoints.length).toBeGreaterThan(0);
 
     const transfer = generateTransferPackage(s3, 'full-session');
     expect(transfer.prompt).toContain('CRP v1.0');

@@ -7,6 +7,7 @@ import type {
   PreferenceConflict,
 } from '../../types/behavior';
 import { createEvidence, segmentSentences } from '../context-dna/textAnalysis';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 interface PreferenceRule {
   dimension: BehavioralDimension;
@@ -174,7 +175,11 @@ function detectPreferences(
       existing.confidence = Math.min(0.95, existing.confidence + 0.1);
     } else {
       prefMap.set(key, {
-        id: crypto.randomUUID(),
+        id: deriveLogicalIdSync('bpref', {
+          conversationId,
+          dimension: rule.dimension,
+          value: rule.value,
+        }),
         dimension: rule.dimension,
         value: rule.value,
         scope: isGeneral ? 'reusable-candidate' : 'conversation-specific',
@@ -212,7 +217,10 @@ function detectInteractionPatterns(
       existing.evidence.push(evidence);
     } else {
       patternMap.set(rule.patternType, {
-        id: crypto.randomUUID(),
+        id: deriveLogicalIdSync('bpat', {
+          conversationId,
+          patternType: rule.patternType,
+        }),
         patternType: rule.patternType,
         description: rule.description,
         frequency: 1,
@@ -246,7 +254,10 @@ function resolvePreferenceConflicts(preferences: BehavioralPreference[]): Prefer
     const uncertain = hasReusableEarlier && latest.scope === 'conversation-specific';
 
     conflicts.push({
-      id: crypto.randomUUID(),
+      id: deriveLogicalIdSync('bconf', {
+        dimension,
+        prefIds: prefs.map((p) => p.id),
+      }),
       dimension,
       conflictingPreferenceIds: prefs.map((p) => p.id),
       resolvedPreferenceId: uncertain ? null : latest.id,

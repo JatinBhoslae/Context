@@ -5,6 +5,7 @@ import type {
   ExtractionMethod,
   Message,
 } from '../../types/cir';
+import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 const STOPWORDS = new Set([
   'a',
@@ -112,7 +113,12 @@ export function createEvidence(params: {
   conflictStatus?: ConflictStatus;
 }): ContextEvidence {
   return {
-    evidenceId: crypto.randomUUID(),
+    evidenceId: deriveLogicalIdSync('evi', {
+      conversationId: params.conversationId,
+      sourceMessageId: params.message.id,
+      supportingText: params.supportingText,
+      extractionMethod: params.extractionMethod,
+    }),
     conversationId: params.conversationId,
     sourceMessageId: params.message.id,
     supportingText: params.supportingText,
