@@ -5,7 +5,7 @@ import type {
   TransferMode,
   TransferResult,
 } from '../../types/session';
-import { compileContextPrompt } from '../compiler/contextCompiler';
+import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
 import { computeTokenSimilarity } from '../context-dna/textAnalysis';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
@@ -164,10 +164,18 @@ export function previewBranchMerge(
   };
 }
 
+export interface GenerateTransferOptions {
+  redactSecrets?: boolean | undefined;
+  excludeBehavioralContext?: boolean | undefined;
+  destinationLimitTokens?: number | undefined;
+  reservedOutputTokens?: number | undefined;
+}
+
 export async function generateTransferPackage(
   session: LogicalSession,
   mode: TransferMode,
   knownDestinationBaseVersion?: number,
+  options: GenerateTransferOptions = {},
 ): Promise<TransferResult> {
   const warnings: string[] = [];
 
@@ -230,7 +238,7 @@ export async function generateTransferPackage(
       dna,
       behavior.negativeMemory,
     );
-    const compiled = await compileContextPrompt({
+    const compiledRaw = await compileContextPrompt({
       conversation: deltaCir,
       contextDna: dna,
       decisionLedger: dna.decisionLedger,
@@ -242,9 +250,18 @@ export async function generateTransferPackage(
       referenceIndex: sessionState.referenceIndex,
       checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
       integrityReport: null,
+      privacyOptions: {
+        excludeBehavioralContext: options.excludeBehavioralContext,
+      },
       mode: 'full-continuity',
       format: 'markdown',
     });
+    const finalized = await finalizeCompiledOutput(compiledRaw, {
+      redactSecrets: options.redactSecrets ?? true,
+      destinationLimitTokens: options.destinationLimitTokens,
+      reservedOutputTokens: options.reservedOutputTokens,
+    });
+    const compiled = finalized.compiled;
 
     if (
       knownDestinationBaseVersion === undefined ||
@@ -269,8 +286,8 @@ export async function generateTransferPackage(
           includedMessageIds: compiled.includedMessageIds,
           omittedMessageIds: compiled.omittedMessageIds,
           includedSections: compiled.includedSections,
-          privacyApplied: false,
-          redactionCount: 0,
+          privacyApplied: finalized.privacyApplied,
+          redactionCount: finalized.redactionCount,
         },
       };
     }
@@ -290,8 +307,8 @@ export async function generateTransferPackage(
         includedMessageIds: compiled.includedMessageIds,
         omittedMessageIds: compiled.omittedMessageIds,
         includedSections: compiled.includedSections,
-        privacyApplied: false,
-        redactionCount: 0,
+        privacyApplied: finalized.privacyApplied,
+        redactionCount: finalized.redactionCount,
       },
     };
   }
@@ -300,7 +317,7 @@ export async function generateTransferPackage(
   const dna = session.contextDna ?? extractContextDNA(fullCir);
   const behavior = analyzeBehaviorAndNegativeMemory(fullCir);
   const sessionState = buildSessionStateAndCheckpoint(fullCir, dna, behavior.negativeMemory);
-  const compiled = await compileContextPrompt({
+  const compiledRaw = await compileContextPrompt({
     conversation: mode === 'checkpoint' ? buildSessionCir([]) : fullCir,
     contextDna: dna,
     decisionLedger: dna.decisionLedger,
@@ -312,12 +329,21 @@ export async function generateTransferPackage(
     referenceIndex: sessionState.referenceIndex,
     checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
     integrityReport: null,
+    privacyOptions: {
+      excludeBehavioralContext: options.excludeBehavioralContext,
+    },
     mode: mode === 'checkpoint' ? 'custom' : 'full-continuity',
     format: 'markdown',
     ...(mode === 'checkpoint'
       ? { customSections: ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N'] as const }
       : {}),
   });
+  const finalized = await finalizeCompiledOutput(compiledRaw, {
+    redactSecrets: options.redactSecrets ?? true,
+    destinationLimitTokens: options.destinationLimitTokens,
+    reservedOutputTokens: options.reservedOutputTokens,
+  });
+  const compiled = finalized.compiled;
 
   return {
     mode,
@@ -334,8 +360,8 @@ export async function generateTransferPackage(
       includedMessageIds: compiled.includedMessageIds,
       omittedMessageIds: compiled.omittedMessageIds,
       includedSections: compiled.includedSections,
-      privacyApplied: false,
-      redactionCount: 0,
+      privacyApplied: finalized.privacyApplied,
+      redactionCount: finalized.redactionCount,
     },
   };
 }

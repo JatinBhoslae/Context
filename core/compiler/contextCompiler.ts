@@ -8,6 +8,8 @@ import {
   type CRPSectionId,
 } from '../../types/compiler';
 import { computeContentHash } from '../integrity/contentHash';
+import { redactSensitiveText } from '../privacy/privacyEngine';
+import { DEFAULT_TOKEN_BUDGET, estimateTokens } from '../tokenization/tokenManager';
 import {
   CRP_INITIALIZATION_INSTRUCTIONS,
   wrapImportedContentSafely,
@@ -298,5 +300,53 @@ export async function compileContextPrompt(
     omittedMessageIds: omittedMessages.map((m) => m.id),
     warnings,
     contentIntegrityHash,
+  };
+}
+
+export interface FinalizeCompiledOptions {
+  redactSecrets?: boolean | undefined;
+  destinationLimitTokens?: number | undefined;
+  reservedOutputTokens?: number | undefined;
+}
+
+export interface FinalizedCompiledOutput {
+  compiled: CompiledContextOutput;
+  privacyApplied: boolean;
+  redactionCount: number;
+  tokenReport: ReturnType<typeof estimateTokens>;
+}
+
+/**
+ * Shared final-output processing for both normal generation and session transfers:
+ * applies secret redaction, recomputes SHA-256 integrity hash, and estimates final tokens.
+ */
+export async function finalizeCompiledOutput(
+  compiled: CompiledContextOutput,
+  options: FinalizeCompiledOptions = {},
+): Promise<FinalizedCompiledOutput> {
+  const redactSecrets = options.redactSecrets ?? false;
+  const redaction = redactSecrets ? redactSensitiveText(compiled.prompt) : null;
+  const finalPrompt = redaction ? redaction.redactedText : compiled.prompt;
+  const finalIntegrityHash = await computeContentHash(finalPrompt);
+  const destinationLimitTokens =
+    options.destinationLimitTokens ?? DEFAULT_TOKEN_BUDGET.destinationLimitTokens;
+  const reservedOutputTokens =
+    options.reservedOutputTokens ?? DEFAULT_TOKEN_BUDGET.reservedOutputTokens;
+  const tokenReport = estimateTokens(finalPrompt, {
+    destinationLimitTokens,
+    reservedOutputTokens,
+  });
+
+  return {
+    compiled: {
+      ...compiled,
+      prompt: finalPrompt,
+      characterCount: finalPrompt.length,
+      estimatedTokenCount: tokenReport.estimatedTokenCount,
+      contentIntegrityHash: finalIntegrityHash,
+    },
+    privacyApplied: redactSecrets,
+    redactionCount: redaction ? redaction.findings.length : 0,
+    tokenReport,
   };
 }
