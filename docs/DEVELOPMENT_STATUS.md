@@ -1,7 +1,7 @@
 # Development Status
 
-**Current Phase**: Phase 4 — Context DNA Extraction Engine  
-**Status**: Complete (awaiting Phase 5 instructions)
+**Current Phase**: Phase 10 — Premium Extension UI/UX & Full Integration  
+**Status**: Complete (awaiting Phase 11 instructions)
 
 ## Implemented in Phase 1
 
@@ -55,6 +55,68 @@
   - Tracks proposed vs confirmed vs superseded vs conflicted decisions; prevents unapproved assistant suggestions from overwriting user-confirmed decisions.
 - **Modular Dimension Extractors & Engine (`core/context-dna/dimensionExtractors.ts`, `core/context-dna/contextDnaEngine.ts`)**:
   - `extractContextDNA` orchestrates all extractors locally without external AI models.
+
+## Implemented in Phase 5
+
+- **Behavioral & Negative Memory Types & Schemas (`types/behavior.ts`, `schemas/behavior.ts`)**:
+  - `BehavioralFingerprint`, `BehavioralPreference`, `InteractionPatternCandidate`, `PreferenceConflict`, `ResponseStyleBlueprint`, `VerbatimExamplePair`, `NegativeMemoryCollection`, `NegativeMemoryRecord`, `BehavioralAnalysisResult`.
+- **Behavioral Fingerprinting (`core/behavior/behavioralFingerprint.ts`)**:
+  - Extracts observable, task-relevant preferences, distinguishes `conversation-specific` vs `reusable-candidate`, detects interaction patterns as `heuristically-inferred`, and resolves preference conflicts while preserving conflicting evidence.
+- **Response Style Blueprint (`core/behavior/styleBlueprint.ts`)**:
+  - Selects verbatim Q&A pairs, accepted examples (never assuming silence means approval), and corrected examples with improvement instructions.
+- **Negative Memory Engine (`core/negative-memory/negativeMemoryEngine.ts`)**:
+  - Tracks rejected ideas, prohibited changes, unsuccessful fixes, and distinguishes `rejected` from `postponed`.
+- **Privacy Control (`core/behavior/behaviorEngine.ts`)**:
+  - `analyzeBehaviorAndNegativeMemory` supports `excludeBehavioralContext` to omit behavioral context on user request.
+
+## Implemented in Phase 6
+
+- **Session State & Reference Types & Schemas (`types/sessionState.ts`, `schemas/sessionState.ts`)**:
+  - `ConversationState`, `StateTaskItem`, `ContextTimeline`, `ContextTimelineEntry`, `ConversationalReferenceIndex`, `ReferenceResolutionEntry`, `DetailedSessionCheckpoint`, `SessionStateResult`.
+- **Conversation State & Timeline (`core/session-state/conversationStateEngine.ts`)**:
+  - Parses ordered plans, tracks task statuses (`active`, `completed`, `claimed-complete-by-assistant`, `pending`, `deferred`, `blocked`), and preserves source message order without inventing timestamps.
+- **Conversational Reference Resolver (`core/references/referenceResolver.ts`)**:
+  - Resolves follow-up phrases (`next`, `continue`, `that file`, `this function`, `the previous error`, `the same approach`, etc.) to candidate targets and marks ambiguity.
+- **Session Checkpoint (`core/session-state/sessionStateEngine.ts`)**:
+  - `buildSessionStateAndCheckpoint` produces a structured `DetailedSessionCheckpoint` with evidence links.
+
+## Implemented in Phase 7
+
+- **Compiler Types & Schemas (`types/compiler.ts`, `schemas/compiler.ts`)**:
+  - `ContextCompilerInput`, `CompiledContextOutput`, `CompilationMode` (`full-continuity`, `raw`, `focused-continuity`, `custom`), `CompilerFormat` (`markdown`, `plain-text`), `CRP_PROTOCOL_VERSION = 'CRP v1.0'`.
+- **Context Rehydration Protocol (`core/protocol/crpProtocol.ts`)**:
+  - `CRP_INITIALIZATION_INSTRUCTIONS`, `SOURCE_ASSISTED_CHECKPOINT_TEMPLATE`, and `wrapImportedContentSafely` using dynamic safe fences and header neutralization.
+- **Context Compiler (`core/compiler/contextCompiler.ts`)**:
+  - `compileContextPrompt` generates deterministic CRP v1.0 prompts with all 14 sections (`A`–`N`), budget-aware omission in `focused-continuity` mode, privacy exclusion for behavioral sections, token estimation, and SHA-256 `contentIntegrityHash`.
+
+## Implemented in Phase 8
+
+- **Session & Delta Types & Schemas (`types/session.ts`, `schemas/session.ts`)**:
+  - `LogicalSession`, `SessionDelta`, `SessionMergePreview`, `TransferResult`, `TransferMode`.
+- **Dexie Local Session Store (`core/storage/sessionStore.ts`)**:
+  - IndexedDB persistence via Dexie.js (`createSession`, `getSession`, `listSessions`, `saveSession`, `deleteSession`, `resetSession`, `exportSessionPackage`, `importSessionPackage`).
+- **Context Delta & Deduplication (`core/delta/deltaEngine.ts`)**:
+  - Idempotent re-import deduplication, legitimate repeated message preservation, and recursive `CRP v1.0` prompt filtering.
+- **Session Teleportation (`core/session-state/sessionTeleportation.ts`)**:
+  - `importConversationIntoSession`, `previewBranchMerge`, and `generateTransferPackage` (`full-session`, `incremental-delta` with base-version check, `checkpoint`).
+
+## Implemented in Phase 9
+
+- **Token Management (`core/tokenization/tokenManager.ts`)**:
+  - `estimateTokens` (`heuristic-chars-per-token-4`) with configurable destination limits, reserved output budget, oversized warnings, and `splitPromptIntoParts`.
+- **Privacy & Redaction (`core/privacy/privacyEngine.ts`)**:
+  - `redactSensitiveText` detects likely API keys, tokens, passwords, DB connection strings, private keys, and credential URLs without mutating original records.
+- **Context Integrity Validator (`core/integrity/integrityValidator.ts`)**:
+  - `validateConversationIntegrity` verifies schema, message order, duplicate IDs, content hashes, and distinguishes `structurallyValid` from `historicallyComplete`.
+
+## Implemented in Phase 10
+
+- **End-to-End Pipeline Orchestrator (`core/compiler/pipelineOrchestrator.ts`)**:
+  - `runContextOSPipeline` connects Capture, CIR, Context DNA, Behavioral Fingerprinting, Negative Memory, Session State, Integrity Validation, Privacy Redaction, Token Estimation, and CRP v1.0 Compilation.
+- **Compact Popup UI (`entrypoints/popup/App.tsx`)**:
+  - 400px Linear/Raycast-inspired popup with Generate Context, Copy Context, Transfer Mode selection, secret redaction & behavior exclusion toggles, token/message reporting, and Workspace/Settings navigation.
+- **Full Workspace Inspector (`entrypoints/workspace/`)**:
+  - Multi-tab inspection UI for Prompt Preview (with search and `.md`/`.txt`/`.json` export), Transcript, Context DNA & Decisions, Behavior & Negative Memory, State & References, and Integrity & Tokens.
 
 ## Deferred / Not Yet Implemented
 

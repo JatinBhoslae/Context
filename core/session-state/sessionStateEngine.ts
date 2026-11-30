@@ -1,0 +1,51 @@
+import type { NegativeMemoryCollection } from '../../types/behavior';
+import type { Conversation } from '../../types/cir';
+import type { ContextDNAExtractionResult } from '../../types/contextDna';
+import {
+  SESSION_STATE_VERSION,
+  type DetailedSessionCheckpoint,
+  type SessionStateResult,
+} from '../../types/sessionState';
+import { resolveConversationalReferences } from '../references/referenceResolver';
+import { buildConversationStateAndTimeline } from './conversationStateEngine';
+
+export function buildSessionStateAndCheckpoint(
+  conversation: Conversation,
+  dna: ContextDNAExtractionResult,
+  negativeMemory?: NegativeMemoryCollection,
+): SessionStateResult {
+  const { state, timeline } = buildConversationStateAndTimeline(conversation, dna);
+  const referenceIndex = resolveConversationalReferences(conversation, dna, state);
+
+  const activeBranch = conversation.branches.find((b) => b.isActive) ?? conversation.branches[0];
+  const latestRelevantMessageIds = conversation.messages.slice(-5).map((m) => m.id);
+
+  const checkpoint: DetailedSessionCheckpoint = {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    currentObjective: state.currentObjective,
+    activeBranchId: activeBranch?.branchId ?? null,
+    latestRelevantMessageIds,
+    currentTaskStatus: state.activeTask?.status ?? 'none',
+    openQuestions: dna.unresolvedQuestions
+      .filter((q) => q.status === 'open')
+      .map((q) => q.question),
+    importantConfirmedDecisionIds: dna.decisionLedger
+      .filter((d) => d.status === 'confirmed')
+      .map((d) => d.id),
+    relevantNegativeMemoryIds: negativeMemory ? negativeMemory.records.map((r) => r.id) : [],
+    recentChanges: timeline.entries.slice(-5).map((e) => e.summary),
+    referenceCandidates: referenceIndex.entries,
+    suggestedContinuationPoint: state.activeTask?.title ?? state.mostRecentUserInstruction,
+    evidence: state.activeTask?.evidence ?? [],
+  };
+
+  return {
+    schemaVersion: SESSION_STATE_VERSION,
+    conversationId: conversation.id,
+    state,
+    timeline,
+    referenceIndex,
+    checkpoint,
+  };
+}

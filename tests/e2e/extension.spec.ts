@@ -36,16 +36,17 @@ test.describe('ContextOS Chrome MV3 extension', () => {
       const popupPage = await context.newPage();
       await popupPage.goto(`chrome-extension://${extensionId}/popup.html`);
       await expect(popupPage.getByRole('heading', { name: 'ContextOS' })).toBeVisible();
-      await expect(popupPage.getByText('Offline Ready')).toBeVisible();
-      await expect(popupPage.getByRole('button', { name: 'Generate Context' })).toBeDisabled();
+      await expect(popupPage.getByText('Local', { exact: true })).toBeVisible();
+      await expect(popupPage.getByRole('button', { name: 'Copy Context' })).toBeDisabled();
 
       await popupPage
-        .getByPlaceholder(/Paste conversation text/i)
-        .fill('You: Hello\nAssistant: Preserved response in Chrome MV3.');
-      await popupPage.getByRole('button', { name: 'Capture Input' }).click();
+        .getByPlaceholder(/Paste conversation transcript/i)
+        .fill('User: Hello\nAssistant: Preserved response in Chrome MV3.');
+      await popupPage.getByRole('button', { name: 'Generate Context' }).click();
       const captureRegion = popupPage.getByRole('region', { name: 'Capture Result' });
       await expect(captureRegion).toBeVisible();
-      await expect(captureRegion.getByText('Preserved response in Chrome MV3.')).toBeVisible();
+      await expect(captureRegion.getByText('2 messages')).toBeVisible();
+      await expect(popupPage.getByRole('button', { name: 'Copy Context' })).toBeEnabled();
 
       const optionsPage = await context.newPage();
       await optionsPage.goto(`chrome-extension://${extensionId}/options.html`);

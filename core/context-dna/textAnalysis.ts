@@ -124,4 +124,3 @@ export function createEvidence(params: {
     timestamp: params.message.timestamp,
   };
 }
-

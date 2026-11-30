@@ -1,0 +1,123 @@
+import type { Conversation } from '../../types/cir';
+import type { NegativeMemoryCollection, NegativeMemoryRecord } from '../../types/behavior';
+import { createEvidence, isExplicitRejection, segmentSentences } from '../context-dna/textAnalysis';
+
+const POSTPONE_PATTERN =
+  /\b(postpone|defer|later|skip\s+.+\s+for now|skip for now|hold off|not right now|next phase)\b/i;
+const FAILED_FIX_PATTERN =
+  /\b(didn't work|did not work|still failing|failed to|unsuccessful|broke)\b/i;
+const PROHIBITED_PATTERN = /\b(must not|never change|do not modify|don't touch|prohibited)\b/i;
+
+export function extractNegativeMemory(conversation: Conversation): NegativeMemoryCollection {
+  const generatedAt = new Date().toISOString();
+  const records: NegativeMemoryRecord[] = [];
+
+  for (const message of conversation.messages) {
+    const activeVersion =
+      message.versions.find((v) => v.versionId === message.activeVersionId) ?? message.versions[0];
+    if (!activeVersion) {
+      continue;
+    }
+
+    for (const sentence of segmentSentences(activeVersion.normalizedText)) {
+      if (POSTPONE_PATTERN.test(sentence)) {
+        records.push({
+          id: crypto.randomUUID(),
+          category: 'unwanted-feature',
+          originalApproach: sentence,
+          reason: 'Temporarily postponed by user',
+          status: 'postponed',
+          supportingMessageIds: [message.id],
+          scope: 'conversation',
+          replacementApproach: null,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus:
+                message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+            }),
+          ],
+        });
+        continue;
+      }
+
+      if (PROHIBITED_PATTERN.test(sentence) && message.role === 'user') {
+        records.push({
+          id: crypto.randomUUID(),
+          category: 'prohibited-change',
+          originalApproach: sentence,
+          reason: null,
+          status: 'prohibited',
+          supportingMessageIds: [message.id],
+          scope: 'project',
+          replacementApproach: null,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: 'explicitly-stated',
+            }),
+          ],
+        });
+        continue;
+      }
+
+      if (FAILED_FIX_PATTERN.test(sentence)) {
+        records.push({
+          id: crypto.randomUUID(),
+          category: 'unsuccessful-fix',
+          originalApproach: sentence,
+          reason: 'Reported as unsuccessful',
+          status: 'failed',
+          supportingMessageIds: [message.id],
+          scope: 'conversation',
+          replacementApproach: null,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus:
+                message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+            }),
+          ],
+        });
+        continue;
+      }
+
+      if (isExplicitRejection(sentence) && message.role === 'user') {
+        records.push({
+          id: crypto.randomUUID(),
+          category: 'rejected-idea',
+          originalApproach: sentence,
+          reason: null,
+          status: 'rejected',
+          supportingMessageIds: [message.id],
+          scope: 'conversation',
+          replacementApproach: null,
+          evidence: [
+            createEvidence({
+              conversationId: conversation.id,
+              message,
+              supportingText: sentence,
+              extractionMethod: 'pattern-match',
+              assertionStatus: 'rejected',
+            }),
+          ],
+        });
+      }
+    }
+  }
+
+  return {
+    conversationId: conversation.id,
+    generatedAt,
+    records,
+  };
+}

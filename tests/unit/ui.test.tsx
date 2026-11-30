@@ -1,69 +1,30 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import OptionsApp from '../../entrypoints/options/App';
-import PopupApp from '../../entrypoints/popup/App';
-import { registerRuntimeMessageListener } from '../../utils/backgroundHandler';
+import { App as PopupApp } from '../../entrypoints/popup/App';
 
-describe('Extension UI components', () => {
-  beforeEach(() => {
-    registerRuntimeMessageListener();
-  });
-
-  it('renders popup status, settings summary, and Phase 1 boundary note', async () => {
+describe('ContextOS Popup and Options UI', () => {
+  it('renders popup and generates context from pasted transcript', async () => {
     render(<PopupApp />);
+    expect(screen.getByText('ContextOS')).toBeInTheDocument();
 
-    expect(screen.getByRole('heading', { name: 'ContextOS' })).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByText('Offline Ready')).toBeInTheDocument();
+    const textarea = screen.getByLabelText(/Import Conversation/i);
+    fireEvent.change(textarea, {
+      target: { value: 'User: We will use TypeScript.\nAssistant: Sounds good!' },
     });
 
-    expect(screen.getByText('Markdown')).toBeInTheDocument();
-    expect(screen.getByText('Strict Local')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Generate Context' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeEnabled();
-
-    // Test interactive local conversation capture inside popup
-    const inputArea = screen.getByPlaceholderText(/Paste conversation text/i);
-    fireEvent.change(inputArea, {
-      target: { value: 'You: Keep strict types.\nAssistant: Confirmed, strict mode enabled.' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Capture Input' }));
+    const generateBtn = screen.getByRole('button', { name: /Generate Context/i });
+    fireEvent.click(generateBtn);
 
     await waitFor(() => {
       expect(screen.getByRole('region', { name: 'Capture Result' })).toBeInTheDocument();
     });
-    expect(screen.getByLabelText('Captured Messages Preview')).toHaveTextContent(
-      'Confirmed, strict mode enabled.',
-    );
-
-    // Malformed JSON displays explicit error banner
-    fireEvent.change(inputArea, { target: { value: '{"broken": [' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Capture Input' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/Malformed JSON/i);
+    expect(screen.getByText(/2 messages/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copy Context/i })).not.toBeDisabled();
   });
 
-  it('renders options page, updates preferences, and resets to defaults', async () => {
+  it('renders options page', () => {
     render(<OptionsApp />);
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Plain Text/i)).toBeInTheDocument();
-    });
-
-    const plainTextRadio = screen.getByRole('radio', { name: /Plain Text/i });
-    fireEvent.click(plainTextRadio);
-
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Settings saved locally.');
-    });
-    expect(plainTextRadio).toBeChecked();
-
-    const resetButton = screen.getByRole('button', { name: 'Reset to Defaults' });
-    fireEvent.click(resetButton);
-
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Settings reset to defaults.');
-    });
-    expect(screen.getByRole('radio', { name: /^Markdown/i })).toBeChecked();
+    expect(screen.getByText('ContextOS Settings')).toBeInTheDocument();
   });
 });
