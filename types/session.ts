@@ -1,12 +1,32 @@
+
 import type { NegativeMemoryRecord } from './behavior';
 import type { ContextEvidence, Message } from './cir';
-import type { CompiledContextOutput } from './compiler';
-import type { ContextDNAExtractionResult, DecisionLedgerEntry } from './contextDna';
-import type { DetailedSessionCheckpoint, StateTaskItem } from './sessionState';
+
+import type {
+  CompiledContextOutput,
+  CRPSectionId,
+} from './compiler';
+
+import type {
+  ContextDNAExtractionResult,
+  DecisionLedgerEntry,
+} from './contextDna';
+
+import type {
+  DetailedSessionCheckpoint,
+  StateTaskItem,
+} from './sessionState';
+
+import type {
+  TokenEstimationReport,
+} from '../core/tokenization/tokenManager';
 
 export const SESSION_PACKAGE_VERSION = 1 as const;
 
-export type TransferMode = 'full-session' | 'incremental-delta' | 'checkpoint';
+export type TransferMode =
+  | 'full-session'
+  | 'incremental-delta'
+  | 'checkpoint';
 
 export interface SourceConversationConnection {
   connectionId: string;
@@ -40,36 +60,49 @@ export interface SessionDelta {
   baseSessionVersion: number;
   targetSessionVersion: number;
   createdAt: string;
+
   addedMessageIds: string[];
   updatedMessageIds: string[];
+
   newDecisionIds: string[];
   supersededDecisionIds: string[];
+
   rejectedApproachIds: string[];
   newCorrectionIds: string[];
   updatedPreferenceIds: string[];
+
   newTechnicalArtifacts: string[];
   resolvedErrorIds: string[];
+
   changedTaskIds: string[];
   updatedCheckpointId: string | null;
+
   evidence: ContextEvidence[];
 }
 
 export interface LogicalSession {
   schemaVersion: typeof SESSION_PACKAGE_VERSION;
+
   sessionId: string;
   title: string;
   version: number;
+
   createdAt: string;
   updatedAt: string;
+
   activeBranchId: string;
+
   sourceConnections: SourceConversationConnection[];
   messages: Message[];
+
   checkpoints: DetailedSessionCheckpoint[];
   versionHistory: SessionVersionRecord[];
+
   contextDna: ContextDNAExtractionResult | null;
   decisions: DecisionLedgerEntry[];
   negativeMemory: NegativeMemoryRecord[];
   tasks: StateTaskItem[];
+
   compilationRecords: CompilationRecord[];
   deltas: SessionDelta[];
 }
@@ -78,35 +111,58 @@ export interface SessionMergePreview {
   sessionId: string;
   sourceBranchId: string;
   targetBranchId: string;
+
   conflictingDecisions: Array<{
     subject: string;
     sourceDecision: DecisionLedgerEntry;
     targetDecision: DecisionLedgerEntry;
   }>;
+
   conflictingTasks: Array<{
     title: string;
     sourceTask: StateTaskItem;
     targetTask: StateTaskItem;
   }>;
+
   requiresUserReview: boolean;
+}
+
+/**
+ * Metadata describing a generated session transfer.
+ */
+export interface TransferCompilationMetadata {
+  tokenEstimate: number;
+  characterCount: number;
+  contentIntegrityHash: string;
+
+  tokenReport?: TokenEstimationReport | undefined;
+
+  includedMessageIds: string[];
+  omittedMessageIds: string[];
+  mandatoryMessageIds?: string[] | undefined;
+
+  includedSections: CRPSectionId[];
+  omittedSections?: CRPSectionId[] | undefined;
+
+  availablePromptBudgetTokens?: number | undefined;
+  oversized?: boolean | undefined;
+
+  privacyApplied: boolean;
+  redactionCount: number;
 }
 
 export interface TransferResult {
   mode: TransferMode;
+
   recommendedFallback: TransferMode | null;
   requiredBaseVersion: number | null;
+
   sessionVersion: number;
+
   prompt: string;
   delta: SessionDelta | null;
+
   warnings: string[];
-  compilation?: {
-    tokenEstimate: number;
-    characterCount: number;
-    contentIntegrityHash: string;
-    includedMessageIds: string[];
-    omittedMessageIds: string[];
-    includedSections: string[];
-    privacyApplied: boolean;
-    redactionCount: number;
-  };
+
+  compilation?: TransferCompilationMetadata | undefined;
 }
