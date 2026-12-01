@@ -48,6 +48,7 @@ export const compiledContextOutputSchema = z.object({
   includedMessageIds: z.array(z.string()),
   omittedMessageIds: z.array(z.string()),
   mandatoryMessageIds: z.array(z.string()).optional(),
+  partialMessageIds: z.array(z.string()).optional(),
 
   availablePromptBudgetTokens: z.number().int().positive().optional(),
   oversized: z.boolean().optional(),

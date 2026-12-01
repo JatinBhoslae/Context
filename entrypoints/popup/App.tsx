@@ -161,6 +161,11 @@ export function App() {
       return;
     }
 
+    if (result.compiled.oversized === true || result.tokenReport.oversized) {
+      setErrorMessage('Prompt exceeds the configured budget. Review in Workspace before transferring.');
+      return;
+    }
+    if ((result.compiled.partialMessageIds?.length ?? 0) > 0 && !window.confirm('This prompt contains incomplete message excerpts. Copy anyway?')) return;
     operationInProgress.current = true;
 
     setIsCopying(true);
@@ -567,9 +572,7 @@ export function App() {
               </p>
 
               <p>
-                Use Focused Continuity or reduce
-                the source conversation before
-                transferring it.
+                {result.compiled.mode === 'focused-continuity' ? 'Focused mode is already active. Review speaker boundaries, source size or destination budget.' : 'Use Focused Continuity or reduce the source conversation before transferring it.'}
               </p>
             </div>
           ) : null}

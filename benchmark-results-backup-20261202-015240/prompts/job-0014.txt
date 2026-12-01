@@ -1,0 +1,5 @@
+Previous conversation summary:
+Debugging a race condition in `getOrFetchUser` in `src/cache/userCache.ts`. Redis TTL failed; promise deduplication was chosen. Unit tests are pending.
+
+Current request:
+Which solution failed?

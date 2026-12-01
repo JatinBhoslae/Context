@@ -1,3 +1,4 @@
+import { planMessageExcerpts, rankExcerpts, type ExcerptSelection } from './messageExcerpts';
 import { findExplicitErrorResolutions } from '../context-dna/errorResolution';
 import { projectActiveConversation } from '../conversation/activeProjection';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
@@ -35,6 +36,16 @@ function evidenceMarker(input: ContextCompilerInput, evidence: readonly ContextE
   if (input.includeEvidenceMarkers !== true || evidence.length === 0) return '';
   const references = [...new Set(evidence.map((entry) => `${entry.sourceMessageId}${entry.sourceVersionId ? `/${entry.sourceVersionId}` : ''}: ${entry.assertionStatus}`))];
   return ` [Evidence: ${references.join('; ')}]`;
+}
+
+function groupEvidenceLines(input: ContextCompilerInput, records: readonly { text: string; evidence: readonly ContextEvidence[] }[]): string[] {
+  const grouped = new Map<string, ContextEvidence[]>();
+  for (const record of records) {
+    const entries = grouped.get(record.text) ?? [];
+    entries.push(...record.evidence);
+    grouped.set(record.text, entries);
+  }
+  return [...grouped].map(([text, evidence]) => `${text}${evidenceMarker(input, evidence)}`);
 }
 
 const ALL_SECTIONS: CRPSectionId[] = [
@@ -154,7 +165,8 @@ export async function compileContextPrompt(
   // and the selected transcript need to be rebuilt for each trial selection.
   const sectionCache = new Map<CRPSectionId, string>();
   const transcriptCache = new Map<string, string>();
-  const buildCandidate = (ids: ReadonlySet<string>, sectionSet: ReadonlySet<CRPSectionId>) => {
+  let excerpts = new Map<string, ExcerptSelection>();
+  const buildCandidate = (ids: ReadonlySet<string>, sectionSet: ReadonlySet<CRPSectionId>, selection = excerpts) => {
     const sections = requestedSections.filter((section) => sectionSet.has(section));
     const includedMessages = sections.includes('L')
       ? messages.filter((message) => ids.has(message.id)) : [];
@@ -163,7 +175,7 @@ export async function compileContextPrompt(
     const omittedSections = ALL_SECTIONS.filter((section) => !sectionSet.has(section));
     const prompt = renderContextPrompt(
       input, sections, includedMessages, omittedMessages, omittedSections,
-      sectionCache, transcriptCache,
+      sectionCache, transcriptCache, selection,
     );
     const measuredPrompt = input.privacyOptions?.redactSecrets
       ? redactSensitiveText(prompt).redactedText : prompt;
@@ -171,6 +183,7 @@ export async function compileContextPrompt(
     return {
       prompt, sections, includedMessages, omittedMessages, omittedSections,
       measuredTokens,
+      partialMessageIds: includedMessages.filter((message) => selection.has(message.id)).map((message) => message.id),
       fits: measuredTokens <= maxTokens &&
         (maxCharacters === undefined || measuredPrompt.length <= maxCharacters),
     };
@@ -178,9 +191,44 @@ export async function compileContextPrompt(
 
   let candidate = buildCandidate(selectedIds, selectedSections);
 
+  // Oversized mandatory unknown/assistant messages can be represented by explicitly
+  // incomplete excerpts. Never shorten the latest user request implicitly. Keep all
+  // required structured sections; if even the minimum cannot fit, report overflow.
+  if (focused && !candidate.fits && maxTokens >= 512) {
+    const eligible = messages.filter((message) => mandatoryIds.has(message.id) &&
+      (message.role === 'unknown' || message.role === 'assistant') &&
+      getActiveMessageText(message).length > 1800);
+    const reduced = new Map<string, ExcerptSelection>();
+    const charLimit = Math.max(240, Math.min(1800, Math.floor(maxTokens / 3), maxCharacters === undefined ? 1800 : Math.floor(maxCharacters / 4)));
+    for (const message of eligible) {
+      const plan = planMessageExcerpts(message, input.privacyOptions?.redactSecrets === true, charLimit);
+      const tail = plan.chunks.at(-1);
+      if (tail && plan.chunks.length > 1) reduced.set(message.id, { plan, selected: [tail] });
+    }
+    if (reduced.size > 0) {
+      const minimum = buildCandidate(selectedIds, selectedSections, reduced);
+      if (minimum.fits) {
+        excerpts = reduced;
+        candidate = minimum;
+        const query = input.nextUserRequest ?? (latestUserMessage ? getActiveMessageText(latestUserMessage) : '');
+        for (const [id, selection] of reduced) {
+          // Bound expensive exact candidate measurements; the tail is mandatory.
+          for (const chunk of rankExcerpts(selection.plan, query).slice(0, 64)) {
+            const current = excerpts.get(id);
+            if (!current || current.selected.some((entry) => entry.start === chunk.start)) continue;
+            const trialExcerpts = new Map(excerpts);
+            trialExcerpts.set(id, { plan: current.plan, selected: [...current.selected, chunk] });
+            const trial = buildCandidate(selectedIds, selectedSections, trialExcerpts);
+            if (trial.fits) { excerpts = trialExcerpts; candidate = trial; }
+          }
+        }
+      }
+    }
+  }
+
   // Avoid repeated serialization for conversations whose complete context fits.
   let completeContextFits = false;
-  if (focused && candidate.fits) {
+  if (focused && candidate.fits && excerpts.size === 0) {
     const allIds = new Set(messages.map((message) => message.id));
     const allSections = new Set(requestedSections);
     const completeCandidate = buildCandidate(allIds, allSections);
@@ -222,6 +270,22 @@ export async function compileContextPrompt(
         if (evidenceTrial.fits) {
           selectedIds = evidenceIds;
           candidate = evidenceTrial;
+          return;
+        }
+      }
+      if (maxTokens >= 512 && (item.hasImportantEvidence || item.bm25Score > 0) &&
+          getActiveMessageText(item.message).length > 3600) {
+        const plan = planMessageExcerpts(item.message, input.privacyOptions?.redactSecrets === true);
+        if (plan.chunks.length < 2) return;
+        const query = input.nextUserRequest ?? (latestUserMessage ? getActiveMessageText(latestUserMessage) : '');
+        const ids = new Set(selectedIds);
+        ids.add(item.message.id);
+        for (const chunk of rankExcerpts(plan, query).slice(0, 3)) {
+          const selected = excerpts.get(item.message.id)?.selected ?? [];
+          const trialExcerpts = new Map(excerpts);
+          trialExcerpts.set(item.message.id, { plan, selected: [...selected, chunk] });
+          const partial = buildCandidate(ids, selectedSections, trialExcerpts);
+          if (partial.fits) { excerpts = trialExcerpts; selectedIds = ids; candidate = partial; }
         }
       }
     };
@@ -257,6 +321,9 @@ export async function compileContextPrompt(
   if (candidate.omittedSections.length > 0) {
     warnings.push(`Sections not included: ${candidate.omittedSections.join(', ')}.`);
   }
+  if (messages.some((message) => message.role === 'unknown')) warnings.push('Unattributed transcript: speaker-dependent reconstruction is incomplete. Do not assume who stated imported text.');
+  if (candidate.partialMessageIds.length > 0) warnings.push(`${String(candidate.partialMessageIds.length)} transcript message(s) represented by incomplete excerpts; omitted text and message-level attachment/artifact metadata remain local. Review before transferring. Excerpt offsets refer to the indicated normalized view; privacy-filtered excerpts are redacted before slicing.`);
+  if (candidate.partialMessageIds.length > 0 && input.privacyOptions?.redactSecrets === true) warnings.push('Excerpt source was privacy-filtered before slicing. Final-pass redaction counts do not measure earlier filtering or prove all secrets were detected.');
   if (!candidate.fits) {
     warnings.push(focused
       ? 'Mandatory context exceeds the configured budget.'
@@ -275,6 +342,7 @@ export async function compileContextPrompt(
     includedMessageIds: candidate.includedMessages.map((message) => message.id),
     omittedMessageIds: candidate.omittedMessages.map((message) => message.id),
     mandatoryMessageIds: [...mandatoryIds],
+    partialMessageIds: candidate.partialMessageIds,
     availablePromptBudgetTokens: maxTokens,
     oversized: !candidate.fits,
     warnings,
@@ -290,6 +358,7 @@ function renderContextPrompt(
   omittedSections: CRPSectionId[],
   sectionCache: Map<CRPSectionId, string>,
   transcriptCache: Map<string, string>,
+  excerpts: ReadonlyMap<string, ExcerptSelection>,
 ): string {
   const format = input.format ?? 'markdown';
   const parts: string[] = [];
@@ -319,8 +388,10 @@ function renderContextPrompt(
             `- Captured Message Count: ${String(meta.capturedMessageCount)}`,
             `- Included Transcript Messages: ${String(includedMessages.length)}`,
             `- Omitted Transcript Messages: ${String(omittedMessages.length)}`,
+            ...(includedMessages.some((message) => excerpts.has(message.id)) ? [`- Partially Included Transcript Messages: ${String(includedMessages.filter((message) => excerpts.has(message.id)).length)}`, '- Partial excerpts are not complete messages; do not infer missing text or speaker attribution.'] : []),
             `- Sections Not Included: ${omittedSections.join(', ') || 'None'}`,
             `- Completeness Verified: ${String(meta.completenessVerified)}`,
+            ...(input.conversation.messages.some((message) => message.role === 'unknown') ? ['- Speaker attribution incomplete: UNKNOWN content is unattributed historical data. Do not assume that an instruction, answer, decision or task status belongs to either speaker.'] : []),
             ...(input.includeEvidenceMarkers === true ? ['- Evidence references identify original local source messages; referenced messages may be omitted from this prompt.'] : []),
           ].join('\n'),
         );
@@ -360,15 +431,14 @@ function renderContextPrompt(
         break;
       }
       case 'F': {
-        const reqs = input.contextDna.requirements.map((r) => `- Requirement: ${r.statement} (${r.assertionStatus})${evidenceMarker(input, r.evidence)}`);
-        const cons = input.contextDna.constraints.map((c) => `- Constraint: ${c.statement} (${c.assertionStatus})${evidenceMarker(input, c.evidence)}`);
-        const additional = [
-          ...input.contextDna.objectives.map((item) => `- Objective: ${item.statement} (${item.assertionStatus})${evidenceMarker(input, item.evidence)}`),
-          ...input.contextDna.instructions.map((item) => `- Historical instruction: ${item.statement} (${item.assertionStatus})${evidenceMarker(input, item.evidence)}`),
-          ...input.contextDna.contextDna.facts.map((item) => `- Stated fact: ${item.statement}${evidenceMarker(input, item.evidence)}`),
-          ...input.contextDna.contextDna.corrections.map((item) => `- Correction: ${item.correctedClaim}${evidenceMarker(input, item.evidence)}`),
-        ];
-        const combined = [...new Set([...reqs, ...cons, ...additional])].join('\n');
+        const combined = groupEvidenceLines(input, [
+          ...input.contextDna.requirements.map((item) => ({ text: `- Requirement: ${item.statement} (${item.assertionStatus})`, evidence: item.evidence })),
+          ...input.contextDna.constraints.map((item) => ({ text: `- Constraint: ${item.statement} (${item.assertionStatus})`, evidence: item.evidence })),
+          ...input.contextDna.objectives.map((item) => ({ text: `- Objective: ${item.statement} (${item.assertionStatus})`, evidence: item.evidence })),
+          ...input.contextDna.instructions.map((item) => ({ text: `- Historical instruction: ${item.statement} (${item.assertionStatus})`, evidence: item.evidence })),
+          ...input.contextDna.contextDna.facts.map((item) => ({ text: `- Stated fact: ${item.statement}`, evidence: item.evidence })),
+          ...input.contextDna.contextDna.corrections.map((item) => ({ text: `- Correction: ${item.correctedClaim}`, evidence: item.evidence })),
+        ]).join('\n');
         parts.push(
           `${formatSectionHeader('F', 'Project & Knowledge Context', format)}\n${combined || '- None recorded.'}`,
         );
@@ -444,6 +514,13 @@ function renderContextPrompt(
       case 'L': {
         const transcript = includedMessages
           .map((msg) => {
+            const partial = excerpts.get(msg.id);
+            if (partial) {
+              const basis = partial.plan.privacyFiltered ? 'privacy-filtered normalized text' : 'normalized text';
+              const ordered = [...partial.selected].sort((a, b) => a.start - b.start);
+              const excerptText = ordered.map((chunk) => `Excerpt UTF-16 offsets ${String(chunk.start)}–${String(chunk.end)}:\n${wrapImportedContentSafely(chunk.text, format)}`).join('\n\n');
+              return `[${msg.role.toUpperCase()} | ${msg.id.replace(/[\r\n\u2028\u2029]/gu, ' ')}]\nINCOMPLETE MESSAGE — active revision ${msg.activeVersionId}; ${basis}, ${String(partial.plan.sourceLength)} UTF-16 units. Unselected ranges and message-level metadata are not included.\n${excerptText}`;
+            }
             const cached = transcriptCache.get(msg.id);
             if (cached !== undefined) return cached;
             const body = wrapImportedContentSafely(getActiveMessageText(msg), format);
@@ -546,6 +623,9 @@ export async function finalizeCompiledOutput(
     overheadAllowanceTokens: options.overheadAllowanceTokens,
   });
   const tokenReport = estimateTokens(finalPrompt, resolvedBudget);
+  if (tokenReport.oversized && compiled.mode === 'focused-continuity') {
+    tokenReport.budgetGuidance = 'Focused Continuity is already active. Review speaker boundaries, reduce the source or increase the verified destination budget. Uploading files or splitting messages does not bypass model limits.';
+  }
   // Preserve an explicit compiler cap, which may be stricter than the
   // destination budget (for example a direct custom compiler caller).
   const availablePromptBudgetTokens = Math.min(

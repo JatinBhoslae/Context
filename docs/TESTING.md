@@ -59,3 +59,7 @@ After the production build, run `python3 scripts/check_release.py`. This static 
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+## Real-world continuity correction
+
+Run `npx vitest run tests/unit/realWorldContinuity.test.ts` followed by the complete project checks. Fourteen new cases cover explicit copied labels, manual range validation and preservation, unknown-speaker extraction, academic error false positives, historical question status, the 7,040-token focused regression, full preservation, oversized assistant/user distinction, Unicode/privacy segmentation, and evidence-line deduplication. Baseline 441 + 14 = expected 455 tests across 38 files (not a reported pass until executed). The real academic transcript is not committed as a fixture. Repeat the actual ChatGPT selection/Workspace test separately, inspect unknown count, excerpt count, and exact final token report before sending to a fresh AI conversation.

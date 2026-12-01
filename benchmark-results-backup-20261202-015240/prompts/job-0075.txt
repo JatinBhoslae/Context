@@ -1,0 +1,8 @@
+Previous conversation transcript:
+User: Build a desktop invoice organizer. Initially we wanted automatic cloud backup.
+User: Reject automatic cloud backup because all customer invoices must remain local.
+Assistant: We can offer an explicit manual export instead.
+User: Yes, use manual export. Do not add analytics. We have not chosen an export format.
+
+Current request:
+Propose the release scope for backups and telemetry.

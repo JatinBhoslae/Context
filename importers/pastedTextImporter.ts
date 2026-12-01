@@ -4,6 +4,7 @@ import {
   createCaptureId,
   normalizeRole,
 } from '../core/capture/captureHelpers';
+import { partitionReviewedText, type ReviewedTextSegment } from '../core/capture/reviewedTurns';
 import { normalizeLineEndings } from '../core/normalization/markdownUtils';
 import { CapturedConversationSchema } from '../schemas/capture';
 import type {
@@ -15,7 +16,11 @@ import type {
 } from '../types/capture';
 
 const PLAIN_SPEAKER_LINE =
-  /^(You|User|Human|Assistant|AI|ChatGPT|Claude|Gemini|Perplexity|DeepSeek|System|Tool)\s*:\s*(.*)$/i;
+  /^(You|User|Human|Assistant|AI|ChatGPT|Claude|Gemini|Perplexity|DeepSeek|System|Tool)(?:[ \t]+said)?[ \t]*:[ \t]*(.*)$/i;
+
+function explicitSpeakerLine(line: string): RegExpExecArray | null {
+  return PLAIN_SPEAKER_LINE.exec(line) ?? /^\*\*(You|User|Human|Assistant|AI|ChatGPT|Claude|Gemini|Perplexity|DeepSeek)(?:[ \t]+said)?[ \t]*:\*\*[ \t]*(.*)$/iu.exec(line);
+}
 
 function isJsonLike(trimmed: string): boolean {
   return (
@@ -50,7 +55,7 @@ export function detectPastedTextCompatibility(input: CaptureInput): Compatibilit
   }
 
   const lines = normalizeLineEndings(input.rawContent).split('\n');
-  const speakerMatches = lines.filter((line) => PLAIN_SPEAKER_LINE.test(line)).length;
+  const speakerMatches = lines.filter((line) => explicitSpeakerLine(line) !== null).length;
   if (speakerMatches >= 1) {
     return {
       compatible: true,
@@ -109,7 +114,7 @@ export function importPastedText(input: CaptureInput): CaptureResult {
           fenceLen = openFence[1].length;
         }
       } else {
-        const speakerMatch = PLAIN_SPEAKER_LINE.exec(line);
+        const speakerMatch = explicitSpeakerLine(line);
         if (speakerMatch?.[1]) {
           if (currentTurn) {
             turns.push(currentTurn);
@@ -145,14 +150,20 @@ export function importPastedText(input: CaptureInput): CaptureResult {
     turns.push(currentTurn);
   }
 
-  const hasAttributedTurns = turns.some((t) => t.roleLabel !== 'unknown');
-  if (!hasAttributedTurns) {
+  let reviewed: ReviewedTextSegment[] | undefined;
+  if (input.reviewedTurns !== undefined) {
+    try { reviewed = partitionReviewedText(input.rawContent, input.reviewedTurns); }
+    catch { return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid reviewed speaker ranges. Review the selected text again.' } }; }
+  }
+  const hasUnknown = reviewed ? reviewed.some((segment) => segment.role === 'unknown' && segment.content.trim().length > 0)
+    : turns.some((turn) => turn.roleLabel === 'unknown' && turn.lines.join('\n').trim().length > 0);
+  if (hasUnknown) {
     warnings.push({
       code: 'UNATTRIBUTED_SPEAKER_TURNS',
       severity: 'warning',
       message:
-        'No speaker labels (e.g. "User:", "Assistant:") were detected; preserved entire pasted text as an unattributed block.',
-      messageId: 'text-msg-1',
+        'Some selected or pasted text has no verified speaker label. Unattributed content is retained; use a structured export or review speaker ranges.',
+      messageId: null,
     });
   }
 
@@ -173,7 +184,13 @@ export function importPastedText(input: CaptureInput): CaptureResult {
     messageId: null,
   });
 
-  const messages: CapturedMessage[] = turns.map((turn, index) => {
+  const messages: CapturedMessage[] = reviewed ? reviewed.filter((segment) => segment.role !== 'unknown' || segment.content.trim().length > 0).map((segment, index) => buildBaseMessage({
+    id: `text-msg-${String(index + 1)}`, orderIndex: index, role: segment.role,
+    roleLabel: segment.role === 'unknown' ? null : segment.role, timestamp: null,
+    content: normalizeLineEndings(segment.content), contentAvailability: segment.content.trim() ? 'available' : 'empty',
+    rawContent: segment.content, rawContentFormat: 'text', platform: 'pasted-text', conversationId: null,
+    metadata: { reviewedSpeaker: segment.role !== 'unknown', sourceStartOffset: segment.startOffset, sourceEndOffset: segment.endOffset },
+  })) : turns.map((turn, index) => {
     const rawLines = [...turn.lines];
     while (rawLines.length > 0 && rawLines[0] === '') {
       rawLines.shift();

@@ -64,3 +64,7 @@ See [Benchmark Study](docs/BENCHMARK_STUDY.md). `CCB_MODELS='your-model-version'
 ### Consolidated A–F corrective update
 
 See [the current implementation and release ledger](docs/CONSOLIDATED_CORRECTIVE_RELEASE.md). CRP v1.0 remains supported; Workspace includes experimental CRP 2.0 full and fingerprint-matched delta transfer. Prior observed session versions may be retained locally (bounded 12 snapshots / 8 MiB). Archive branches do not participate in active inference. Exact locally recorded full request-free prompts are omitted only by explicit opt-in. No external model evaluation or universal capture is claimed.
+
+### If selected text loses speaker labels or exceeds a budget
+
+For a long conversation, prefer a supported structured JSON export. The browser's selected-text menu may flatten the entire chat. In Workspace, expand **Review selected-text speakers**, highlight a turn in the local review textarea and mark its actual speaker; unmarked nonempty spans stay unknown. Explicit copied `You said:` / `ChatGPT said:` labels can also be parsed. Focused Continuity may now retain clearly marked excerpts from oversized messages rather than exporting the entire block. Review omissions and token budget before transfer. No automatic full-chat capture is enabled. See `docs/REAL_WORLD_CONTINUITY.md`.

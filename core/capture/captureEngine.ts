@@ -42,8 +42,9 @@ export function captureConversation(
   // Explicitly selected text is text, even when it resembles a JSON export.
   // Do not infer a provider, conversation identity or hidden metadata.
   if (input.captureMethod === 'user-selection') {
-    return importPastedText({ rawContent: input.rawContent, captureMethod: 'user-selection' });
+    return importPastedText({ rawContent: input.rawContent, captureMethod: 'user-selection', reviewedTurns: input.reviewedTurns });
   }
+  if (input.reviewedTurns !== undefined) return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Speaker range review is supported only for selected text.' } };
   try { input = isolateConversation(input); } catch {
     return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Select one conversation from the export before compiling.' } };
   }

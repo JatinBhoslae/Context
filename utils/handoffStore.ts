@@ -1,3 +1,4 @@
+import { partitionReviewedText } from '../core/capture/reviewedTurns';
 import { browser } from 'wxt/browser';
 import { CaptureInputSchema } from '../schemas/capture';
 import { isolateConversation, validateSourceText } from '../core/capture/conversationSelection';
@@ -17,8 +18,12 @@ export function prepareHandoffSource(source: unknown): CaptureInput {
   if (!parsed.rawContent.trim() || parsed.captureMethod === 'authorized-dom') {
     throw new Error('Source cannot be transferred.');
   }
+  if (parsed.reviewedTurns !== undefined) {
+    if (parsed.captureMethod !== 'user-selection') throw new Error('Invalid reviewed source.');
+    partitionReviewedText(parsed.rawContent, parsed.reviewedTurns);
+  }
   const isolated = parsed.captureMethod === 'user-selection'
-    ? { rawContent: parsed.rawContent, captureMethod: 'user-selection' as const }
+    ? { rawContent: parsed.rawContent, captureMethod: 'user-selection' as const, ...(parsed.reviewedTurns !== undefined ? { reviewedTurns: parsed.reviewedTurns } : {}) }
     : isolateConversation(parsed);
   if (new TextEncoder().encode(JSON.stringify(isolated)).byteLength > MAX_HANDOFF_BYTES) {
     throw new Error('Source exceeds the local handoff limit.');

@@ -43,3 +43,7 @@ Before session restore, verify the schema and known message/block hashes, messag
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+### Reviewed selections and partial excerpts
+
+Speaker review accepts only explicit user/assistant labels on validated non-overlapping selections in the local extension textarea; no provider DOM or private endpoint is inspected. Source identity remains unattributed to a provider. Whole-message privacy filtering precedes excerpt slicing to reduce boundary-related secret leakage, with the existing final redaction pass still applied. Final-pass findings do not count prefiltering; redaction remains heuristic. Oversized clipboard transfers are blocked and Workspace prompt downloads require explicit inspection confirmation when oversized. Partial prompt copy/download requires acknowledgement of omitted context. The original local source remains available and may contain sensitive data.

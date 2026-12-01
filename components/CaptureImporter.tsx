@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { getConversationChoices, MAX_SOURCE_BYTES } from '../core/capture/conversationSelection';
 import type { CaptureInput } from '../types/capture';
+import { SelectionReview } from './SelectionReview';
 import { readConversationFile } from '../utils/fileImport';
 
 interface Props {
@@ -41,6 +42,7 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
           }} />
       </label>
       {source.captureMethod === 'user-selection' ? <p role="status" className="text-amber-300">Selected text only. Review speaker labels and missing content before compiling; full conversation completeness is not verified.</p> : null}
+      {source.captureMethod === 'user-selection' && source.rawContent.trim() ? <SelectionReview source={source} onChange={onChange} disabled={disabled} /> : null}
       {source.captureMethod !== 'user-selection' && choices.length === 0 ? <label className="block space-y-1">Transcript association ID (optional)
         <input aria-label="Transcript association ID" className="block w-full rounded border border-zinc-700 bg-zinc-900 p-2" disabled={disabled}
           maxLength={128} value={source.conversationId ?? ''} onChange={(event) => { onChange({ ...source, conversationId: event.target.value || undefined }); }} />

@@ -15,7 +15,7 @@ const PREFERENCE_PATTERN =
 const REQUIREMENT_PATTERN = /\b(must|required|requirement|needs to|has to|shall)\b/i;
 const CONSTRAINT_PATTERN =
   /\b(cannot|can't|must not|limit|restricted to|no external|offline|local-first|budget)\b/i;
-const OBJECTIVE_PATTERN = /\b(goal is|objective is|we want to|trying to|aim to|purpose is)\b/i;
+const OBJECTIVE_PATTERN = /\b(goal is|objective is|we want to|trying to|aim to|purpose is|i am preparing for|i want to learn|i am learning|we are building)\b/i;
 const CORRECTION_PATTERN = /\b(actually|correction|i meant|sorry, i meant|not\s+.+\s+but)\b/i;
 const TASK_PATTERN = /\b(todo|need to|next step|task:|implement|create|add|fix|update)\b/i;
 
@@ -47,6 +47,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
   const unresolvedQuestions: UnresolvedQuestion[] = [];
 
   for (const message of conversation.messages) {
+    if (message.role !== 'user' && message.role !== 'assistant') continue;
     const activeVersion =
       message.versions.find((v) => v.versionId === message.activeVersionId) ?? message.versions[0];
     if (!activeVersion) {
@@ -58,11 +59,12 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
     for (const sentence of new Set(segmentSentences(activeVersion.normalizedText))) {
       if (sentence.endsWith('?')) {
+        if (message.role !== 'user') continue;
         unresolvedQuestions.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'question', sentence }),
           question: sentence,
           askedByRole: message.role,
-          status: 'open',
+          status: conversation.messages.at(-1)?.id === message.id ? 'open' : 'unverified',
           evidence: [
             createEvidence({
               conversationId: conversation.id,
@@ -141,7 +143,8 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         });
       }
 
-      if (CONSTRAINT_PATTERN.test(sentence)) {
+      const projectStatement = message.role === 'user' || /^(?:we (?:must|should|cannot|need to)|the (?:project|application|system|extension) (?:must|shall|needs to)|i (?:recommend|suggest))\b/iu.test(sentence);
+      if (projectStatement && CONSTRAINT_PATTERN.test(sentence)) {
         constraints.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'constraint', sentence }),
           dimension: 'constraint',
@@ -160,7 +163,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         });
       }
 
-      if (REQUIREMENT_PATTERN.test(sentence)) {
+      if (projectStatement && REQUIREMENT_PATTERN.test(sentence)) {
         requirements.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'requirement', sentence }),
           dimension: 'requirement',
@@ -179,12 +182,12 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         });
       }
 
-      if (OBJECTIVE_PATTERN.test(sentence)) {
+      if (message.role === 'user' && OBJECTIVE_PATTERN.test(sentence)) {
         objectives.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'objective', sentence }),
           dimension: 'objective',
           statement: sentence,
-          confidence: message.role === 'user' ? 0.85 : 0.6,
+          confidence: 0.85,
           assertionStatus,
           evidence: [
             createEvidence({
@@ -217,7 +220,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         });
       }
 
-      if (TASK_PATTERN.test(sentence)) {
+      if (TASK_PATTERN.test(sentence) && (message.role === 'user' || /^(?:next steps?:|todo:|we should\b|i suggest\b|i recommend\b)/iu.test(sentence))) {
         tasks.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'task', sentence }),
           title: sentence.slice(0, 120),

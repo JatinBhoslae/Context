@@ -104,7 +104,7 @@ export const unresolvedQuestionSchema = z.object({
   id: z.string().min(1),
   question: z.string().min(1),
   askedByRole: MessageRoleSchema,
-  status: z.enum(['open', 'answered']),
+  status: z.enum(['open', 'answered', 'unverified']),
   evidence: z.array(contextEvidenceSchema).min(1),
 });
 

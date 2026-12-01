@@ -175,3 +175,7 @@ Added a matched study runner, expanded synthetic dataset, local input measuremen
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+## Real-world continuity correction — source prepared
+
+Baseline `80d64ac4f01fe31fb13ad30bf46f177b139ef28e`: developer reported 441/441 tests, 37 files, 2/2 Chrome E2E, zero lint/type errors, production manifest validation and successful profiling. Manual selected-text capture of a long academic chat produced one UNKNOWN message. Full transfer continued the topic in one destination trial; Focused mode exceeded a 7,040-token budget with 82,398 estimated tokens. See `REAL_WORLD_CONTINUITY.md` for correction scope, limits and verification gates. New regression suite contains 14 cases; expected total 455 tests across 38 files, pending dependency-backed execution. No new browser permissions or dependencies. No live provider scraping enabled.

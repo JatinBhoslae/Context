@@ -467,6 +467,7 @@ export async function generateTransferPackage(
       includedMessageIds: compiled.includedMessageIds,
       omittedMessageIds: compiled.omittedMessageIds,
       mandatoryMessageIds: compiled.mandatoryMessageIds ?? [],
+      partialMessageIds: compiled.partialMessageIds ?? [],
       includedSections: compiled.includedSections,
       omittedSections: compiled.omittedSections ?? [],
       availablePromptBudgetTokens: compiled.availablePromptBudgetTokens ?? resolvedBudget.availablePromptBudgetTokens,

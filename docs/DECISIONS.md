@@ -89,3 +89,7 @@
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+## Real-world selected-text correction
+
+Preserve raw source and unknown speaker attribution rather than inventing turns. Explicit user-reviewed ranges are local UTF-16 spans with validated non-overlap. Focused mode may use marked, chronologically ordered excerpts of oversized assistant/unknown mandatory messages and relevant optional messages; the latest user request remains whole. Required structured sections remain mandatory and genuine overflow is reported. Privacy filtering precedes excerpt slicing, and the final output is still measured and hashed. Older user questions are unverified unless they are in the latest user turn; this is not automatic answer-resolution detection. Academic prose is not a software-error log merely because it contains the word “error.” Do not introduce new live capture or broad permissions to compensate for flattened browser selection.

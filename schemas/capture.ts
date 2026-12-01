@@ -155,6 +155,11 @@ export const CapturedConversationSchema = z.object({
 });
 
 export const CaptureInputSchema = z.object({
+  reviewedTurns: z.array(z.object({
+    startOffset: z.number().int().nonnegative(),
+    endOffset: z.number().int().positive(),
+    role: z.enum(['user', 'assistant']),
+  })).max(5000).optional(),
   rawContent: z.string(),
   filename: z.string().optional(),
   mimeType: z.string().optional(),

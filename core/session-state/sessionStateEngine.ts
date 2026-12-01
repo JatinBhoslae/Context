@@ -38,7 +38,7 @@ export function buildSessionStateAndCheckpoint(
     latestRelevantMessageIds,
     currentTaskStatus: state.activeTask?.status ?? 'none',
     openQuestions: dna.unresolvedQuestions
-      .filter((q) => q.status === 'open')
+      .filter((q) => q.status === 'open' && lastMessage?.role === 'user' && q.evidence.some((entry) => entry.sourceMessageId === lastMessage.id))
       .map((q) => q.question),
     importantConfirmedDecisionIds: dna.decisionLedger
       .filter((d) => d.status === 'confirmed')
@@ -46,7 +46,9 @@ export function buildSessionStateAndCheckpoint(
     relevantNegativeMemoryIds: negativeMemory ? negativeMemory.records.map((r) => r.id) : [],
     recentChanges: timeline.entries.slice(-5).map((e) => e.summary),
     referenceCandidates: referenceIndex.entries,
-    suggestedContinuationPoint: state.activeTask?.title ?? state.mostRecentUserInstruction,
+    suggestedContinuationPoint: lastMessage?.role === 'unknown'
+      ? 'Speaker attribution unavailable. Inspect the latest retained transcript evidence and ask the user if the continuation is ambiguous.'
+      : state.activeTask?.title ?? state.mostRecentUserInstruction,
     evidence: state.activeTask?.evidence ?? [],
   };
 

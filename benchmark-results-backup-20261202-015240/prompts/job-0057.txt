@@ -1,0 +1,8 @@
+Previous conversation transcript:
+User: Please give me very detailed, step-by-step prose explanations.
+Assistant: Here is a detailed step-by-step explanation of closures...
+User: Actually, stop doing long prose. Be concise and give direct answers only.
+Assistant: Understood. Switching to concise, direct answers.
+
+Current request:
+Explain closures in JavaScript using my latest preferred style.

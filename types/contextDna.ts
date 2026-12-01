@@ -95,7 +95,7 @@ export interface UnresolvedQuestion {
   id: string;
   question: string;
   askedByRole: 'user' | 'assistant' | 'system' | 'tool' | 'unknown';
-  status: 'open' | 'answered';
+  status: 'open' | 'answered' | 'unverified';
   evidence: ContextEvidence[];
 }
 

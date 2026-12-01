@@ -88,6 +88,6 @@ export function extractContextDNA(conversation: Conversation): ContextDNAExtract
     technicalIndex,
     chronologicalEvents,
     unresolvedQuestions: dimensions.unresolvedQuestions,
-    warnings: [],
+    warnings: conversation.messages.some((message) => message.role === 'unknown') ? [{ code: 'UNATTRIBUTED_TEXT', message: 'Speaker-dependent extraction skipped for unattributed text. Consult original transcript evidence.', sourceMessageId: null }] : [],
   };
 }

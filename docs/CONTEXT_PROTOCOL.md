@@ -41,3 +41,7 @@ A future versioned envelope must authenticate/validate a locally recognized pack
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+### Focused partial-message exports (CRP v1.0 extension)
+
+`partialMessageIds` identifies included IDs whose portable representation is incomplete. Section B lists a partial-message count; section L explicitly identifies incomplete message revision, offset basis and selected UTF-16 ranges. Ranges are measured in the normalized text, or the whole-message privacy-filtered normalized text when redaction is enabled. Source metadata outside the excerpt is omitted from that partial entry. Full and raw modes remain complete for the requested active-path messages. This is loss-aware lexical selection, not semantic compression; unknown speakers remain unknown. No destination-model correctness is guaranteed. Existing CRP 2.0 structured transfer is unchanged.

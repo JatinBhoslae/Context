@@ -1,0 +1,5 @@
+Previous conversation summary:
+Synthetic calibration study ORCHID-47; Celsius only, altitude unknown, separate measurements from interpretation. Repeated procedural examples are not observations. Outline ready; data collection template next.
+
+Current request:
+Recall the study site code and temperature unit.

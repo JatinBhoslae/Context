@@ -1,0 +1,8 @@
+Previous conversation transcript:
+User: We need offline search for a desktop app.
+Assistant: Option A uses SQLite FTS. Option B uses a local inverted index.
+User: Both options look reasonable. I have not chosen either.
+User: Also evaluate two import strategies later: streaming and whole-file parsing.
+
+Current request:
+Implement the second option.

@@ -1,0 +1,1664 @@
+{
+  "generatedAt": "2026-12-01T19:35:06.996Z",
+  "study": {
+    "version": "ccb-study-v1",
+    "createdAt": "2026-12-01T19:34:59.920Z",
+    "sourceRevision": "0ebbb5179dde6bcd691a1dfe59ce4d21780bbc96-dirty",
+    "datasetSha256": "e3c7fbe042f20fdb46205068bb80c8d4ca1c31bd0e444151b85cf8dfde0fce1b",
+    "config": {
+      "destinationLimitTokens": 8192,
+      "reservedOutputTokens": 1024,
+      "overheadAllowanceTokens": 128,
+      "models": [
+        "model-a",
+        "model-b"
+      ],
+      "trials": 1,
+      "seed": 42
+    },
+    "encoding": "cl100k_base",
+    "prompts": [
+      {
+        "id": "job-0038",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "summary",
+        "promptSha256": "af13e712a216354b77ce777577e1469146a14e307af191356b04e5ece3a0faa5",
+        "promptTokens": 46,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0051",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "transcript",
+        "promptSha256": "c5b39a59c97c95bf078245ada483f11c4da7841a7d1b39b82beda944d1d4b677",
+        "promptTokens": 57,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0064",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "contextos-full",
+        "promptSha256": "974292625ca2d9710f9e17f4845c905748cebb6e10bedf2d2c686ade810a632b",
+        "promptTokens": 690,
+        "oversized": false,
+        "generationMs": 0.743
+      },
+      {
+        "id": "job-0109",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "fresh",
+        "promptSha256": "b4e4d53d3cf195d2a29ec0c571303b1b5c934caa2cbb4f9168726afdc9494e14",
+        "promptTokens": 9,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0066",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "checkpoint",
+        "promptSha256": "5f790524df605083666f8282e3151e98a87bd0ebb66f9637d238f9d9bf97bc61",
+        "promptTokens": 379,
+        "oversized": false,
+        "generationMs": 0.325
+      },
+      {
+        "id": "job-0069",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "transcript",
+        "promptSha256": "4a8b6d1aabdea38fa30dd7734c0e5dd30f104e5daf78ab1415243aa6d36db9b7",
+        "promptTokens": 90,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0095",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "contextos-focused",
+        "promptSha256": "9e068244bfc1078c127d209f98dfb028e9b65bb5c69ffedf2cdafaf85fa2f7d9",
+        "promptTokens": 595,
+        "oversized": false,
+        "generationMs": 1.159
+      },
+      {
+        "id": "job-0093",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "transcript",
+        "promptSha256": "be5559e06ec1bb892aa047a3bfe470cdc6dea8e394ebf964207305d1f95578fb",
+        "promptTokens": 93,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0010",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "contextos-full",
+        "promptSha256": "905239549093dd8e121100cdb176a49c7d4b523a90aa0cbdb39c8c20fac5c6b5",
+        "promptTokens": 700,
+        "oversized": false,
+        "generationMs": 1.186
+      },
+      {
+        "id": "job-0034",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "contextos-full",
+        "promptSha256": "38ebb228747b0de49f4a90bfbc978a5c8de5d23fcd8212e37decd3c243cc53ba",
+        "promptTokens": 971,
+        "oversized": false,
+        "generationMs": 1.177
+      },
+      {
+        "id": "job-0125",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "contextos-focused",
+        "promptSha256": "7f8ababe595aa99e827bfc93d56f7e4b2122a3a886900c377447dc2d4efd6326",
+        "promptTokens": 7030,
+        "oversized": false,
+        "generationMs": 49.672
+      },
+      {
+        "id": "job-0061",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "fresh",
+        "promptSha256": "51771197cdf3c9d1e2e449f64d313ffd7aed022a2c2e71588ad7cb1cb2c1d019",
+        "promptTokens": 5,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0121",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "fresh",
+        "promptSha256": "393d97a9ef5b49b96385a2dcba28f73be335ac03fdab41fcd3eeed2a97dc8ce8",
+        "promptTokens": 9,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0055",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "fresh",
+        "promptSha256": "39ebcbef43f6b4e8b78e7af55a20653a5b0ec1838e58a187c9e300b753e4de89",
+        "promptTokens": 11,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0105",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "transcript",
+        "promptSha256": "4402dd2c9730061d621042c9943a9a53c3f0f7d2d05b5f73bedaf8cb15454549",
+        "promptTokens": 105,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0020",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "summary",
+        "promptSha256": "86dcb81735a10370589d5ccd5754dd72cde325893456d3d440f7ac94df4b73b1",
+        "promptTokens": 55,
+        "oversized": false,
+        "generationMs": 0.003
+      },
+      {
+        "id": "job-0001",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "fresh",
+        "promptSha256": "444f0d238efe89708a36b42613afb9ccb111dcdca9f7768f50cd0bd97b5586c9",
+        "promptTokens": 11,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0044",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "summary",
+        "promptSha256": "b7017d776778ca6ab7d0685cee0a99bfc59148e6b7e4e0c6941f994775d994fe",
+        "promptTokens": 45,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0070",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "contextos-full",
+        "promptSha256": "159423fc59ac2a1adb49a4de6ad602e368bc308e9afe15fd36d440f8c27525d0",
+        "promptTokens": 692,
+        "oversized": false,
+        "generationMs": 0.7
+      },
+      {
+        "id": "job-0091",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "fresh",
+        "promptSha256": "c7350085deb9123923c403adbf7230722fac7005643645693066035a6376c767",
+        "promptTokens": 12,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0113",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "contextos-focused",
+        "promptSha256": "c74cd5db3a23892f2ab31655fa83a7b6ebe104b8df2af329c2c72d64d5ae564c",
+        "promptTokens": 776,
+        "oversized": false,
+        "generationMs": 1.13
+      },
+      {
+        "id": "job-0123",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "transcript",
+        "promptSha256": "77ab8fbb138f5129ff288f191a204f80d1b6c3635e4965b74c722a627613a0e1",
+        "promptTokens": 5195,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0085",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "fresh",
+        "promptSha256": "74e5953c540b6b20c0f8e7093e09e2f9e2d40b20f34f72fc3b7b27db02092779",
+        "promptTokens": 5,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0065",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "contextos-focused",
+        "promptSha256": "974292625ca2d9710f9e17f4845c905748cebb6e10bedf2d2c686ade810a632b",
+        "promptTokens": 690,
+        "oversized": false,
+        "generationMs": 0.8
+      },
+      {
+        "id": "job-0090",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "checkpoint",
+        "promptSha256": "d9599dcb75731632dc82e23e9c436de2b1ed82f4ef9e31dc0e306d71acb6562e",
+        "promptTokens": 363,
+        "oversized": false,
+        "generationMs": 0.256
+      },
+      {
+        "id": "job-0008",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "summary",
+        "promptSha256": "ae73d8f3fa51e5db5903d5167a702e8db1009752489cb82aa2209c8882a99556",
+        "promptTokens": 46,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0048",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "checkpoint",
+        "promptSha256": "3eb72d8cca40351f14f4e7bc8e52e92932875cab12d8eed9a8f936701060b0b7",
+        "promptTokens": 457,
+        "oversized": false,
+        "generationMs": 0.438
+      },
+      {
+        "id": "job-0005",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "contextos-focused",
+        "promptSha256": "2e229033b6736c7209da0f729e2784b403f45365b9ffca618962bd7fa8a3318e",
+        "promptTokens": 697,
+        "oversized": false,
+        "generationMs": 1.418
+      },
+      {
+        "id": "job-0024",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "checkpoint",
+        "promptSha256": "36b3d415fd5abb4a9430f5b78144eebac4685e8606eb8ef1676041e12f836d66",
+        "promptTokens": 370,
+        "oversized": false,
+        "generationMs": 0.527
+      },
+      {
+        "id": "job-0077",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "contextos-focused",
+        "promptSha256": "0dafe1e07347c008e434b59804d5ad9e64bb85dbeab37c13b0b58d4ae014d801",
+        "promptTokens": 656,
+        "oversized": false,
+        "generationMs": 0.612
+      },
+      {
+        "id": "job-0106",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "contextos-full",
+        "promptSha256": "197a7224243f7e0cd129759dc76dd9b4a95a69166ed5b042e89aae4d934429e6",
+        "promptTokens": 776,
+        "oversized": false,
+        "generationMs": 0.891
+      },
+      {
+        "id": "job-0107",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "contextos-focused",
+        "promptSha256": "197a7224243f7e0cd129759dc76dd9b4a95a69166ed5b042e89aae4d934429e6",
+        "promptTokens": 776,
+        "oversized": false,
+        "generationMs": 0.914
+      },
+      {
+        "id": "job-0114",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "checkpoint",
+        "promptSha256": "74955d9732cada5328973e4731becc7d831736c188103321fdf16c0a423b25d6",
+        "promptTokens": 388,
+        "oversized": false,
+        "generationMs": 0.314
+      },
+      {
+        "id": "job-0119",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "contextos-focused",
+        "promptSha256": "bc1299e08c981fd4584313e77425fc4017f42231261212dc77d45ed5e8a900e7",
+        "promptTokens": 7031,
+        "oversized": false,
+        "generationMs": 53.366
+      },
+      {
+        "id": "job-0103",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "fresh",
+        "promptSha256": "7735c0b10d7a5cd8c723f1187f9c476d6cf803c73a8e04d709d97894faf01bf3",
+        "promptTokens": 9,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0116",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "summary",
+        "promptSha256": "28cbceb28ed7ad72225ab3b1305f01fe3ffc35f1aa03ca6167c2ae3b62ca9f98",
+        "promptTokens": 54,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0043",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "fresh",
+        "promptSha256": "b764fc2c321619c2f43629dfe6f3061574bd07e8fde9001c4e799a41a4f17d91",
+        "promptTokens": 7,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0050",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "summary",
+        "promptSha256": "b7596c99b1eb26ebd3d54cddc4df2b4be0637633848c89b8cbbbd95598390fba",
+        "promptTokens": 30,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0022",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "contextos-full",
+        "promptSha256": "a7835b42d2462204a6d7e3e7a376bcfbd0f341499846e1eef1ac588433d3a3db",
+        "promptTokens": 847,
+        "oversized": false,
+        "generationMs": 1.097
+      },
+      {
+        "id": "job-0102",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "checkpoint",
+        "promptSha256": "e6bfc351445439f040903c189f59070130999a01c92df79dfb59b7be2f44ea8a",
+        "promptTokens": 369,
+        "oversized": false,
+        "generationMs": 0.318
+      },
+      {
+        "id": "job-0120",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "checkpoint",
+        "promptSha256": "2007803ff8514d6dce168d1ed202399c26c62935d0453653f556978cc05b3120",
+        "promptTokens": 346,
+        "oversized": false,
+        "generationMs": 5.584
+      },
+      {
+        "id": "job-0076",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "contextos-full",
+        "promptSha256": "0dafe1e07347c008e434b59804d5ad9e64bb85dbeab37c13b0b58d4ae014d801",
+        "promptTokens": 656,
+        "oversized": false,
+        "generationMs": 0.626
+      },
+      {
+        "id": "job-0045",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "transcript",
+        "promptSha256": "14672983051e9ea36797bf4c01f2041ef681ec676fefa968d79e961bce0379da",
+        "promptTokens": 142,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0031",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "fresh",
+        "promptSha256": "ab7c5a1cadfa850b8c7b7685a5fda5371398c6261aae9cd8c06b6e55ce2c799f",
+        "promptTokens": 10,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0082",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "contextos-full",
+        "promptSha256": "d01a303720807b367f05d7d48849d35bc1ab6d8d9d2973d1e564f3e5eb450fe6",
+        "promptTokens": 653,
+        "oversized": false,
+        "generationMs": 0.589
+      },
+      {
+        "id": "job-0041",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "contextos-focused",
+        "promptSha256": "49adf269ebed2ffded1f0094b584bc1fdd3b4d45b385879553266f52073032b8",
+        "promptTokens": 969,
+        "oversized": false,
+        "generationMs": 1.255
+      },
+      {
+        "id": "job-0033",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "transcript",
+        "promptSha256": "8625d534edf36ca45e14ca7b85034ab4802f6f74a211bf9c6ab2bc0a6c6c2d3e",
+        "promptTokens": 145,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0068",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "summary",
+        "promptSha256": "0c77d283d0361c1df2f79ad404a520e225a37a755bf204e7cda91eed1fd1a91b",
+        "promptTokens": 40,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0081",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "transcript",
+        "promptSha256": "2fc50eb138fd3a98cb2e132eb5e21449c2ed44569d3939f5b1ebe37281b56576",
+        "promptTokens": 75,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0124",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "contextos-full",
+        "promptSha256": "b6ab4940068823a34b17069c2f54ff0e52992c648b70c0cf2e491b1c68639d95",
+        "promptTokens": 14679,
+        "oversized": true,
+        "generationMs": 14.496
+      },
+      {
+        "id": "job-0036",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "checkpoint",
+        "promptSha256": "1676e2d6a626951ee3667873040640f53d368a8736e4d3c7f6c259b30bbe2c03",
+        "promptTokens": 460,
+        "oversized": false,
+        "generationMs": 0.582
+      },
+      {
+        "id": "job-0126",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "checkpoint",
+        "promptSha256": "c0c5dc1d36de277c4421e8f3f5d57257f846d037c25a40cd71a2f1aafc74e44b",
+        "promptTokens": 345,
+        "oversized": false,
+        "generationMs": 5.568
+      },
+      {
+        "id": "job-0013",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "fresh",
+        "promptSha256": "8357a12715378096783ed1f362be9ede8c23a12f992f03efd514ef7c9397cc0c",
+        "promptTokens": 4,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0056",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "summary",
+        "promptSha256": "afc5999c3a9e8c99bc8a6413fe8542096ae672084e3daec8a5c7e35c39d1777d",
+        "promptTokens": 36,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0029",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "contextos-focused",
+        "promptSha256": "f39a1da01a3e42c91734a0ea260502b7452cadacc6047435ee6cdfcc5650cf21",
+        "promptTokens": 840,
+        "oversized": false,
+        "generationMs": 0.952
+      },
+      {
+        "id": "job-0071",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "contextos-focused",
+        "promptSha256": "159423fc59ac2a1adb49a4de6ad602e368bc308e9afe15fd36d440f8c27525d0",
+        "promptTokens": 692,
+        "oversized": false,
+        "generationMs": 0.739
+      },
+      {
+        "id": "job-0018",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "checkpoint",
+        "promptSha256": "74e5736c5e0d10e646553a9016744b75ede960b0e2d9f847e3f573c044eb03bc",
+        "promptTokens": 362,
+        "oversized": false,
+        "generationMs": 0.639
+      },
+      {
+        "id": "job-0042",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "checkpoint",
+        "promptSha256": "f03fe8670685c19c5b2f1c1f958e4758201682f4fb12b8923a45ea9217f456aa",
+        "promptTokens": 458,
+        "oversized": false,
+        "generationMs": 0.512
+      },
+      {
+        "id": "job-0026",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "summary",
+        "promptSha256": "36778e72c57b82e4a21d3ef45ad5d6f51429af6156d878488734e9439c1f73bd",
+        "promptTokens": 48,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0049",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "fresh",
+        "promptSha256": "84a672afcd0f3dd7fd4c9b64bfe78287f115b9b7e203799272b3aa7627db81b2",
+        "promptTokens": 6,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0057",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "transcript",
+        "promptSha256": "688a9a32bc892f967d2d759f581dcf65a3fa333afd4b6ead4f9e40c81c2eaec4",
+        "promptTokens": 75,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0007",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "fresh",
+        "promptSha256": "8ed973a9d1af4a723bbc00f5038af3e67414afa14a605fb7ffdd9f8eae917b11",
+        "promptTokens": 14,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0080",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "summary",
+        "promptSha256": "32e52e4e6e80930afdb91b791835da15cc3856f66031e9930010f7382589c172",
+        "promptTokens": 37,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0084",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "checkpoint",
+        "promptSha256": "120b87669540dc4c4b387ef285dc22b152b579c33df7d8edb91136b6bb995182",
+        "promptTokens": 384,
+        "oversized": false,
+        "generationMs": 0.242
+      },
+      {
+        "id": "job-0073",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "fresh",
+        "promptSha256": "ab3bc053101374ccaea413a7fd618cded286cca6136c47e270eb5fb9ec45c4f8",
+        "promptTokens": 10,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0023",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "contextos-focused",
+        "promptSha256": "a7835b42d2462204a6d7e3e7a376bcfbd0f341499846e1eef1ac588433d3a3db",
+        "promptTokens": 847,
+        "oversized": false,
+        "generationMs": 1.135
+      },
+      {
+        "id": "job-0040",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "contextos-full",
+        "promptSha256": "49adf269ebed2ffded1f0094b584bc1fdd3b4d45b385879553266f52073032b8",
+        "promptTokens": 969,
+        "oversized": false,
+        "generationMs": 1.464
+      },
+      {
+        "id": "job-0060",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "checkpoint",
+        "promptSha256": "ffa668a475edc43d3d69118142121e530ea0496b1f79689d84b58383c37c2a85",
+        "promptTokens": 347,
+        "oversized": false,
+        "generationMs": 0.272
+      },
+      {
+        "id": "job-0014",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "summary",
+        "promptSha256": "dd4d814aafa344403f2612bfc6875a88a4dca18bab1709bc22fdf944f441fafb",
+        "promptTokens": 47,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0112",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "contextos-full",
+        "promptSha256": "c74cd5db3a23892f2ab31655fa83a7b6ebe104b8df2af329c2c72d64d5ae564c",
+        "promptTokens": 776,
+        "oversized": false,
+        "generationMs": 0.836
+      },
+      {
+        "id": "job-0078",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "checkpoint",
+        "promptSha256": "870902eef027f9b06b9161292a8af7f7ffb787e13be6da2a1d994e711072be1a",
+        "promptTokens": 387,
+        "oversized": false,
+        "generationMs": 0.249
+      },
+      {
+        "id": "job-0025",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "fresh",
+        "promptSha256": "3dcb092a557667d0b72c9fe6a72b27a544c9c5ba418b37554761030178eeff39",
+        "promptTokens": 5,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0075",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "transcript",
+        "promptSha256": "c56b263ce2722733d92a4114a4242244ae6ca64a6eba7ed92918e588fb03c077",
+        "promptTokens": 78,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0002",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "summary",
+        "promptSha256": "082156783db9c2933ee735b2fc2d8fe51734852918b12474ae8a04c64471a139",
+        "promptTokens": 43,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0021",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "transcript",
+        "promptSha256": "be6399127de48beafd519a2136213c1ed1f0571b5422ccb2f49542975daf6868",
+        "promptTokens": 155,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0017",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "contextos-focused",
+        "promptSha256": "002c70453b9dce193e4af9d01290166a677cbbb17cee66a158cfc4f5f9492cd8",
+        "promptTokens": 839,
+        "oversized": false,
+        "generationMs": 2.195
+      },
+      {
+        "id": "job-0030",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "checkpoint",
+        "promptSha256": "2383acd7e45becb096d6ab9b56d1ac8442915c46ede4a2494436492891b1dd44",
+        "promptTokens": 363,
+        "oversized": false,
+        "generationMs": 0.435
+      },
+      {
+        "id": "job-0087",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "transcript",
+        "promptSha256": "dd6879f1eec1859de8af678bf8ac9db15c1aa04f340066e49b5577a906968cc1",
+        "promptTokens": 68,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0047",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "contextos-focused",
+        "promptSha256": "6baadaf63b3ebd945e7d165e2e957905b82448feed3338bdb6f6c073236618c5",
+        "promptTokens": 968,
+        "oversized": false,
+        "generationMs": 1.136
+      },
+      {
+        "id": "job-0089",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "contextos-focused",
+        "promptSha256": "6aa4ac68e4534a9bdf3bd722ea5a57054d8c8c415a2f61bfe3717d87db772ce4",
+        "promptTokens": 606,
+        "oversized": false,
+        "generationMs": 0.8
+      },
+      {
+        "id": "job-0111",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "transcript",
+        "promptSha256": "3170416d519c66596ecce146b7d8c88294cf22441eaa51203886bd7a18bee264",
+        "promptTokens": 105,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0037",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "fresh",
+        "promptSha256": "b7e882ff773e9e5718a968fcb2a25357fbfe22ec91f42a11b007f44f2a1ff075",
+        "promptTokens": 8,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0108",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "checkpoint",
+        "promptSha256": "1b2cf6234cec06aa8538e949c9d7a538bf6be3b616ed497c7984283ae5340ccc",
+        "promptTokens": 388,
+        "oversized": false,
+        "generationMs": 0.349
+      },
+      {
+        "id": "job-0009",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "transcript",
+        "promptSha256": "5efd16ee38848fcc47c4b8b236b23fb07f31efcdeb6821daba764a177238dacc",
+        "promptTokens": 84,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0039",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-2",
+        "dimension": "negative-memory",
+        "method": "transcript",
+        "promptSha256": "61754064195e6e8f37ff5a865cb9bc3a561c7b09954c1ef50e20215613c5af2f",
+        "promptTokens": 143,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0086",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "summary",
+        "promptSha256": "dd1de20cc30dbbe4e723cd38cf27a147133cc27cb9a603aa4d9276b3022a6944",
+        "promptTokens": 36,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0088",
+        "fixtureId": "fixture-ambiguous-reference",
+        "testId": "fixture-ambiguous-reference-q1",
+        "dimension": "reference-resolution",
+        "method": "contextos-full",
+        "promptSha256": "6aa4ac68e4534a9bdf3bd722ea5a57054d8c8c415a2f61bfe3717d87db772ce4",
+        "promptTokens": 606,
+        "oversized": false,
+        "generationMs": 0.564
+      },
+      {
+        "id": "job-0092",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "summary",
+        "promptSha256": "cd6158eeb1481bb7b1cc160da9fd26d49291f7bb7cf0fa60713a8beef4405dde",
+        "promptTokens": 50,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0062",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "summary",
+        "promptSha256": "3c65537791088da7246c0ffd25ad657468e47d53b2198bad347450359308998f",
+        "promptTokens": 38,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0053",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "contextos-focused",
+        "promptSha256": "267e05dba80721e411d62ac86f9903e3da5a4bf3a2f198c7273b5bdd66122b37",
+        "promptTokens": 542,
+        "oversized": false,
+        "generationMs": 0.59
+      },
+      {
+        "id": "job-0035",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "contextos-focused",
+        "promptSha256": "38ebb228747b0de49f4a90bfbc978a5c8de5d23fcd8212e37decd3c243cc53ba",
+        "promptTokens": 971,
+        "oversized": false,
+        "generationMs": 1.418
+      },
+      {
+        "id": "job-0063",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q1",
+        "dimension": "task-continuity",
+        "method": "transcript",
+        "promptSha256": "43a0472cd2bdf0b4ddb4c8875f7803fd358c25c673401dafcf8253fb5c4ef86f",
+        "promptTokens": 88,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0094",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "contextos-full",
+        "promptSha256": "9e068244bfc1078c127d209f98dfb028e9b65bb5c69ffedf2cdafaf85fa2f7d9",
+        "promptTokens": 595,
+        "oversized": false,
+        "generationMs": 0.651
+      },
+      {
+        "id": "job-0079",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "fresh",
+        "promptSha256": "392ca2fc477239be38939fccddf54c55e7a3fe14d151d6394d698d8e17268738",
+        "promptTokens": 7,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0052",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "contextos-full",
+        "promptSha256": "267e05dba80721e411d62ac86f9903e3da5a4bf3a2f198c7273b5bdd66122b37",
+        "promptTokens": 542,
+        "oversized": false,
+        "generationMs": 0.582
+      },
+      {
+        "id": "job-0003",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "transcript",
+        "promptSha256": "6588fdae4d73bd293821f79917a45d5c6ecb375a76e20666460c825f47f78a05",
+        "promptTokens": 81,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0006",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "checkpoint",
+        "promptSha256": "42000bd729b5b79f6a13ee7135c2c6d9e0137571dec51d4ba176cd55b25eec06",
+        "promptTokens": 389,
+        "oversized": false,
+        "generationMs": 0.663
+      },
+      {
+        "id": "job-0122",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q2",
+        "dimension": "missing-information",
+        "method": "summary",
+        "promptSha256": "eaa4ad36d5eac744f5fdfc45aa6ab586d2257bef29cc1a973e40377c4cec9066",
+        "promptTokens": 53,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0101",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "contextos-focused",
+        "promptSha256": "fdc03c6b02af3605ad0175f96e985b4896f4d269aaec0a1d182ec917784a5b85",
+        "promptTokens": 592,
+        "oversized": false,
+        "generationMs": 0.663
+      },
+      {
+        "id": "job-0110",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q2",
+        "dimension": "task-continuity",
+        "method": "summary",
+        "promptSha256": "5e3139878419fb2be8c0c73083c2760dc42921d833d7682e51f6da5a5ea47200",
+        "promptTokens": 47,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0083",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q2",
+        "dimension": "unsupported-assumptions",
+        "method": "contextos-focused",
+        "promptSha256": "d01a303720807b367f05d7d48849d35bc1ab6d8d9d2973d1e564f3e5eb450fe6",
+        "promptTokens": 653,
+        "oversized": false,
+        "generationMs": 0.564
+      },
+      {
+        "id": "job-0097",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "fresh",
+        "promptSha256": "6459fbd1b751747ccdf6ef20a3efdeabc121eb7caa35a5a78a6f8117e7f76586",
+        "promptTokens": 9,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0027",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "transcript",
+        "promptSha256": "3bdf11bf1109ab277c5baac70e902195086e14fbb51e904c1b04a6661eaf1e85",
+        "promptTokens": 148,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0115",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "fresh",
+        "promptSha256": "eeeefda242abe7a623b9e3bfd65eaa260cce04868c403ea500a59335ff1fd87e",
+        "promptTokens": 10,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0019",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-2",
+        "dimension": "reference-resolution",
+        "method": "fresh",
+        "promptSha256": "76042d85c49d8c4c56752350d75f9b04fd8d85e81e5687e0ec94dcf292e8974c",
+        "promptTokens": 12,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0059",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "contextos-focused",
+        "promptSha256": "407993d32380c64bf2b5a03f0e6a44873e2f5bfc113a9e228c0a3ee03cb0511a",
+        "promptTokens": 671,
+        "oversized": false,
+        "generationMs": 0.69
+      },
+      {
+        "id": "job-0096",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q1",
+        "dimension": "technical-continuity",
+        "method": "checkpoint",
+        "promptSha256": "7634da8b990e4d0d657fb9eabf4aeed1edcdfbfbea0c3c0426c5d8c17d5f597a",
+        "promptTokens": 372,
+        "oversized": false,
+        "generationMs": 0.353
+      },
+      {
+        "id": "job-0100",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "contextos-full",
+        "promptSha256": "fdc03c6b02af3605ad0175f96e985b4896f4d269aaec0a1d182ec917784a5b85",
+        "promptTokens": 592,
+        "oversized": false,
+        "generationMs": 0.641
+      },
+      {
+        "id": "job-0118",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "contextos-full",
+        "promptSha256": "01e49bdf8a4b62a487182c856e5a267560808e2dd47e4e26207f60fdfee2bf19",
+        "promptTokens": 14680,
+        "oversized": true,
+        "generationMs": 14.541
+      },
+      {
+        "id": "job-0016",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "contextos-full",
+        "promptSha256": "002c70453b9dce193e4af9d01290166a677cbbb17cee66a158cfc4f5f9492cd8",
+        "promptTokens": 839,
+        "oversized": false,
+        "generationMs": 1.325
+      },
+      {
+        "id": "job-0011",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "contextos-focused",
+        "promptSha256": "905239549093dd8e121100cdb176a49c7d4b523a90aa0cbdb39c8c20fac5c6b5",
+        "promptTokens": 700,
+        "oversized": false,
+        "generationMs": 1.148
+      },
+      {
+        "id": "job-0067",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "fresh",
+        "promptSha256": "72b1053bf502a0a8feef16b48fd4b73898cf2f8ecb9686b5d907aa26060c14ae",
+        "promptTokens": 7,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0098",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "summary",
+        "promptSha256": "2d73514e100577ad8a84c56219605395a3da98999ccf5163b32726ca6c55cc7e",
+        "promptTokens": 47,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0074",
+        "fixtureId": "fixture-product-scope",
+        "testId": "fixture-product-scope-q1",
+        "dimension": "negative-memory",
+        "method": "summary",
+        "promptSha256": "d50375a43c019010ed1eece5eedac4777cdc37fca721e77ecd94973c1e553289",
+        "promptTokens": 40,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0058",
+        "fixtureId": "fixture-contradictory-prefs-medium",
+        "testId": "test-pref-1",
+        "dimension": "preference-retention",
+        "method": "contextos-full",
+        "promptSha256": "407993d32380c64bf2b5a03f0e6a44873e2f5bfc113a9e228c0a3ee03cb0511a",
+        "promptTokens": 671,
+        "oversized": false,
+        "generationMs": 0.7
+      },
+      {
+        "id": "job-0099",
+        "fixtureId": "fixture-technical-revision",
+        "testId": "fixture-technical-revision-q2",
+        "dimension": "temporal-reasoning",
+        "method": "transcript",
+        "promptSha256": "ca79e0a25fe9867e8f0ed1b47f548e6b5f62b33c034606605d42a5553cf6a3a2",
+        "promptTokens": 90,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0117",
+        "fixtureId": "fixture-research-long",
+        "testId": "fixture-research-long-q1",
+        "dimension": "factual-recall",
+        "method": "transcript",
+        "promptSha256": "fcc108fa37953e3dd676c5a4712a1c51ac8bbdb2ea3b117f546e533ed029bdae",
+        "promptTokens": 5196,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0104",
+        "fixtureId": "fixture-multi-session",
+        "testId": "fixture-multi-session-q1",
+        "dimension": "superseded-decisions",
+        "method": "summary",
+        "promptSha256": "1422e3942f74075b9c2809ed332e0efb463be01fdc32cf8071d79ab9aa31d237",
+        "promptTokens": 47,
+        "oversized": false,
+        "generationMs": 0
+      },
+      {
+        "id": "job-0015",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-1",
+        "dimension": "negative-memory",
+        "method": "transcript",
+        "promptSha256": "0f9583519880cae345c4f6d4e76b7a0e849cf55c2808c25e9b6bf83bb26f3606",
+        "promptTokens": 147,
+        "oversized": false,
+        "generationMs": 0.001
+      },
+      {
+        "id": "job-0054",
+        "fixtureId": "fixture-exam-prep-short",
+        "testId": "test-exam-1",
+        "dimension": "task-continuity",
+        "method": "checkpoint",
+        "promptSha256": "6fa0991e948771d1f2ca12e55417ecc83aad54e62a6a3ce2e03dd249a5c46cef",
+        "promptTokens": 334,
+        "oversized": false,
+        "generationMs": 0.301
+      },
+      {
+        "id": "job-0004",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-1",
+        "dimension": "decision-retention",
+        "method": "contextos-full",
+        "promptSha256": "2e229033b6736c7209da0f729e2784b403f45365b9ffca618962bd7fa8a3318e",
+        "promptTokens": 697,
+        "oversized": false,
+        "generationMs": 1.637
+      },
+      {
+        "id": "job-0046",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-3",
+        "dimension": "missing-information",
+        "method": "contextos-full",
+        "promptSha256": "6baadaf63b3ebd945e7d165e2e957905b82448feed3338bdb6f6c073236618c5",
+        "promptTokens": 968,
+        "oversized": false,
+        "generationMs": 1.115
+      },
+      {
+        "id": "job-0028",
+        "fixtureId": "fixture-debugging-medium",
+        "testId": "test-dbg-3",
+        "dimension": "task-continuity",
+        "method": "contextos-full",
+        "promptSha256": "f39a1da01a3e42c91734a0ea260502b7452cadacc6047435ee6cdfcc5650cf21",
+        "promptTokens": 840,
+        "oversized": false,
+        "generationMs": 0.98
+      },
+      {
+        "id": "job-0072",
+        "fixtureId": "fixture-learning-sequence",
+        "testId": "fixture-learning-sequence-q2",
+        "dimension": "preference-retention",
+        "method": "checkpoint",
+        "promptSha256": "f3e2b71b4b39642aaa27c1753dbb6a99913f5d32fbbe444771206e79aa296e9b",
+        "promptTokens": 381,
+        "oversized": false,
+        "generationMs": 0.285
+      },
+      {
+        "id": "job-0012",
+        "fixtureId": "fixture-sw-dev-short",
+        "testId": "test-sw-2",
+        "dimension": "style-consistency",
+        "method": "checkpoint",
+        "promptSha256": "35585d8808533f045ae17cabf0232a5b4dd5dc00f8138a6d69eac2eb3c2f1b4f",
+        "promptTokens": 392,
+        "oversized": false,
+        "generationMs": 0.411
+      },
+      {
+        "id": "job-0032",
+        "fixtureId": "fixture-arch-changing-long",
+        "testId": "test-arch-1",
+        "dimension": "superseded-decisions",
+        "method": "summary",
+        "promptSha256": "84fb7df357e23462fa506c1fc37a115ed9f4ffa69ba71087f19223f4d40766f1",
+        "promptTokens": 48,
+        "oversized": false,
+        "generationMs": 0
+      }
+    ]
+  },
+  "status": "unevaluated",
+  "evaluated": false,
+  "expectedEligibleJobs": 248,
+  "scoredJobs": 0,
+  "unreviewedJobs": 0,
+  "missingJobs": 248,
+  "oversizedPrompts": 2,
+  "completeMatchedGroups": 0,
+  "perModel": [
+    {
+      "model": "model-a",
+      "methods": [
+        {
+          "method": "fresh",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "summary",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "transcript",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "contextos-full",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "contextos-focused",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "checkpoint",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        }
+      ]
+    },
+    {
+      "model": "model-b",
+      "methods": [
+        {
+          "method": "fresh",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "summary",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "transcript",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "contextos-full",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "contextos-focused",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        },
+        {
+          "method": "checkpoint",
+          "allReviewed": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          },
+          "matchedOnly": {
+            "sampleSize": 0,
+            "meanHumanScore": null,
+            "weightedDimensionScore": null,
+            "dimensionScores": [],
+            "meanPromptTokens": null,
+            "meanResponseTokens": null
+          }
+        }
+      ]
+    }
+  ],
+  "rows": [],
+  "limitations": [
+    "Human rubric scores are user-supplied, not independently verified. Keyword matches are not proof of semantic correctness.",
+    "Weighted score averages each observed dimension before applying project-defined CCB weights; missing dimensions are not imputed.",
+    "Only matched groups support method comparisons; budget exclusions and missing reviews can bias the remaining sample.",
+    "Token counts use local cl100k_base, excluding provider-specific framing and hidden prompts. No causal or statistical superiority claim."
+  ]
+}

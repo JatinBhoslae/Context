@@ -152,6 +152,7 @@ export interface TransferCompilationMetadata {
   includedMessageIds: string[];
   omittedMessageIds: string[];
   mandatoryMessageIds?: string[] | undefined;
+  partialMessageIds?: string[] | undefined;
 
   includedSections: CRPSectionId[];
   omittedSections?: CRPSectionId[] | undefined;

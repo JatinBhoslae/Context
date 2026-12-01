@@ -1,0 +1,11 @@
+Previous conversation transcript:
+User: Let us design the backend communication layer. Initially we considered REST.
+User: Actually, REST is too verbose for our internal microservices. Let us reject REST.
+Assistant: Rejected REST. Should we use GraphQL or gRPC?
+User: Let us use GraphQL for the public gateway and gRPC for internal service-to-service calls.
+User: Wait, new requirement: we only have 2 engineers, so skip GraphQL for now and use gRPC everywhere.
+Assistant: Confirmed: gRPC everywhere, GraphQL postponed.
+User: Also, we have not decided on the database region yet—no region info is available in this chat.
+
+Current request:
+Why did we reject the earlier architecture?

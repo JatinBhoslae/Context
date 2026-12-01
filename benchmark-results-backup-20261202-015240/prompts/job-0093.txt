@@ -1,0 +1,8 @@
+Previous conversation transcript:
+User: In `src/auth/session.ts`, `refreshSession` returned HTTP 401 when the refresh cookie expired.
+User: Retrying the same refresh request failed.
+User: We fixed the issue by redirecting to login after an expired refresh cookie. I verified the fix locally.
+User: The remaining task is to add a regression test. Do not modify token storage.
+
+Current request:
+What code should we touch and what fix is already verified?

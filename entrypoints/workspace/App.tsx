@@ -1,4 +1,5 @@
 import { handoffToken, takeWorkspaceSource } from '../../utils/workspaceHandoff';
+import { describeCaptureQuality } from '../../core/capture/captureQuality';
 import { CaptureImporter } from '../../components/CaptureImporter';
 import { CompilationControls } from '../../components/CompilationControls';
 import { createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../utils/budgetDraft';
@@ -196,6 +197,11 @@ export function App() {
     setError(null);
 
     try {
+      if (result.compiled.oversized === true || result.tokenReport.oversized) {
+        if (!window.confirm('This prompt exceeds the configured budget and is not ready for transfer. Download for inspection only?')) return;
+      } else if ((result.compiled.partialMessageIds?.length ?? 0) > 0) {
+        if (!window.confirm('This prompt contains incomplete message excerpts. Review omitted context before transferring. Download anyway?')) return;
+      }
       if (result.redaction === null) {
         const confirmed = window.confirm(
           [
@@ -535,6 +541,12 @@ export function App() {
             ))}
           </nav>
 
+          {result ? <section aria-label="Capture quality and budget" className="rounded border border-zinc-700 p-3 text-xs space-y-1">
+            {describeCaptureQuality(result.captured).map((note) => <p key={note}>{note}</p>)}
+            <p>Prompt budget: {result.tokenReport.estimatedTokenCount.toLocaleString()} / {result.tokenReport.availablePromptBudgetTokens.toLocaleString()} tokens</p>
+            {result.compiled.oversized === true || result.tokenReport.oversized ? <p role="alert" className="text-amber-300">Over budget — not ready for transfer. Review source or budget.</p> : null}
+            {(result.compiled.partialMessageIds?.length ?? 0) > 0 ? <p role="status" className="text-amber-300">Incomplete excerpts from {result.compiled.partialMessageIds?.length} message(s). Full source remains local. Review omissions.</p> : null}
+          </section> : null}
           {result ? (
             <div className="rounded-md bg-zinc-900 border border-zinc-800 p-4 text-xs overflow-auto max-h-[540px]">
               {activeTab === 'prompt' ? (
@@ -810,6 +822,7 @@ export function App() {
                         omittedSections:
                           result.compiled.omittedSections,
 
+                        partialMessageIds: result.compiled.partialMessageIds ?? [],
                         oversized:
                           result.compiled.oversized,
 

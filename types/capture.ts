@@ -158,7 +158,15 @@ export interface PlatformCapabilities {
   notes: string;
 }
 
+/** UTF-16 offsets into the exact raw selected text, explicitly labeled by the user. */
+export interface ReviewedTurnRange {
+  startOffset: number;
+  endOffset: number;
+  role: 'user' | 'assistant';
+}
+
 export interface CaptureInput {
+  reviewedTurns?: ReviewedTurnRange[] | undefined;
   rawContent: string;
   filename?: string | undefined;
   mimeType?: string | undefined;

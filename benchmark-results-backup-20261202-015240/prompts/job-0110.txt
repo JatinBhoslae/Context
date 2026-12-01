@@ -1,0 +1,5 @@
+Previous conversation summary:
+First session selected PostgreSQL and React, planned database/dashboard/staging, concise responses. Later session completed database, switched to Vue, deferred staging and prohibited Redis.
+
+Current request:
+What has been completed and what should wait?

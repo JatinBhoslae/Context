@@ -108,6 +108,8 @@ export interface CompiledContextOutput {
   includedMessageIds: string[];
   omittedMessageIds: string[];
   mandatoryMessageIds?: string[] | undefined;
+  /** Subset of included IDs with only excerpts in the prompt. */
+  partialMessageIds?: string[] | undefined;
 
   availablePromptBudgetTokens?: number | undefined;
   oversized?: boolean | undefined;

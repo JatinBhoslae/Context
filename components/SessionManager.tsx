@@ -188,8 +188,10 @@ export default function SessionManager({ settings, conversation, disabled, nextR
           {usableTransfer.warnings.map((warning, index) => <p key={index} className="text-amber-300">{warning}</p>)}
           {usableTransfer.recommendedFallback ? <p role="status">Use a full-session transfer instead.</p> : <>
             <p>Version {usableTransfer.sessionVersion} · {usableTransfer.compilation?.tokenEstimate ?? 0} tokens</p>
+            {usableTransfer.compilation?.oversized === true ? <p role="alert">Transfer exceeds the configured budget. Adjust budget or inspect a smaller context before copying.</p> : null}
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{usableTransfer.prompt}</pre>
-            <button className={BUTTON} type="button" disabled={busy || !usableTransfer.prompt} onClick={() => {
+            <button className={BUTTON} type="button" disabled={busy || !usableTransfer.prompt || usableTransfer.compilation?.oversized === true} onClick={() => {
+              if ((usableTransfer.compilation?.partialMessageIds?.length ?? 0) > 0 && !window.confirm('Copy incomplete message excerpts?')) return;
               if (usableTransfer.compilation?.privacyApplied !== true && !window.confirm('Copy unredacted session context to the clipboard?')) return;
               void run(async () => { await assertTransferCurrent(); await navigator.clipboard.writeText(usableTransfer.prompt); if (!nextRequest.trim() && usableTransfer.mode === 'full-session') await rememberCopiedTransfer(requireSelected(), usableTransfer.prompt); }, 'Session context copied.', false);
             }}>Copy session context</button>

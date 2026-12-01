@@ -1,0 +1,5 @@
+Previous conversation summary:
+The user is building a TypeScript Chrome extension using Zod and Vitest, avoiding Redux, and prefers concise code-first answers.
+
+Current request:
+Explain how to add a new schema using my previous preferred format.

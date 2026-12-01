@@ -8,7 +8,6 @@ const KNOWN_LANGUAGES = [
   'JavaScript',
   'Python',
   'Rust',
-  'Go',
   'Java',
   'SQL',
   'HTML',
@@ -37,7 +36,7 @@ const COMMAND_REGEX =
   /(?:^|\$\s*|`)((?:npm|pnpm|yarn|npx|git|python|pytest|cargo|go|docker|kubectl)\s+[^`\n]+)/gm;
 const FUNCTION_NAME_REGEX = /\b(?:function|def|fn|const)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*(?:=|\()/g;
 const ERROR_PATTERN =
-  /\b(error|exception|failed|TypeError|SyntaxError|ReferenceError|ENOENT|EACCES)\b/i;
+  /(?:\b(?:TypeError|SyntaxError|ReferenceError|RangeError|ValueError|RuntimeError|ModuleNotFoundError|ImportError|AssertionError|ENOENT|EACCES|ECONNREFUSED|ETIMEDOUT|EADDRINUSE)\b|^\s*(?:error|exception|fatal|npm (?:ERR!|error))\s*:|\b(?:command|build|test suite|compilation|installation|request|connection|migration|authentication|deployment)\s+(?:has\s+)?failed\b|\b(?:HTTP|status(?: code)?)\s+[45]\d{2}\b|\b(?:stack trace|traceback \(most recent call last\))\b)/iu;
 const TROUBLESHOOT_PATTERN =
   /\b(tried|attempted|workaround|fixed by|resolved by|debugging|restarted)\b/i;
 
@@ -59,6 +58,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
   const seenOccurrences = new Set<string>();
 
   for (const message of conversation.messages) {
+    if (message.role !== 'user' && message.role !== 'assistant') continue;
     const activeVersion =
       message.versions.find((v) => v.versionId === message.activeVersionId) ?? message.versions[0];
     if (!activeVersion) {
@@ -99,6 +99,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
     }
 
     extractKnownTerms(text, KNOWN_LANGUAGES, languages);
+    if (/\b(?:Golang|Go programming(?: language)?|Go language|go\s+(?:build|test|run|mod|fmt|get|install|vet)\b|go\.mod)\b/u.test(text)) addUnique(languages, 'Go');
     extractKnownTerms(text, KNOWN_FRAMEWORKS, frameworks);
     extractKnownTerms(text, KNOWN_LIBRARIES, libraries);
 
@@ -120,6 +121,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
 
     for (const match of text.matchAll(COMMAND_REGEX)) {
       if (match[1]) {
+        if (/^go\s+(?!(?:build|test|run|mod|fmt|get|install|vet)\b)/iu.test(match[1])) continue;
         addUnique(commands, match[1]);
         addOccurrence('command', match[1].trim());
       }

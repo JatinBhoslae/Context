@@ -14,6 +14,7 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
   const records: NegativeMemoryRecord[] = [];
 
   for (const message of conversation.messages) {
+    if (message.role !== 'user' && message.role !== 'assistant') continue;
     const activeVersion =
       message.versions.find((v) => v.versionId === message.activeVersionId) ?? message.versions[0];
     if (!activeVersion) {

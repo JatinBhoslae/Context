@@ -1,0 +1,1179 @@
+{
+  "evaluated": false,
+  "encoding": "cl100k_base",
+  "measurementScope": "Local generation only; no AI responses",
+  "perMethod": [
+    {
+      "method": "fresh",
+      "promptCount": 21,
+      "oversizedCount": 0,
+      "meanPromptTokens": 8.57
+    },
+    {
+      "method": "summary",
+      "promptCount": 21,
+      "oversizedCount": 0,
+      "meanPromptTokens": 44.43
+    },
+    {
+      "method": "transcript",
+      "promptCount": 21,
+      "oversizedCount": 0,
+      "meanPromptTokens": 588.57
+    },
+    {
+      "method": "contextos-full",
+      "promptCount": 21,
+      "oversizedCount": 2,
+      "meanPromptTokens": 2068.52
+    },
+    {
+      "method": "contextos-focused",
+      "promptCount": 21,
+      "oversizedCount": 0,
+      "meanPromptTokens": 1340.05
+    },
+    {
+      "method": "checkpoint",
+      "promptCount": 21,
+      "oversizedCount": 0,
+      "meanPromptTokens": 382.57
+    }
+  ],
+  "prompts": [
+    {
+      "id": "job-0038",
+      "method": "summary",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 46,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0051",
+      "method": "transcript",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 57,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0064",
+      "method": "contextos-full",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 690,
+      "oversized": false,
+      "generationMs": 0.743
+    },
+    {
+      "id": "job-0109",
+      "method": "fresh",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 9,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0066",
+      "method": "checkpoint",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 379,
+      "oversized": false,
+      "generationMs": 0.325
+    },
+    {
+      "id": "job-0069",
+      "method": "transcript",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 90,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0095",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 595,
+      "oversized": false,
+      "generationMs": 1.159
+    },
+    {
+      "id": "job-0093",
+      "method": "transcript",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 93,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0010",
+      "method": "contextos-full",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 700,
+      "oversized": false,
+      "generationMs": 1.186
+    },
+    {
+      "id": "job-0034",
+      "method": "contextos-full",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 971,
+      "oversized": false,
+      "generationMs": 1.177
+    },
+    {
+      "id": "job-0125",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 7030,
+      "oversized": false,
+      "generationMs": 49.672
+    },
+    {
+      "id": "job-0061",
+      "method": "fresh",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 5,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0121",
+      "method": "fresh",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 9,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0055",
+      "method": "fresh",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 11,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0105",
+      "method": "transcript",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 105,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0020",
+      "method": "summary",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 55,
+      "oversized": false,
+      "generationMs": 0.003
+    },
+    {
+      "id": "job-0001",
+      "method": "fresh",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 11,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0044",
+      "method": "summary",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 45,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0070",
+      "method": "contextos-full",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 692,
+      "oversized": false,
+      "generationMs": 0.7
+    },
+    {
+      "id": "job-0091",
+      "method": "fresh",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 12,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0113",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 776,
+      "oversized": false,
+      "generationMs": 1.13
+    },
+    {
+      "id": "job-0123",
+      "method": "transcript",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 5195,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0085",
+      "method": "fresh",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 5,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0065",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 690,
+      "oversized": false,
+      "generationMs": 0.8
+    },
+    {
+      "id": "job-0090",
+      "method": "checkpoint",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 363,
+      "oversized": false,
+      "generationMs": 0.256
+    },
+    {
+      "id": "job-0008",
+      "method": "summary",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 46,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0048",
+      "method": "checkpoint",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 457,
+      "oversized": false,
+      "generationMs": 0.438
+    },
+    {
+      "id": "job-0005",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 697,
+      "oversized": false,
+      "generationMs": 1.418
+    },
+    {
+      "id": "job-0024",
+      "method": "checkpoint",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 370,
+      "oversized": false,
+      "generationMs": 0.527
+    },
+    {
+      "id": "job-0077",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 656,
+      "oversized": false,
+      "generationMs": 0.612
+    },
+    {
+      "id": "job-0106",
+      "method": "contextos-full",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 776,
+      "oversized": false,
+      "generationMs": 0.891
+    },
+    {
+      "id": "job-0107",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 776,
+      "oversized": false,
+      "generationMs": 0.914
+    },
+    {
+      "id": "job-0114",
+      "method": "checkpoint",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 388,
+      "oversized": false,
+      "generationMs": 0.314
+    },
+    {
+      "id": "job-0119",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 7031,
+      "oversized": false,
+      "generationMs": 53.366
+    },
+    {
+      "id": "job-0103",
+      "method": "fresh",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 9,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0116",
+      "method": "summary",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 54,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0043",
+      "method": "fresh",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 7,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0050",
+      "method": "summary",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 30,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0022",
+      "method": "contextos-full",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 847,
+      "oversized": false,
+      "generationMs": 1.097
+    },
+    {
+      "id": "job-0102",
+      "method": "checkpoint",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 369,
+      "oversized": false,
+      "generationMs": 0.318
+    },
+    {
+      "id": "job-0120",
+      "method": "checkpoint",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 346,
+      "oversized": false,
+      "generationMs": 5.584
+    },
+    {
+      "id": "job-0076",
+      "method": "contextos-full",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 656,
+      "oversized": false,
+      "generationMs": 0.626
+    },
+    {
+      "id": "job-0045",
+      "method": "transcript",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 142,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0031",
+      "method": "fresh",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 10,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0082",
+      "method": "contextos-full",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 653,
+      "oversized": false,
+      "generationMs": 0.589
+    },
+    {
+      "id": "job-0041",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 969,
+      "oversized": false,
+      "generationMs": 1.255
+    },
+    {
+      "id": "job-0033",
+      "method": "transcript",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 145,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0068",
+      "method": "summary",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 40,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0081",
+      "method": "transcript",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 75,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0124",
+      "method": "contextos-full",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 14679,
+      "oversized": true,
+      "generationMs": 14.496
+    },
+    {
+      "id": "job-0036",
+      "method": "checkpoint",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 460,
+      "oversized": false,
+      "generationMs": 0.582
+    },
+    {
+      "id": "job-0126",
+      "method": "checkpoint",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 345,
+      "oversized": false,
+      "generationMs": 5.568
+    },
+    {
+      "id": "job-0013",
+      "method": "fresh",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 4,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0056",
+      "method": "summary",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 36,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0029",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 840,
+      "oversized": false,
+      "generationMs": 0.952
+    },
+    {
+      "id": "job-0071",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 692,
+      "oversized": false,
+      "generationMs": 0.739
+    },
+    {
+      "id": "job-0018",
+      "method": "checkpoint",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 362,
+      "oversized": false,
+      "generationMs": 0.639
+    },
+    {
+      "id": "job-0042",
+      "method": "checkpoint",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 458,
+      "oversized": false,
+      "generationMs": 0.512
+    },
+    {
+      "id": "job-0026",
+      "method": "summary",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 48,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0049",
+      "method": "fresh",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 6,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0057",
+      "method": "transcript",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 75,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0007",
+      "method": "fresh",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 14,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0080",
+      "method": "summary",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 37,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0084",
+      "method": "checkpoint",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 384,
+      "oversized": false,
+      "generationMs": 0.242
+    },
+    {
+      "id": "job-0073",
+      "method": "fresh",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 10,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0023",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 847,
+      "oversized": false,
+      "generationMs": 1.135
+    },
+    {
+      "id": "job-0040",
+      "method": "contextos-full",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 969,
+      "oversized": false,
+      "generationMs": 1.464
+    },
+    {
+      "id": "job-0060",
+      "method": "checkpoint",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 347,
+      "oversized": false,
+      "generationMs": 0.272
+    },
+    {
+      "id": "job-0014",
+      "method": "summary",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 47,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0112",
+      "method": "contextos-full",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 776,
+      "oversized": false,
+      "generationMs": 0.836
+    },
+    {
+      "id": "job-0078",
+      "method": "checkpoint",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 387,
+      "oversized": false,
+      "generationMs": 0.249
+    },
+    {
+      "id": "job-0025",
+      "method": "fresh",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 5,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0075",
+      "method": "transcript",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 78,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0002",
+      "method": "summary",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 43,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0021",
+      "method": "transcript",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 155,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0017",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 839,
+      "oversized": false,
+      "generationMs": 2.195
+    },
+    {
+      "id": "job-0030",
+      "method": "checkpoint",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 363,
+      "oversized": false,
+      "generationMs": 0.435
+    },
+    {
+      "id": "job-0087",
+      "method": "transcript",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 68,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0047",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 968,
+      "oversized": false,
+      "generationMs": 1.136
+    },
+    {
+      "id": "job-0089",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 606,
+      "oversized": false,
+      "generationMs": 0.8
+    },
+    {
+      "id": "job-0111",
+      "method": "transcript",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 105,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0037",
+      "method": "fresh",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 8,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0108",
+      "method": "checkpoint",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 388,
+      "oversized": false,
+      "generationMs": 0.349
+    },
+    {
+      "id": "job-0009",
+      "method": "transcript",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 84,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0039",
+      "method": "transcript",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-2",
+      "promptTokens": 143,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0086",
+      "method": "summary",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 36,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0088",
+      "method": "contextos-full",
+      "fixtureId": "fixture-ambiguous-reference",
+      "testId": "fixture-ambiguous-reference-q1",
+      "promptTokens": 606,
+      "oversized": false,
+      "generationMs": 0.564
+    },
+    {
+      "id": "job-0092",
+      "method": "summary",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 50,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0062",
+      "method": "summary",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 38,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0053",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 542,
+      "oversized": false,
+      "generationMs": 0.59
+    },
+    {
+      "id": "job-0035",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 971,
+      "oversized": false,
+      "generationMs": 1.418
+    },
+    {
+      "id": "job-0063",
+      "method": "transcript",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q1",
+      "promptTokens": 88,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0094",
+      "method": "contextos-full",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 595,
+      "oversized": false,
+      "generationMs": 0.651
+    },
+    {
+      "id": "job-0079",
+      "method": "fresh",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 7,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0052",
+      "method": "contextos-full",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 542,
+      "oversized": false,
+      "generationMs": 0.582
+    },
+    {
+      "id": "job-0003",
+      "method": "transcript",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 81,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0006",
+      "method": "checkpoint",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 389,
+      "oversized": false,
+      "generationMs": 0.663
+    },
+    {
+      "id": "job-0122",
+      "method": "summary",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q2",
+      "promptTokens": 53,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0101",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 592,
+      "oversized": false,
+      "generationMs": 0.663
+    },
+    {
+      "id": "job-0110",
+      "method": "summary",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q2",
+      "promptTokens": 47,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0083",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q2",
+      "promptTokens": 653,
+      "oversized": false,
+      "generationMs": 0.564
+    },
+    {
+      "id": "job-0097",
+      "method": "fresh",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 9,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0027",
+      "method": "transcript",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 148,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0115",
+      "method": "fresh",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 10,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0019",
+      "method": "fresh",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-2",
+      "promptTokens": 12,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0059",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 671,
+      "oversized": false,
+      "generationMs": 0.69
+    },
+    {
+      "id": "job-0096",
+      "method": "checkpoint",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q1",
+      "promptTokens": 372,
+      "oversized": false,
+      "generationMs": 0.353
+    },
+    {
+      "id": "job-0100",
+      "method": "contextos-full",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 592,
+      "oversized": false,
+      "generationMs": 0.641
+    },
+    {
+      "id": "job-0118",
+      "method": "contextos-full",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 14680,
+      "oversized": true,
+      "generationMs": 14.541
+    },
+    {
+      "id": "job-0016",
+      "method": "contextos-full",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 839,
+      "oversized": false,
+      "generationMs": 1.325
+    },
+    {
+      "id": "job-0011",
+      "method": "contextos-focused",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 700,
+      "oversized": false,
+      "generationMs": 1.148
+    },
+    {
+      "id": "job-0067",
+      "method": "fresh",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 7,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0098",
+      "method": "summary",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 47,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0074",
+      "method": "summary",
+      "fixtureId": "fixture-product-scope",
+      "testId": "fixture-product-scope-q1",
+      "promptTokens": 40,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0058",
+      "method": "contextos-full",
+      "fixtureId": "fixture-contradictory-prefs-medium",
+      "testId": "test-pref-1",
+      "promptTokens": 671,
+      "oversized": false,
+      "generationMs": 0.7
+    },
+    {
+      "id": "job-0099",
+      "method": "transcript",
+      "fixtureId": "fixture-technical-revision",
+      "testId": "fixture-technical-revision-q2",
+      "promptTokens": 90,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0117",
+      "method": "transcript",
+      "fixtureId": "fixture-research-long",
+      "testId": "fixture-research-long-q1",
+      "promptTokens": 5196,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0104",
+      "method": "summary",
+      "fixtureId": "fixture-multi-session",
+      "testId": "fixture-multi-session-q1",
+      "promptTokens": 47,
+      "oversized": false,
+      "generationMs": 0
+    },
+    {
+      "id": "job-0015",
+      "method": "transcript",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-1",
+      "promptTokens": 147,
+      "oversized": false,
+      "generationMs": 0.001
+    },
+    {
+      "id": "job-0054",
+      "method": "checkpoint",
+      "fixtureId": "fixture-exam-prep-short",
+      "testId": "test-exam-1",
+      "promptTokens": 334,
+      "oversized": false,
+      "generationMs": 0.301
+    },
+    {
+      "id": "job-0004",
+      "method": "contextos-full",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-1",
+      "promptTokens": 697,
+      "oversized": false,
+      "generationMs": 1.637
+    },
+    {
+      "id": "job-0046",
+      "method": "contextos-full",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-3",
+      "promptTokens": 968,
+      "oversized": false,
+      "generationMs": 1.115
+    },
+    {
+      "id": "job-0028",
+      "method": "contextos-full",
+      "fixtureId": "fixture-debugging-medium",
+      "testId": "test-dbg-3",
+      "promptTokens": 840,
+      "oversized": false,
+      "generationMs": 0.98
+    },
+    {
+      "id": "job-0072",
+      "method": "checkpoint",
+      "fixtureId": "fixture-learning-sequence",
+      "testId": "fixture-learning-sequence-q2",
+      "promptTokens": 381,
+      "oversized": false,
+      "generationMs": 0.285
+    },
+    {
+      "id": "job-0012",
+      "method": "checkpoint",
+      "fixtureId": "fixture-sw-dev-short",
+      "testId": "test-sw-2",
+      "promptTokens": 392,
+      "oversized": false,
+      "generationMs": 0.411
+    },
+    {
+      "id": "job-0032",
+      "method": "summary",
+      "fixtureId": "fixture-arch-changing-long",
+      "testId": "test-arch-1",
+      "promptTokens": 48,
+      "oversized": false,
+      "generationMs": 0
+    }
+  ]
+}
