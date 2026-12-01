@@ -22,13 +22,18 @@ import {
   getSession,
   importSessionPackage,
   resetSession,
+  saveSession,
   sessionDb,
 } from '../../core/storage/sessionStore';
 
 import type {
+  LogicalSession,
+  SessionDelta,
   TransferMode,
   TransferResult,
 } from '../../types/session';
+
+import { sessionDeltaSchema } from '../../schemas/session';
 
 const TRANSFER_MODES: TransferMode[] = [
   'full-session',
@@ -944,3 +949,277 @@ describe(
     });
   },
 );
+
+/**
+ * Structured transfer fixtures deliberately seed sensitive delta evidence.
+ * This isolates output-boundary privacy from evidence extraction quality.
+ */
+function latestDeltaOf(session: LogicalSession): SessionDelta {
+  const delta = session.deltas[session.deltas.length - 1];
+  if (!delta) throw new Error('Expected a stored session delta.');
+  return delta;
+}
+
+function replaceLatestDelta(
+  session: LogicalSession,
+  delta: SessionDelta,
+): LogicalSession {
+  return {
+    ...session,
+    deltas: [...session.deltas.slice(0, -1), delta],
+  };
+}
+
+function requireDelta(result: TransferResult): SessionDelta {
+  if (!result.delta) throw new Error('Expected a structured transfer delta.');
+  return result.delta;
+}
+
+async function buildStructuredDeltaFixture() {
+  const fixture = await buildPrivacyFixture();
+  const original = latestDeltaOf(fixture.session);
+  const deltaSecret = ['sk', 'deltafixture'.repeat(3)].join('-');
+  const deltaPassword = 'synthetic-delta-password';
+  const supportingText = [
+    `DB_PASSWORD="${deltaPassword}"`,
+    `Sample credential ${deltaSecret}`,
+  ].join('\n');
+  const sourceMessageId = original.addedMessageIds[0];
+  if (!sourceMessageId) throw new Error('Expected an added message ID.');
+
+  const sensitiveEvidence: SessionDelta['evidence'][number] = {
+    evidenceId: 'fixture-sensitive-evidence',
+    conversationId: fixture.session.sessionId,
+    sourceMessageId,
+    supportingText,
+    sourceRole: 'user',
+    evidenceLocation: {
+      blockId: null,
+      startOffset: 0,
+      endOffset: supportingText.length,
+      lineStart: 1,
+      lineEnd: 2,
+    },
+    extractionMethod: 'manual-annotation',
+    assertionStatus: 'explicitly-stated',
+    conflictStatus: 'none',
+    timestamp: null,
+  };
+
+  const safeEvidence: SessionDelta['evidence'][number] = {
+    ...sensitiveEvidence,
+    evidenceId: 'fixture-safe-evidence',
+    supportingText: 'React remains the selected frontend framework.',
+    evidenceLocation: null,
+  };
+
+  const delta: SessionDelta = {
+    ...original,
+    evidence: [sensitiveEvidence, safeEvidence],
+  };
+  const session = replaceLatestDelta(fixture.session, delta);
+  await saveSession(session);
+
+  return { ...fixture, session, delta, deltaSecret, deltaPassword };
+}
+
+describe('Structured Delta Transfer Privacy', () => {
+  beforeEach(async () => {
+    await sessionDb.sessions.clear();
+  });
+
+  it('redacts sensitive evidence by default while preserving the complete delta schema and identity metadata', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const snapshot = JSON.stringify(fixture.session);
+
+    const result = await generateTransferPackage(
+      fixture.session, 'incremental-delta', fixture.baseVersion,
+    );
+    const delta = requireDelta(result);
+
+    expect(result.recommendedFallback).toBeNull();
+    expect(requireCompilation(result).privacyApplied).toBe(true);
+    expect(sessionDeltaSchema.safeParse(delta).success).toBe(true);
+    expect(JSON.stringify(result)).not.toContain(fixture.deltaSecret);
+    expect(JSON.stringify(result)).not.toContain(fixture.deltaPassword);
+
+    // Every field except the sensitive supporting text must be unchanged.
+    expect(delta).toEqual({
+      ...fixture.delta,
+      evidence: fixture.delta.evidence.map((item) => ({
+        ...item,
+        supportingText: item.supportingText
+          .replaceAll(fixture.deltaSecret, '[REDACTED_API_KEY]')
+          .replaceAll(fixture.deltaPassword, '[REDACTED_PASSWORD]'),
+      })),
+    });
+    expect(result.warnings).toContain(
+      'Structured delta redactions: 2. Compilation integrity and token metadata describe the prompt only.',
+    );
+    expect(JSON.stringify(fixture.session)).toBe(snapshot);
+    expect(await getSession(fixture.session.sessionId)).toEqual(fixture.session);
+  });
+
+  it('preserves structured evidence when redaction is explicitly disabled and emits raw transfer warnings', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const result = await generateTransferPackage(
+      fixture.session, 'incremental-delta', fixture.baseVersion,
+      { redactSecrets: false },
+    );
+    const delta = requireDelta(result);
+    expect(delta).toEqual(fixture.delta);
+    expect(sessionDeltaSchema.safeParse(delta).success).toBe(true);
+    expect(JSON.stringify(delta)).toContain(fixture.deltaSecret);
+    expect(JSON.stringify(delta)).toContain(fixture.deltaPassword);
+    expect(requireCompilation(result).privacyApplied).toBe(false);
+    expect(requireCompilation(result).redactionCount).toBe(0);
+    expect(result.warnings).toContain(
+      'Unredacted transfer: may contain sensitive credentials or private conversation data. Review before sharing.',
+    );
+    expect(result.warnings).toContain(
+      'Structured delta is unredacted. Compilation integrity and token metadata describe the prompt only.',
+    );
+  });
+
+  it.each([true, false])('returns a detached delta without mutating local or stored data (redactSecrets=%s)', async (redactSecrets) => {
+    const fixture = await buildStructuredDeltaFixture();
+    const snapshot = JSON.stringify(fixture.session);
+    const result = await generateTransferPackage(
+      fixture.session, 'incremental-delta', fixture.baseVersion,
+      { redactSecrets },
+    );
+    const delta = requireDelta(result);
+    expect(delta).not.toBe(fixture.delta);
+    expect(delta.evidence).not.toBe(fixture.delta.evidence);
+    expect(delta.addedMessageIds).not.toBe(fixture.delta.addedMessageIds);
+    const evidence = delta.evidence[0];
+    if (!evidence) throw new Error('Expected exported evidence.');
+    evidence.supportingText = 'Changed exported evidence';
+    delta.addedMessageIds.push('export-only-message');
+    expect(JSON.stringify(fixture.session)).toBe(snapshot);
+    expect(await getSession(fixture.session.sessionId)).toEqual(fixture.session);
+  });
+
+  it('reports zero structured delta redactions when evidence contains no detectable secret', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const safeDelta: SessionDelta = {
+      ...fixture.delta,
+      evidence: fixture.delta.evidence.map((item) => ({
+        ...item,
+        supportingText: 'Non-sensitive example evidence.',
+      })),
+    };
+    const result = await generateTransferPackage(
+      replaceLatestDelta(fixture.session, safeDelta),
+      'incremental-delta', fixture.baseVersion,
+    );
+    expect(requireDelta(result)).toEqual(safeDelta);
+    expect(result.warnings).toContain(
+      'Structured delta redactions: 0. Compilation integrity and token metadata describe the prompt only.',
+    );
+  });
+
+  it.each(['unknown-base', 'wrong-base', 'stale-target', 'foreign-session'] as const)(
+    'suppresses the complete structured payload for %s even with redaction disabled',
+    async (scenario) => {
+      const fixture = await buildStructuredDeltaFixture();
+      let session = fixture.session;
+      let destinationBase: number | undefined = fixture.baseVersion;
+      switch (scenario) {
+        case 'unknown-base':
+          destinationBase = undefined;
+          break;
+        case 'wrong-base':
+          destinationBase = fixture.baseVersion + 100;
+          break;
+        case 'stale-target':
+          session = { ...session, version: session.version + 1 };
+          break;
+        case 'foreign-session':
+          session = replaceLatestDelta(session, {
+            ...fixture.delta,
+            sessionId: 'unrelated-session',
+          });
+          break;
+      }
+      for (const redactSecrets of [true, false]) {
+        const result = await generateTransferPackage(
+          session, 'incremental-delta', destinationBase, { redactSecrets },
+        );
+        expect(result.recommendedFallback).toBe('full-session');
+        expect(result.requiredBaseVersion).toBe(fixture.baseVersion);
+        expect(result.prompt).toBe('');
+        expect(result.delta).toBeNull();
+        expect(result.compilation).toBeUndefined();
+        expect(JSON.stringify(result)).not.toContain(fixture.deltaSecret);
+        expect(JSON.stringify(result)).not.toContain(fixture.deltaPassword);
+      }
+    },
+  );
+
+  it('fails closed rather than changing a credential-bearing identifier or returning a raw delta', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const unsafeSession = replaceLatestDelta(fixture.session, {
+      ...fixture.delta,
+      addedMessageIds: [...fixture.delta.addedMessageIds, fixture.deltaSecret],
+    });
+    await expect(generateTransferPackage(
+      unsafeSession, 'incremental-delta', fixture.baseVersion,
+    )).rejects.toThrow(/^Structured delta privacy filtering failed\. No transfer was generated\.$/);
+    expect(latestDeltaOf(unsafeSession).addedMessageIds).toContain(fixture.deltaSecret);
+    expect(await getSession(fixture.session.sessionId)).toEqual(fixture.session);
+  });
+
+  it('rejects a malformed structured delta without exposing private schema validation details', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const invalidSession = replaceLatestDelta(fixture.session, {
+      ...fixture.delta,
+      createdAt: fixture.deltaSecret,
+    });
+    for (const redactSecrets of [true, false]) {
+      await expect(generateTransferPackage(
+        invalidSession, 'incremental-delta', fixture.baseVersion, { redactSecrets },
+      )).rejects.toThrow(/^Session delta failed transfer schema validation\.$/);
+    }
+  });
+
+  it.each(['full-session', 'checkpoint'] as const)(
+    'does not include the structured delta in %s transfers',
+    async (mode) => {
+      const fixture = await buildStructuredDeltaFixture();
+      const result = await generateTransferPackage(fixture.session, mode);
+      expect(result.recommendedFallback).toBeNull();
+      expect(result.delta).toBeNull();
+      expect(result.requiredBaseVersion).toBeNull();
+      expect(requireCompilation(result).privacyApplied).toBe(true);
+      expect(JSON.stringify(result)).not.toContain(fixture.deltaSecret);
+      expect(JSON.stringify(result)).not.toContain(fixture.deltaPassword);
+    },
+  );
+
+  it('keeps final prompt integrity and token counts separate from structured delta redactions', async () => {
+    const fixture = await buildStructuredDeltaFixture();
+    const result = await generateTransferPackage(
+      fixture.session, 'incremental-delta', fixture.baseVersion,
+    );
+    const withoutEvidence = await generateTransferPackage(
+      replaceLatestDelta(fixture.session, { ...fixture.delta, evidence: [] }),
+      'incremental-delta', fixture.baseVersion,
+    );
+    const compilation = requireCompilation(result);
+    const otherCompilation = requireCompilation(withoutEvidence);
+    expect(result.prompt).toBe(withoutEvidence.prompt);
+    expect(compilation.redactionCount).toBe(otherCompilation.redactionCount);
+    expect(compilation.characterCount).toBe(result.prompt.length);
+    expect(compilation.tokenEstimate).toBe(countLocalTokens(result.prompt));
+    expect(compilation.contentIntegrityHash).toBe(await computeContentHash(result.prompt));
+    expect(compilation.contentIntegrityHash).toBe(otherCompilation.contentIntegrityHash);
+    expect(result.warnings).toContain(
+      'Structured delta redactions: 2. Compilation integrity and token metadata describe the prompt only.',
+    );
+    expect(withoutEvidence.warnings).toContain(
+      'Structured delta redactions: 0. Compilation integrity and token metadata describe the prompt only.',
+    );
+  });
+});
+
