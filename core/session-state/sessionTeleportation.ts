@@ -1,4 +1,5 @@
 import type { Conversation } from '../../types/cir';
+import type { CompilerFormat } from '../../types/compiler';
 import type {
   LogicalSession,
   SessionDelta,
@@ -167,7 +168,13 @@ export function previewBranchMerge(
   };
 }
 
+/**
+ * Shared compiler configuration for session transfers.
+ * Transfer mode determines the transcript and section scope.
+ */
 export interface GenerateTransferOptions {
+  format?: CompilerFormat | undefined;
+  nextUserRequest?: string | undefined;
   redactSecrets?: boolean | undefined;
   excludeBehavioralContext?: boolean | undefined;
   destinationLimitTokens?: number | undefined;
@@ -400,7 +407,8 @@ export async function generateTransferPackage(
       maxEstimatedTokens: resolvedBudget.availablePromptBudgetTokens,
     },
     mode: isCheckpoint ? 'custom' : 'full-continuity',
-    format: 'markdown',
+    format: options.format ?? 'markdown',
+    nextUserRequest: options.nextUserRequest,
     customSections: isCheckpoint
       ? ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N']
       : undefined,
