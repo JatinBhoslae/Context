@@ -343,6 +343,9 @@ function selectConversation(
       return { ok: false, message: 'ChatGPT export array contains zero conversations.' };
     }
 
+    if (parsed.length > 1 && input.conversationIndex === undefined && input.conversationId === undefined) {
+      return { ok: false, message: 'Select one conversation from the export.' };
+    }
     let selectedIndex = input.conversationIndex ?? 0;
     if (input.conversationId) {
       const idx = parsed.findIndex(
@@ -355,7 +358,7 @@ function selectConversation(
       if (idx === -1) {
         return {
           ok: false,
-          message: `Conversation ID "${input.conversationId}" was not found in ChatGPT export.`,
+          message: 'Requested conversation was not found in ChatGPT export.',
         };
       }
       selectedIndex = idx;
@@ -640,7 +643,7 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     updatedAt: normalizeTimestamp(conv.update_time, null, warnings),
     sourceUrl: input.sourceUrl ?? null,
     sourceFilename: input.filename ?? null,
-    rawSource: input.rawContent,
+    rawSource: Array.isArray(parsedJson) && parsedJson.length > 1 ? JSON.stringify(conv) : input.rawContent,
     messages,
     completeness: buildCompletenessReport({
       sourceType: 'chatgpt-export',

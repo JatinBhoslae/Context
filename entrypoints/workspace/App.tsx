@@ -1,5 +1,12 @@
+import { handoffToken, takeWorkspaceSource } from '../../utils/workspaceHandoff';
+import { CaptureImporter } from '../../components/CaptureImporter';
+import { CompilationControls, createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../components/CompilationControls';
+import { useCompilationPreferences } from '../../utils/useCompilationPreferences';
+import { buildPipelineOptions } from '../../utils/compilationSettings';
+import type { CaptureInput } from '../../types/capture';
+import type { CompilerFormat } from '../../types/compiler';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 
 import {
   exportRawCIRJson,
@@ -7,14 +14,13 @@ import {
   PRIVACY_DETECTION_DISCLAIMER,
 } from '../../core/privacy/privacyEngine';
 
-import {
-  runContextOSPipeline,
-  type PipelineExecutionResult,
-} from '../../core/compiler/pipelineOrchestrator';
+import type { PipelineExecutionResult } from '../../core/compiler/pipelineOrchestrator';
 
 import { computeContentHash } from '../../core/integrity/contentHash';
 
 import type { CompilationMode } from '../../types/compiler';
+
+const SessionManager = lazy(() => import('../../components/SessionManager'));
 
 type WorkspaceTab =
   | 'prompt'
@@ -22,7 +28,10 @@ type WorkspaceTab =
   | 'dna'
   | 'behavior'
   | 'state'
-  | 'integrity';
+  | 'integrity'
+  | 'artifacts'
+  | 'timeline'
+  | 'capture';
 
 type JsonExportKind = 'raw' | 'redacted';
 
@@ -36,17 +45,25 @@ interface JsonExportMetadata {
 }
 
 export function App() {
-  const [rawInput, setRawInput] = useState('');
+  const [source, setSource] = useState<CaptureInput>({ rawContent: '', captureMethod: 'text-paste' });
+  const rawInput = source.rawContent;
+  const [sourceReading, setSourceReading] = useState(false);
+  const [handoff] = useState(() => handoffToken(window.location.hash));
+  const [handoffLoading, setHandoffLoading] = useState(handoff !== null);
+  const handoffPromise = useRef<Promise<CaptureInput> | null>(null);
+  const preferences = useCompilationPreferences();
+  const settings = preferences.settings;
+  const [modeOverride, setMode] = useState<CompilationMode | undefined>(undefined);
+  const [redactionOverride, setRedactSecrets] = useState<boolean | undefined>(undefined);
+  const [behaviorOverride, setExcludeBehavior] = useState<boolean | undefined>(undefined);
+  const [formatOverride, setFormat] = useState<CompilerFormat | undefined>(undefined);
+  const mode = modeOverride ?? settings?.defaultCompilationMode ?? 'full-continuity';
+  const redactSecrets = redactionOverride ?? settings?.redactSecrets ?? true;
+  const excludeBehavior = behaviorOverride ?? settings?.excludeBehavioralContext ?? false;
+  const format = formatOverride ?? settings?.outputFormat ?? 'markdown';
+  const [budgetDraft, setBudgetDraft] = useState<BudgetDraft | null>(null);
+  const budget = settings ? validateBudgetDraft(budgetDraft ?? createBudgetDraft(settings)) : null;
   const [nextRequest, setNextRequest] = useState('');
-
-  const [mode, setMode] =
-    useState<CompilationMode>('full-continuity');
-
-  const [redactSecrets, setRedactSecrets] =
-    useState(true);
-
-  const [excludeBehavior, setExcludeBehavior] =
-    useState(false);
 
   const [activeTab, setActiveTab] =
     useState<WorkspaceTab>('prompt');
@@ -71,7 +88,22 @@ export function App() {
       Partial<Record<JsonExportKind, JsonExportMetadata>>
     >({});
 
-  const busy = isCompiling || isExporting;
+  const operationInProgress = useRef(false);
+  const busy = isCompiling || isExporting || sourceReading || preferences.loading || handoffLoading;
+  const [showSessions, setShowSessions] = useState(false);
+  useEffect(() => {
+    if (!handoff) return;
+    let cancelled = false;
+    handoffPromise.current ??= takeWorkspaceSource(handoff);
+    void handoffPromise.current.then((incoming) => {
+      if (!cancelled) setSource(incoming);
+    }).catch(() => {
+      if (!cancelled) setError('Workspace handoff expired or could not be opened. Import the source again.');
+    }).finally(() => {
+      if (!cancelled) { setHandoffLoading(false); window.history.replaceState(null, '', window.location.pathname + window.location.search); }
+    });
+    return () => { cancelled = true; };
+  }, [handoff]);
 
   /**
    * Previously generated output must not remain
@@ -85,35 +117,28 @@ export function App() {
   }
 
   async function handleRun() {
-    if (busy) return;
+    if (busy || operationInProgress.current || !settings || !budget) return;
+    operationInProgress.current = true;
 
     invalidateResult();
     setIsCompiling(true);
 
     try {
+      const { runContextOSPipeline } = await import('../../core/compiler/pipelineOrchestrator');
       const res = await runContextOSPipeline(
-        {
-          rawContent: rawInput,
-        },
-        {
-          mode,
-          redactSecrets,
-          excludeBehavioralContext:
-            excludeBehavior,
-
-          nextUserRequest:
-            nextRequest || undefined,
-        },
+        source,
+        buildPipelineOptions(settings, {
+          ...budget, mode, format, redactSecrets,
+          excludeBehavioralContext: excludeBehavior,
+          nextUserRequest: nextRequest || undefined,
+        }),
       );
 
       setResult(res);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Pipeline execution failed.',
-      );
+    } catch {
+      setError('Failed to compile context. Check the conversation and selected import.');
     } finally {
+      operationInProgress.current = false;
       setIsCompiling(false);
     }
   }
@@ -165,7 +190,7 @@ export function App() {
   function handlePromptExport(
     format: 'md' | 'txt',
   ) {
-    if (!result || busy) return;
+    if (!result || busy || operationInProgress.current) return;
 
     setError(null);
 
@@ -210,8 +235,9 @@ export function App() {
   async function handleJsonExport(
     kind: JsonExportKind,
   ) {
-    if (!result || busy) return;
+    if (!result || busy || operationInProgress.current) return;
 
+    operationInProgress.current = true;
     setError(null);
     setIsExporting(true);
 
@@ -293,6 +319,7 @@ export function App() {
         'JSON export failed. No successful download could be confirmed.',
       );
     } finally {
+      operationInProgress.current = false;
       setIsExporting(false);
     }
   }
@@ -300,6 +327,7 @@ export function App() {
   return (
     <div
       aria-busy={busy}
+      data-context-theme={settings?.theme ?? 'dark'}
       className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-sans max-w-6xl mx-auto flex flex-col gap-6"
     >
       <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
@@ -320,6 +348,7 @@ export function App() {
             value={mode}
             disabled={busy}
             onChange={(e) => {
+              if (operationInProgress.current) return;
               setMode(
                 e.target.value as CompilationMode,
               );
@@ -343,7 +372,7 @@ export function App() {
 
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !settings || !budget}
             onClick={() => void handleRun()}
             className="rounded-md bg-indigo-600 hover:bg-indigo-500 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
           >
@@ -354,6 +383,8 @@ export function App() {
         </div>
       </header>
 
+      {preferences.error ? <div role="alert">{preferences.error} <button type="button" disabled={busy} onClick={preferences.retry}>Retry settings</button></div> : null}
+      {preferences.loading ? <p role="status">Loading settings…</p> : null}
       {error ? (
         <div
           role="alert"
@@ -363,6 +394,12 @@ export function App() {
         </div>
       ) : null}
 
+      <section className="rounded border border-zinc-800 p-3">
+        <button type="button" disabled={busy || !settings || !budget} aria-expanded={showSessions} onClick={() => { setShowSessions((value) => !value); }}>
+          {showSessions ? 'Hide saved sessions' : 'Manage saved sessions'}
+        </button>
+        {showSessions && settings && budget ? <Suspense fallback={<p role="status">Loading session manager…</p>}><SessionManager settings={{ ...settings, ...budget, outputFormat: format, redactSecrets, excludeBehavioralContext: excludeBehavior }} conversation={result?.cir ?? null} disabled={busy} nextRequest={nextRequest} /></Suspense> : null}
+      </section>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="flex flex-col gap-3">
           <label
@@ -377,13 +414,18 @@ export function App() {
             value={rawInput}
             disabled={busy}
             onChange={(e) => {
-              setRawInput(e.target.value);
+              if (operationInProgress.current) return;
+              setSource({ rawContent: e.target.value, captureMethod: 'text-paste' });
               invalidateResult();
             }}
             rows={10}
             placeholder="Paste conversation..."
             className="w-full rounded-md bg-zinc-900 border border-zinc-800 p-3 text-xs font-mono disabled:opacity-50"
           />
+          <CaptureImporter source={source} disabled={busy} onReadingChange={(reading) => {
+            operationInProgress.current = reading; setSourceReading(reading); if (reading) invalidateResult();
+          }} onChange={(value) => { setSource(value); invalidateResult(); }} />
+          {settings ? <CompilationControls settings={settings} format={format} disabled={busy} budgetDraft={budgetDraft} onBudget={(draft) => { if (operationInProgress.current) return; setBudgetDraft(draft); invalidateResult(); }} onFormat={(value) => { if (operationInProgress.current) return; setFormat(value); invalidateResult(); }} /> : null}
 
           <label
             htmlFor="workspace-next-request"
@@ -398,6 +440,7 @@ export function App() {
             value={nextRequest}
             disabled={busy}
             onChange={(e) => {
+              if (operationInProgress.current) return;
               setNextRequest(e.target.value);
               invalidateResult();
             }}
@@ -412,6 +455,7 @@ export function App() {
                 checked={redactSecrets}
                 disabled={busy}
                 onChange={(e) => {
+                  if (operationInProgress.current) return;
                   setRedactSecrets(
                     e.target.checked,
                   );
@@ -429,6 +473,7 @@ export function App() {
                 checked={excludeBehavior}
                 disabled={busy}
                 onChange={(e) => {
+                  if (operationInProgress.current) return;
                   setExcludeBehavior(
                     e.target.checked,
                   );
@@ -467,6 +512,9 @@ export function App() {
                 ['behavior', 'Behavior & Negative Memory'],
                 ['state', 'State & References'],
                 ['integrity', 'Integrity & Tokens'],
+                ['artifacts', 'Artifacts'],
+                ['timeline', 'Timeline'],
+                ['capture', 'Capture & Branches'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -556,8 +604,8 @@ export function App() {
                   </div>
 
                   <p className="text-[11px] leading-relaxed text-zinc-500">
-                    JSON exports contain the CIR,
-                    not just the compiled prompt.
+                    Prompt downloads preserve the exact compiled format; the file extension does not convert it.
+                    JSON exports contain the CIR, not just the compiled prompt.
                     Redacted JSON applies secret
                     detection independently of the
                     prompt settings.
@@ -677,6 +725,9 @@ export function App() {
                 </div>
               ) : null}
 
+              {activeTab === 'capture' ? <pre className="whitespace-pre-wrap break-words">{JSON.stringify({ metadata: result.cir.captureMetadata, completeness: result.captured.completeness }, null, 2)}</pre> : null}
+              {activeTab === 'timeline' ? <pre className="whitespace-pre-wrap break-words">{JSON.stringify(result.sessionState.timeline, null, 2)}</pre> : null}
+              {activeTab === 'artifacts' ? <pre className="whitespace-pre-wrap break-words">{JSON.stringify(result.dna.technicalIndex, null, 2)}</pre> : null}
               {activeTab === 'transcript' ? (
                 <pre className="whitespace-pre-wrap font-mono text-[11px]">
                   {JSON.stringify(
@@ -699,6 +750,13 @@ export function App() {
 
                       technicalIndex:
                         result.dna.technicalIndex,
+                      requirements: result.dna.requirements,
+                      constraints: result.dna.constraints,
+                      objectives: result.dna.objectives,
+                      candidates: result.dna.candidates,
+                      instructions: result.dna.instructions,
+                      unresolvedQuestions: result.dna.unresolvedQuestions,
+                      contextDna: result.dna.contextDna,
                     },
                     null,
                     2,

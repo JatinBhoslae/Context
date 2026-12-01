@@ -1,3 +1,4 @@
+import { isolateConversation, validateSourceText } from './conversationSelection';
 import { defaultAdapterRegistry, type AdapterRegistry } from '../../adapters/registry';
 import { CaptureInputSchema } from '../../schemas/capture';
 import type { CaptureInput, CaptureResult } from '../../types/capture';
@@ -29,7 +30,13 @@ export function captureConversation(
     };
   }
 
-  const input = parsedInput.data;
+  let input: CaptureInput = parsedInput.data;
+  try { validateSourceText(input.rawContent); } catch {
+    return { ok: false, error: { code: 'UNSUPPORTED_FORMAT', message: 'Unsupported binary data or source exceeds the local import limit.' } };
+  }
+  try { input = isolateConversation(input); } catch {
+    return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Select one conversation from the export before compiling.' } };
+  }
   if (input.rawContent.trim().length === 0) {
     return {
       ok: false,
@@ -47,7 +54,7 @@ export function captureConversation(
         ok: false,
         error: {
           code: 'ADAPTER_ERROR',
-          message: `Unknown adapter "${input.preferredAdapterId}".`,
+          message: 'Unknown capture adapter.',
         },
       };
     }
@@ -58,15 +65,12 @@ export function captureConversation(
   if (looksLikeJsonInput(input)) {
     try {
       JSON.parse(input.rawContent.trim());
-    } catch (error) {
+    } catch {
       return {
         ok: false,
         error: {
           code: 'MALFORMED_JSON',
-          message:
-            error instanceof Error
-              ? `Malformed JSON input: ${error.message}`
-              : 'Input is malformed JSON.',
+          message: 'Input is malformed JSON.',
         },
       };
     }

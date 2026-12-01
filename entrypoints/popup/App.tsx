@@ -1,14 +1,18 @@
+import { openWorkspaceWithSource } from '../../utils/workspaceHandoff';
+import { CaptureImporter } from '../../components/CaptureImporter';
+import { CompilationControls, createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../components/CompilationControls';
+import { useCompilationPreferences } from '../../utils/useCompilationPreferences';
+import { buildPipelineOptions } from '../../utils/compilationSettings';
+import type { CaptureInput } from '../../types/capture';
+import type { CompilerFormat } from '../../types/compiler';
 
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { StatusBadge } from '../../components/StatusBadge';
 
-import {
-  runContextOSPipeline,
-  type PipelineExecutionResult,
-} from '../../core/compiler/pipelineOrchestrator';
+import type { PipelineExecutionResult } from '../../core/compiler/pipelineOrchestrator';
 
 import {
   PRIVACY_DETECTION_DISCLAIMER,
@@ -18,6 +22,8 @@ import type {
   CompilationMode,
 } from '../../types/compiler';
 
+const SessionManager = lazy(() => import('../../components/SessionManager'));
+
 type PopupPhase =
   | 'initial'
   | 'compiling'
@@ -26,16 +32,24 @@ type PopupPhase =
   | 'clipboard-failure';
 
 export function App() {
-  const [rawInput, setRawInput] = useState('');
+  const [source, setSource] = useState<CaptureInput>({ rawContent: '', captureMethod: 'text-paste' });
+  const rawInput = source.rawContent;
+  const [sourceReading, setSourceReading] = useState(false);
+  const preferences = useCompilationPreferences();
+  const settings = preferences.settings;
+  const [modeOverride, setMode] = useState<CompilationMode | undefined>(undefined);
+  const [redactionOverride, setRedactSecrets] = useState<boolean | undefined>(undefined);
+  const [behaviorOverride, setExcludeBehavior] = useState<boolean | undefined>(undefined);
+  const [formatOverride, setFormat] = useState<CompilerFormat | undefined>(undefined);
+  const mode = modeOverride ?? settings?.defaultCompilationMode ?? 'full-continuity';
+  const redactSecrets = redactionOverride ?? settings?.redactSecrets ?? true;
+  const excludeBehavior = behaviorOverride ?? settings?.excludeBehavioralContext ?? false;
+  const format = formatOverride ?? settings?.outputFormat ?? 'markdown';
+  const [budgetDraft, setBudgetDraft] = useState<BudgetDraft | null>(null);
+  const budget = settings ? validateBudgetDraft(budgetDraft ?? createBudgetDraft(settings)) : null;
 
-  const [mode, setMode] =
-    useState<CompilationMode>('full-continuity');
-
-  const [redactSecrets, setRedactSecrets] =
-    useState(true);
-
-  const [excludeBehavior, setExcludeBehavior] =
-    useState(false);
+  const [nextRequest, setNextRequest] = useState('');
+  const [showSessions, setShowSessions] = useState(false);
 
   const [phase, setPhase] =
     useState<PopupPhase>('initial');
@@ -63,7 +77,7 @@ export function App() {
     useRef(false);
 
   const busy =
-    phase === 'compiling' || isCopying;
+    phase === 'compiling' || isCopying || sourceReading || preferences.loading;
 
   /**
    * Generated output must never remain
@@ -83,7 +97,7 @@ export function App() {
    * validation or compilation begins.
    */
   async function handleGenerate() {
-    if (operationInProgress.current) {
+    if (operationInProgress.current || busy || !settings || !budget) {
       return;
     }
 
@@ -104,18 +118,14 @@ export function App() {
     setPhase('compiling');
 
     try {
+      const { runContextOSPipeline } = await import('../../core/compiler/pipelineOrchestrator');
       const pipelineResult =
         await runContextOSPipeline(
-          {
-            rawContent: rawInput,
-          },
-          {
-            mode,
-            redactSecrets,
-
-            excludeBehavioralContext:
-              excludeBehavior,
-          },
+          source,
+          buildPipelineOptions(settings, {
+            ...budget, mode, format, redactSecrets, excludeBehavioralContext: excludeBehavior,
+            nextUserRequest: nextRequest || undefined,
+          }),
         );
 
       setResult(pipelineResult);
@@ -207,6 +217,17 @@ export function App() {
     );
   }
 
+  async function handleSourceHandoff() {
+    if (busy || operationInProgress.current || !rawInput.trim()) return;
+    if (!window.confirm('Send the selected raw conversation to Workspace using temporary browser-session storage? It may contain private data. Unopened handoffs expire after five minutes and may remain in browser-session memory until consumed or browser restart.')) return;
+    operationInProgress.current = true;
+    setIsCopying(true);
+    setErrorMessage(null);
+    try { await openWorkspaceWithSource(source); }
+    catch { setErrorMessage('Unable to send source to Workspace. Select one conversation or import the source directly there (handoff limit: 1 MiB).'); }
+    finally { operationInProgress.current = false; setIsCopying(false); }
+  }
+
   function handleOpenOptions() {
     void browser.runtime.openOptionsPage();
   }
@@ -221,6 +242,7 @@ export function App() {
   return (
     <main
       aria-busy={busy}
+      data-context-theme={settings?.theme ?? 'dark'}
       className="w-[400px] min-h-[460px] bg-zinc-950 text-zinc-100 p-4 font-sans flex flex-col gap-3"
     >
       <header className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
@@ -268,6 +290,8 @@ export function App() {
         </div>
       </header>
 
+      {preferences.error ? <div><ErrorBanner message={preferences.error} /><button type="button" disabled={busy} onClick={preferences.retry}>Retry settings</button></div> : null}
+      {preferences.loading ? <p role="status" className="text-xs">Loading settings…</p> : null}
       {errorMessage ? (
         <ErrorBanner
           message={errorMessage}
@@ -291,7 +315,7 @@ export function App() {
               return;
             }
 
-            setRawInput(e.target.value);
+            setSource({ rawContent: e.target.value, captureMethod: 'text-paste' });
 
             invalidateResult();
           }}
@@ -299,8 +323,15 @@ export function App() {
           rows={5}
           className="w-full rounded-md bg-zinc-900 border border-zinc-800 p-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
         />
+        <CaptureImporter source={source} disabled={busy} onReadingChange={(reading) => {
+          operationInProgress.current = reading; setSourceReading(reading); if (reading) invalidateResult();
+        }} onChange={(value) => { setSource(value); invalidateResult(); }} />
+        {settings ? <CompilationControls settings={settings} format={format} disabled={busy} budgetDraft={budgetDraft} onBudget={(draft) => { if (operationInProgress.current) return; setBudgetDraft(draft); invalidateResult(); }} onFormat={(value) => { if (operationInProgress.current) return; setFormat(value); invalidateResult(); }} /> : null}
       </section>
 
+      <label className="block text-xs">Optional Next User Request
+        <input className="block w-full rounded border border-zinc-800 bg-zinc-900 p-2" value={nextRequest} disabled={busy} onChange={(event) => { if (operationInProgress.current) return; setNextRequest(event.target.value); invalidateResult(); }} />
+      </label>
       <section className="grid grid-cols-2 gap-2 text-xs">
         <div className="flex flex-col gap-1">
           <label
@@ -424,7 +455,7 @@ export function App() {
         <button
           type="button"
           onClick={() => void handleGenerate()}
-          disabled={busy}
+          disabled={busy || !settings || !budget}
           className="flex-1 rounded-md bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white transition-colors"
         >
           {phase === 'compiling'
@@ -452,6 +483,8 @@ export function App() {
           aria-live="polite"
           className="rounded-md bg-zinc-900 border border-zinc-800 p-2.5 text-xs flex flex-col gap-1"
         >
+          {result.captured.title ? <p className="break-words">Title: {result.captured.title}</p> : null}
+          {result.captured.sourceFilename ? <p className="break-all">Source: {result.captured.sourceFilename}</p> : null}
           <div className="flex justify-between text-zinc-300 font-medium">
             <span>
               Platform: {result.captured.platform}
@@ -520,6 +553,8 @@ export function App() {
             </p>
           ) : null}
 
+          {result.captured.completeness.warnings.length > 0 ? <details><summary>Capture warnings ({result.captured.completeness.warnings.length})</summary><ul>{result.captured.completeness.warnings.map((warning, index) => <li key={index}>{warning.code}</li>)}</ul></details> : null}
+          <p>Prompt budget: {result.tokenReport.estimatedTokenCount.toLocaleString()} / {result.tokenReport.availablePromptBudgetTokens.toLocaleString()} tokens</p>
           {oversized ? (
             <div
               role="alert"
@@ -548,11 +583,16 @@ export function App() {
         </section>
       ) : null}
 
+      <section className="rounded border border-zinc-800 p-2">
+        <button type="button" className="text-xs" disabled={busy || !settings || !budget} aria-expanded={showSessions} onClick={() => { setShowSessions((value) => !value); }}>{showSessions ? 'Hide saved sessions' : 'Manage saved sessions'}</button>
+        {showSessions && settings && budget ? <Suspense fallback={<p role="status">Loading session manager…</p>}><SessionManager settings={{ ...settings, ...budget, outputFormat: format, redactSecrets, excludeBehavioralContext: excludeBehavior }} conversation={result?.cir ?? null} disabled={busy} nextRequest={nextRequest} /></Suspense> : null}
+      </section>
       <footer className="mt-auto pt-2 border-t border-zinc-800 flex justify-between items-center text-[11px] text-zinc-500">
         <span>
           Local-first · Zero external APIs
         </span>
 
+        <button type="button" disabled={busy || !rawInput.trim()} onClick={() => void handleSourceHandoff()} className="text-indigo-400 disabled:opacity-50">Send source to Workspace</button>
         <button
           type="button"
           onClick={handleOpenWorkspace}

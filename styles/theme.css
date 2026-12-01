@@ -1,0 +1,36 @@
+/* Local theme rendering; CSS system theme reacts without JavaScript listeners. */
+[data-context-theme="light"] { color-scheme: light; background: #f8fafc !important; color: #172033 !important; }
+[data-context-theme="light"] :is([class*="bg-zinc-950"], [class*="bg-slate-950"], [class*="bg-zinc-900"], [class*="bg-slate-900"]) { background-color: #ffffff !important; }
+[data-context-theme="light"] :is([class*="bg-zinc-800"], [class*="bg-slate-800"]) { background-color: #e2e8f0 !important; }
+[data-context-theme="light"] :is([class*="border-zinc-"], [class*="border-slate-"]) { border-color: #cbd5e1 !important; }
+[data-context-theme="light"] :is([class*="text-zinc-"], [class*="text-slate-"]) { color: #334155 !important; }
+[data-context-theme="light"] :is(h1, h2, h3, legend) { color: #172033 !important; }
+[data-context-theme="light"] :is([class*="bg-indigo-950"]) { background-color: #e0e7ff !important; }
+[data-context-theme="light"] :is([class*="text-emerald-3"], [class*="text-emerald-4"]) { color: #047857 !important; }
+[data-context-theme="light"] :is([class*="text-amber-3"], [class*="text-amber-4"]) { color: #92400e !important; }
+[data-context-theme="light"] :is([class*="bg-amber-950"], [class*="bg-emerald-950"]) { background-color: #fef3c7 !important; }
+[data-context-theme="light"] :is([class*="text-amber-200"], [class*="text-emerald-200"]) { color: #78350f !important; }
+[data-context-theme="light"] :is([class*="text-indigo-3"], [class*="text-indigo-4"]) { color: #4338ca !important; }
+[data-context-theme="light"] :is([class*="bg-zinc-800"], [class*="bg-slate-800"]).text-white { color: #172033 !important; }
+html:has([data-context-theme="light"]) body { background-color: #f8fafc !important; }
+
+@media (prefers-color-scheme: light) {
+[data-context-theme="system"] { color-scheme: light; background: #f8fafc !important; color: #172033 !important; }
+[data-context-theme="system"] :is([class*="bg-zinc-950"], [class*="bg-slate-950"], [class*="bg-zinc-900"], [class*="bg-slate-900"]) { background-color: #ffffff !important; }
+[data-context-theme="system"] :is([class*="bg-zinc-800"], [class*="bg-slate-800"]) { background-color: #e2e8f0 !important; }
+[data-context-theme="system"] :is([class*="border-zinc-"], [class*="border-slate-"]) { border-color: #cbd5e1 !important; }
+[data-context-theme="system"] :is([class*="text-zinc-"], [class*="text-slate-"]) { color: #334155 !important; }
+[data-context-theme="system"] :is(h1, h2, h3, legend) { color: #172033 !important; }
+[data-context-theme="system"] :is([class*="bg-indigo-950"]) { background-color: #e0e7ff !important; }
+[data-context-theme="system"] :is([class*="text-emerald-3"], [class*="text-emerald-4"]) { color: #047857 !important; }
+[data-context-theme="system"] :is([class*="text-amber-3"], [class*="text-amber-4"]) { color: #92400e !important; }
+[data-context-theme="system"] :is([class*="bg-amber-950"], [class*="bg-emerald-950"]) { background-color: #fef3c7 !important; }
+[data-context-theme="system"] :is([class*="text-amber-200"], [class*="text-emerald-200"]) { color: #78350f !important; }
+[data-context-theme="system"] :is([class*="text-indigo-3"], [class*="text-indigo-4"]) { color: #4338ca !important; }
+[data-context-theme="system"] :is([class*="bg-zinc-800"], [class*="bg-slate-800"]).text-white { color: #172033 !important; }
+html:has([data-context-theme="system"]) body { background-color: #f8fafc !important; }
+}
+
+[data-context-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) { [data-context-theme="system"] { color-scheme: dark; } }
+:where(button, input, select, textarea, summary):focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }

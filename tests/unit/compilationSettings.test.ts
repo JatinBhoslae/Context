@@ -248,6 +248,7 @@ describe(
                         mode: 'focused-continuity',
 
                         format: 'plain-text',
+                        includeEvidenceMarkers: true,
 
                         redactSecrets: true,
 
@@ -543,9 +544,7 @@ describe(
                             overrides,
                         );
 
-                    expect(transfer).toEqual(
-                        overrides,
-                    );
+                    expect(transfer).toEqual({ ...overrides, includeEvidenceMarkers: SETTINGS.includeEvidenceMarkers });
 
                     expect(pipeline).toMatchObject(
                         transfer,

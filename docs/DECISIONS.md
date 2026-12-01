@@ -41,3 +41,14 @@
 - **Status**: Confirmed
 - **Decision**: Every capture returns a `CompletenessReport` (`completenessVerified`, `missingOrUnsupportedContent`, `duplicateRecords`, `unavailableAttachments`, `detectedBranches`, `warnings`). Unstructured formats (Markdown, pasted text) never set `completenessVerified: true`, and `Claude`/`Gemini`/`Perplexity`/`DeepSeek` adapters expose prepared capability descriptors (`supportsLiveDomExtraction: false`) without private API or token access.
 - **Rationale**: Upholds strict truthfulness and minimal permissions without fabricating completeness guarantees or bypassing platform boundaries.
+
+
+## Milestone 8 application integration decisions
+
+- Keep settings v1 and fail closed on unavailable settings rather than assume privacy preferences. Page overrides are local to the page.
+- Require explicit selection for multi-conversation arrays; reserialize only the selected envelope for CIR retention. Keep raw single-conversation source unchanged. Limit text input to 8 MiB and session backups to 32 MiB.
+- Use Dexie transactions for session import, reset, rename, and backup replacement; replacement requires explicit approval and matching existing version/timestamp. Version history is metadata, not restorable snapshots.
+- Keep raw backup and redacted report separate. Never claim a redacted report is a valid canonical backup. All unredacted clipboard/download confirmations remain mandatory.
+- Explicit raw handoff uses Chrome session storage, a random token, 1 MiB limit and five-minute logical expiry. No raw data in URL; remove when consumed. Unconsumed entries may remain in memory until browser restart.
+- Evidence markers are optional source-message references; assertion and decision status labels remain visible. Referenced messages may not be included in a budget-limited prompt.
+- Dark/light/system are rendered using shared CSS. Lazy load compilation and session code; measure actual chunk size and runtime before claiming optimization.

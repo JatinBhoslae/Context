@@ -86,6 +86,7 @@ export interface ContextCompilerInput {
   format?: CompilerFormat | undefined;
 
   customSections?: CRPSectionId[] | undefined;
+  includeEvidenceMarkers?: boolean | undefined;
 }
 
 export interface CompiledContextOutput {

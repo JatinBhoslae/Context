@@ -132,3 +132,10 @@
 ## Next Steps
 
 - Proceed to Phase 3 per user direction (e.g., Conversation Intermediate Representation, Dexie IndexedDB persistence, or Context DNA extraction).
+
+
+## Milestone 8B–8G integration batch — verification pending
+
+The source batch connects explicit local imports (8 MiB UTF-8 cap and selected-envelope isolation), saved defaults, per-generation budget/format/request overrides, Popup/Workspace session panels, guarded raw backup replacement, session transfer controls, extra inspection tabs, CSS theme preferences, lazy pipeline/session loading, and Chrome session-storage handoff. Added regression and E2E cases. No new manifest permissions or dependencies. The full post-batch test/build/browser results are not yet available. Previous historical phase statuses below do not imply these new changes are verified.
+
+Remaining: true branch-scoped state/merge and historical snapshots, cross-model evaluation, actual bundle/latency/accessibility measurements, stronger destination-base identity, and other Phase 14 requirements.

@@ -17,11 +17,8 @@ export async function sendRuntimeMessage(request: RuntimeRequest): Promise<Runti
   let rawResponse: unknown;
   try {
     rawResponse = await browser.runtime.sendMessage(parsedRequest.data);
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Background service worker is unavailable or rejected the message.';
+  } catch {
+    const message = 'Background service worker is unavailable or rejected the message.';
     return {
       ok: false,
       error: {

@@ -1,3 +1,5 @@
+import * as settingsUtility from '../../utils/compilationSettings';
+import { DEFAULT_SETTINGS } from '../../utils/storage';
 
 import {
   act,
@@ -10,6 +12,7 @@ import {
 
 import {
   afterEach,
+  beforeEach,
   describe,
   expect,
   it,
@@ -27,6 +30,10 @@ import * as pipeline from '../../core/compiler/pipelineOrchestrator';
 import type {
   PipelineExecutionResult,
 } from '../../core/compiler/pipelineOrchestrator';
+
+beforeEach(() => {
+  vi.spyOn(settingsUtility, 'loadCompilationSettings').mockResolvedValue({ ...DEFAULT_SETTINGS });
+});
 
 const SYNTHETIC_PASSWORD = 'demo12345';
 
@@ -224,6 +231,7 @@ async function compilePopup(
   redactSecrets = true,
 ) {
   render(<PopupApp />);
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'Generate Context' })).not.toBeDisabled(); });
 
   fireEvent.change(
     getSourceInput(),
@@ -342,6 +350,7 @@ describe('ContextOS Popup and Options UI', () => {
   describe('Existing UI Functionality', () => {
     it('renders popup and generates context from pasted transcript', async () => {
       render(<PopupApp />);
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'Generate Context' })).not.toBeDisabled(); });
 
       expect(
         screen.getByText('ContextOS'),
@@ -929,6 +938,7 @@ describe('ContextOS Popup and Options UI', () => {
         );
 
       render(<PopupApp />);
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'Generate Context' })).not.toBeDisabled(); });
 
       fireEvent.change(
         getSourceInput(),
@@ -976,8 +986,7 @@ describe('ContextOS Popup and Options UI', () => {
         getCopyButton(),
       );
 
-      expect(runPipeline)
-        .toHaveBeenCalledTimes(1);
+      await waitFor(() => { expect(runPipeline).toHaveBeenCalledTimes(1); });
 
       expect(writeText)
         .not.toHaveBeenCalled();

@@ -9,3 +9,8 @@
 7. **P1 — Non-Temporal Reference Resolution**: `referenceResolver.ts` resolves references against final state rather than state at the reference's message index.
 8. **P1 — Disconnected UI Workflows**: Popup lacks file import; Workspace lacks full session version history and option wiring.
 9. **P2 — Unevaluated Benchmark**: CCB framework is implemented and unit-tested, but has not been evaluated against live destination AI models.
+
+
+## Milestone 8B–8G follow-up
+
+Application source integration has been prepared but not executed against the complete dependency tree. True branch-scoped conflict resolution, historical reconstruction, destination-base identity, raw import metadata boundaries, CRP envelope correctness and performance/accessibility measurement remain open. Source handoffs have a logical expiry, not guaranteed immediate memory cleanup. The older Phase 13 observations above are historical and may not reflect all corrective work since that audit.

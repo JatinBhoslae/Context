@@ -1,4 +1,4 @@
-import type { Message } from '../../types/cir';
+import type { ContextEvidence, Message } from '../../types/cir';
 import {
   CRP_PROTOCOL_VERSION,
   type CompilationMode,
@@ -24,6 +24,13 @@ import {
   rankFocusedMessages,
   type RetrievalEvidenceKind,
 } from './focusedRetrieval';
+
+/** Optional provenance annotations; decision/negative-memory status is never suppressed. */
+function evidenceMarker(input: ContextCompilerInput, evidence: readonly ContextEvidence[]): string {
+  if (input.includeEvidenceMarkers !== true || evidence.length === 0) return '';
+  const references = [...new Set(evidence.map((entry) => `${entry.sourceMessageId}: ${entry.assertionStatus}`))];
+  return ` [Evidence: ${references.join('; ')}]`;
+}
 
 const ALL_SECTIONS: CRPSectionId[] = [
   'A',
@@ -296,6 +303,7 @@ function renderContextPrompt(
             `- Omitted Transcript Messages: ${String(omittedMessages.length)}`,
             `- Sections Not Included: ${omittedSections.join(', ') || 'None'}`,
             `- Completeness Verified: ${String(meta.completenessVerified)}`,
+            ...(input.includeEvidenceMarkers === true ? ['- Evidence references identify original local source messages; referenced messages may be omitted from this prompt.'] : []),
           ].join('\n'),
         );
         break;
@@ -312,7 +320,7 @@ function renderContextPrompt(
         break;
       case 'D': {
         const prefs = input.behavioralFingerprint.preferences
-          .map((p) => `- ${p.dimension}: ${p.value} (${p.scope})`)
+          .map((p) => `- ${p.dimension}: ${p.value} (${p.scope}; ${p.assertionStatus})${evidenceMarker(input, p.evidence)}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('D', 'User Interaction Profile', format)}\n${prefs || '- No explicit preferences detected.'}`,
@@ -325,7 +333,7 @@ function renderContextPrompt(
             ? input.styleBlueprint.acceptedExamples
             : input.styleBlueprint.representativePairs;
         const examples = sourceExamples
-          .map((ex) => `- User: ${ex.userText}\n  Assistant: ${ex.assistantText}`)
+          .map((ex) => `- User: ${ex.userText}\n  Assistant: ${ex.assistantText}${evidenceMarker(input, ex.evidence)}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('E', 'Response Style Examples', format)}\n${examples || '- No explicitly accepted examples.'}`,
@@ -333,8 +341,8 @@ function renderContextPrompt(
         break;
       }
       case 'F': {
-        const reqs = input.contextDna.requirements.map((r) => `- Requirement: ${r.statement}`);
-        const cons = input.contextDna.constraints.map((c) => `- Constraint: ${c.statement}`);
+        const reqs = input.contextDna.requirements.map((r) => `- Requirement: ${r.statement} (${r.assertionStatus})${evidenceMarker(input, r.evidence)}`);
+        const cons = input.contextDna.constraints.map((c) => `- Constraint: ${c.statement} (${c.assertionStatus})${evidenceMarker(input, c.evidence)}`);
         const combined = [...reqs, ...cons].join('\n');
         parts.push(
           `${formatSectionHeader('F', 'Project & Knowledge Context', format)}\n${combined || '- None recorded.'}`,
@@ -345,7 +353,7 @@ function renderContextPrompt(
         const decs = input.decisionLedger
           .map(
             (d) =>
-              `- [${d.status.toUpperCase()}] ${d.subject}: ${d.selectedOption ?? d.proposedOption}`,
+              `- [${d.status.toUpperCase()}] ${d.subject}: ${d.selectedOption ?? d.proposedOption}${evidenceMarker(input, d.evidence)}`,
           )
           .join('\n');
         parts.push(
@@ -355,7 +363,7 @@ function renderContextPrompt(
       }
       case 'H': {
         const negs = input.negativeMemory.records
-          .map((n) => `- [${n.status.toUpperCase()}] ${n.originalApproach}`)
+          .map((n) => `- [${n.status.toUpperCase()}] ${n.originalApproach}${evidenceMarker(input, n.evidence)}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('H', 'Negative Memory', format)}\n${negs || '- None recorded.'}`,
@@ -383,7 +391,7 @@ function renderContextPrompt(
       }
       case 'J': {
         const events = input.timeline.entries
-          .map((e) => `- [${e.eventType}] ${e.summary}`)
+          .map((e) => `- [${e.eventType}] ${e.summary}${evidenceMarker(input, [e.evidence])}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('J', 'Historical Timeline', format)}\n${events || '- No timeline events.'}`,
@@ -394,7 +402,7 @@ function renderContextPrompt(
         const refs = input.referenceIndex.entries
           .map(
             (r) =>
-              `- "${r.phrase}" -> ${r.candidates.map((c) => c.label).join(' | ') || 'unresolved'}${r.ambiguous ? ' (ambiguous)' : ''}`,
+              `- "${r.phrase}" -> ${r.candidates.map((c) => c.label).join(' | ') || 'unresolved'}${r.ambiguous ? ' (ambiguous)' : ''}${evidenceMarker(input, [r.evidence])}`,
           )
           .join('\n');
         parts.push(

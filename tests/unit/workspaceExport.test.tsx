@@ -1,3 +1,5 @@
+import * as settingsUtility from '../../utils/compilationSettings';
+import { DEFAULT_SETTINGS } from '../../utils/storage';
 
 import {
     fireEvent,
@@ -8,6 +10,8 @@ import {
 } from '@testing-library/react';
 
 import {
+    beforeEach,
+    afterEach,
     describe,
     expect,
     it,
@@ -20,6 +24,16 @@ import {
     computeContentHash,
 } from '../../core/integrity/contentHash';
 
+
+beforeEach(() => {
+  vi.spyOn(settingsUtility, 'loadCompilationSettings').mockResolvedValue({ ...DEFAULT_SETTINGS });
+});
+
+const originalConfirmDescriptor = Object.getOwnPropertyDescriptor(window, 'confirm');
+afterEach(() => {
+  if (originalConfirmDescriptor) Object.defineProperty(window, 'confirm', originalConfirmDescriptor);
+  else Reflect.deleteProperty(window, 'confirm');
+});
 
 function mockConfirm(value: boolean) {
   const confirm = vi.fn<(message?: string) => boolean>()
@@ -122,6 +136,7 @@ async function compileWorkspace(
     redactSecrets = true,
 ) {
     render(<WorkspaceApp />);
+  await waitFor(() => { expect(screen.getByRole('button', { name: 'Compile Context' })).not.toBeDisabled(); });
 
     fireEvent.change(
         screen.getByLabelText(

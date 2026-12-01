@@ -22,3 +22,10 @@ npm run lint      # Run ESLint strictTypeChecked checks
 - Playwright tests load the built unpacked extension at `.output/chrome-mv3` using `chromium.launchPersistentContext` with `--disable-extensions-except` and `--load-extension`.
 - Always run `npm run build` before `npm run test:e2e`.
 - Install Playwright's Chromium binary once per machine if missing: `npx playwright install chromium`.
+
+
+## Milestone 8B–8G verification
+
+Run `npm run typecheck && npm run lint && npm test && npm run build`, then `npm run test:e2e`. New suites: `tests/unit/fileImport.test.ts`, `tests/unit/sessionLifecycle.test.ts`, `tests/unit/optionsSettings.test.tsx`, and `tests/integration/applicationFlow.test.tsx`. Existing UI tests now wait for validated settings loading and preserve privacy/concurrency assertions. The Chrome E2E case additionally exercises persisted output format, multi-conversation file selection and session creation/import/transfer.
+
+Manually verify keyboard navigation, light/dark/system across all three pages, bad budget drafts, stale output on changes, handoff cancel/consume/expiry, backup replacement cancellation, corrupted backup rejection, and raw/redacted export warnings. Capture actual build size and representative compile latencies. The source-batch environment could not install npm dependencies (registry DNS failure); no new test or production build is reported as passing.

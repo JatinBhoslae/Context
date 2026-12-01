@@ -17,7 +17,7 @@ import {
   exportRedactedCIRJson,
   PRIVACY_DETECTION_DISCLAIMER,
 } from '../privacy/privacyEngine';
-import { getSession, saveSession } from '../storage/sessionStore';
+import { getSession, saveSession, sessionDb } from '../storage/sessionStore';
 import { resolveTokenBudget } from '../tokenization/tokenManager';
 import { buildSessionStateAndCheckpoint } from './sessionStateEngine';
 
@@ -26,6 +26,10 @@ export async function importConversationIntoSession(
   incomingCir: Conversation,
   branchId = 'main',
 ): Promise<LogicalSession> {
+  return sessionDb.transaction('rw', sessionDb.sessions, () => importConversationRecord(sessionId, incomingCir, branchId));
+}
+
+async function importConversationRecord(sessionId: string, incomingCir: Conversation, branchId: string): Promise<LogicalSession> {
   const session = await getSession(sessionId);
   if (!session) {
     throw new Error(`Session ${sessionId} not found.`);
@@ -173,6 +177,7 @@ export function previewBranchMerge(
  * Transfer mode determines the transcript and section scope.
  */
 export interface GenerateTransferOptions {
+  includeEvidenceMarkers?: boolean | undefined;
   format?: CompilerFormat | undefined;
   nextUserRequest?: string | undefined;
   redactSecrets?: boolean | undefined;
@@ -409,6 +414,7 @@ export async function generateTransferPackage(
     mode: isCheckpoint ? 'custom' : 'full-continuity',
     format: options.format ?? 'markdown',
     nextUserRequest: options.nextUserRequest,
+    includeEvidenceMarkers: options.includeEvidenceMarkers,
     customSections: isCheckpoint
       ? ['A', 'B', 'C', 'F', 'G', 'H', 'I', 'M', 'N']
       : undefined,

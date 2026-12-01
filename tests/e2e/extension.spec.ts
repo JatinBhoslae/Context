@@ -38,6 +38,7 @@ test.describe('ContextOS Chrome MV3 extension', () => {
       await expect(popupPage.getByRole('heading', { name: 'ContextOS' })).toBeVisible();
       await expect(popupPage.getByText('Local', { exact: true })).toBeVisible();
       await expect(popupPage.getByRole('button', { name: 'Copy Context' })).toBeDisabled();
+      await expect(popupPage.getByRole('button', { name: 'Generate Context' })).toBeEnabled();
 
       await popupPage
         .getByPlaceholder(/Paste conversation transcript/i)
@@ -58,6 +59,35 @@ test.describe('ContextOS Chrome MV3 extension', () => {
 
       await optionsPage.reload();
       await expect(optionsPage.getByRole('radio', { name: /Plain Text/i })).toBeChecked();
+
+      await popupPage.reload();
+      await expect(popupPage.getByLabel('Output format')).toHaveValue('plain-text');
+      await popupPage.getByLabel('Import File', { exact: true }).setInputFiles({
+        name: 'conversations.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify([
+          { title: 'First', messages: [{ role: 'user', content: 'PRIVATE_UNSELECTED' }] },
+          { title: 'Second', messages: [{ role: 'user', content: 'Selected file conversation' }] },
+        ])),
+      });
+      await expect(popupPage.getByLabel('Select conversation')).toBeVisible();
+      await popupPage.getByLabel('Select conversation').selectOption('1');
+      await popupPage.getByRole('button', { name: 'Generate Context' }).click();
+      await expect(popupPage.getByRole('region', { name: 'Capture Result' })).toContainText('Title: Second');
+      const workspace = await context.newPage();
+      await workspace.goto(`chrome-extension://${extensionId}/workspace.html`);
+      await expect(workspace.getByRole('button', { name: 'Compile Context' })).toBeEnabled();
+      await workspace.getByLabel('Source Transcript / JSON').fill('User: We will use React.\nAssistant: React is selected.');
+      await workspace.getByRole('button', { name: 'Compile Context' }).click();
+      await expect(workspace.getByRole('button', { name: 'Export Raw .json' })).toBeVisible();
+      await workspace.getByRole('button', { name: 'Manage saved sessions' }).click();
+      await workspace.getByLabel('Session title').fill('E2E local session');
+      await workspace.getByRole('button', { name: 'Create session', exact: true }).click();
+      await expect(workspace.getByText('Session created.', { exact: true })).toBeVisible();
+      workspace.once('dialog', (dialog) => { void dialog.accept(); });
+      await workspace.getByRole('button', { name: 'Add compiled conversation' }).click();
+      await expect(workspace.getByText('Conversation imported.', { exact: true })).toBeVisible();
+      await workspace.getByRole('button', { name: 'Generate session transfer' }).click();
+      await expect(workspace.getByRole('button', { name: 'Copy session context' })).toBeEnabled();
     } finally {
       await context.close();
       fs.rmSync(userDataDir, { recursive: true, force: true });

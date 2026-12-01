@@ -110,6 +110,7 @@ function resolveEffectiveSettings(
         outputFormat:
             overrides.format ??
             settings.outputFormat,
+        includeEvidenceMarkers: overrides.includeEvidenceMarkers ?? settings.includeEvidenceMarkers,
 
         redactSecrets:
             overrides.redactSecrets ??
@@ -145,6 +146,7 @@ function buildCommonOptions(
     return {
         format:
             settings.outputFormat,
+        includeEvidenceMarkers: settings.includeEvidenceMarkers,
 
         redactSecrets:
             settings.redactSecrets,

@@ -82,6 +82,7 @@ export interface PipelineOptions {
   format?: CompilerFormat | undefined;
 
   customSections?: CRPSectionId[] | undefined;
+  includeEvidenceMarkers?: boolean | undefined;
 
   excludeBehavioralContext?: boolean | undefined;
 
@@ -276,6 +277,7 @@ export async function runContextOSPipeline(
       format,
 
       customSections,
+      includeEvidenceMarkers: options.includeEvidenceMarkers,
     });
 
   // Apply the canonical finalization process.

@@ -553,6 +553,7 @@ export default function App(): ReactElement {
   return (
     <main
       aria-busy={busy}
+      data-context-theme={settings?.theme ?? 'dark'}
       className="mx-auto min-h-screen max-w-3xl px-4 py-8 text-slate-100 sm:px-6 sm:py-10"
     >
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-6">
@@ -652,8 +653,7 @@ export default function App(): ReactElement {
 
               <p className="mt-1 text-xs text-slate-400">
                 Saved defaults for portable context generation.
-                Application integration is being completed
-                in Popup and Workspace.
+                Popup and Workspace load these defaults when opened.
               </p>
 
               <div className="mt-5 space-y-2">
@@ -975,7 +975,7 @@ export default function App(): ReactElement {
 
                 <SettingToggle
                   label="Include Evidence Markers"
-                  description="Saved preference. Configurable evidence serialization is pending compiler integration."
+                  description="Include source-message provenance annotations in generated prompts. Decision and uncertainty labels remain visible."
                   checked={
                     settings.includeEvidenceMarkers
                   }
@@ -1002,7 +1002,7 @@ export default function App(): ReactElement {
 
                 <SettingToggle
                   label="Confirm before overwriting"
-                  description="Saved preference for future session overwrite workflows. Does not disable mandatory unredacted export warnings."
+                  description="Confirm replacement of a saved session backup. Mandatory unredacted export warnings remain independent."
                   checked={
                     settings.confirmBeforeOverwrite
                   }
@@ -1025,9 +1025,7 @@ export default function App(): ReactElement {
               </h2>
 
               <p className="mt-1 text-xs text-slate-400">
-                Save your preferred appearance.
-                Application-wide theme rendering
-                is pending UI integration.
+                Choose the appearance of the extension pages.
               </p>
 
               <div className="mt-4 space-y-2">

@@ -67,7 +67,26 @@ export async function deleteSession(sessionId: string): Promise<void> {
   await sessionDb.sessions.delete(sessionId);
 }
 
+export async function renameSession(sessionId: string, title: string): Promise<LogicalSession> {
+  if (!title.trim()) throw new Error('Session title is required.');
+  return sessionDb.transaction('rw', sessionDb.sessions, async () => {
+    const existing = await getSession(sessionId);
+    if (!existing) throw new Error('Session not found.');
+    if (existing.title === title.trim()) return existing;
+    const now = new Date().toISOString();
+    const version = existing.version + 1;
+    const renamed: LogicalSession = { ...existing, title: title.trim(), version, updatedAt: now,
+      versionHistory: [...existing.versionHistory, { version, createdAt: now, summary: 'Session renamed', branchId: existing.activeBranchId, messageCount: existing.messages.length }] };
+    await saveSession(renamed);
+    return renamed;
+  });
+}
+
 export async function resetSession(sessionId: string): Promise<LogicalSession> {
+  return sessionDb.transaction('rw', sessionDb.sessions, () => resetSessionRecord(sessionId));
+}
+
+async function resetSessionRecord(sessionId: string): Promise<LogicalSession> {
   const existing = await getSession(sessionId);
   if (!existing) {
     throw new Error(`Session ${sessionId} not found.`);
@@ -95,6 +114,7 @@ export async function resetSession(sessionId: string): Promise<LogicalSession> {
     decisions: [],
     negativeMemory: [],
     tasks: [],
+    compilationRecords: [],
     deltas: [],
   };
   await saveSession(reset);
@@ -109,9 +129,31 @@ export async function exportSessionPackage(sessionId: string): Promise<string> {
   return JSON.stringify(session, null, 2);
 }
 
-export async function importSessionPackage(json: string): Promise<LogicalSession> {
+/** Inspect before deciding whether to replace an existing session. */
+export function parseSessionPackage(json: string): LogicalSession {
+  if (json.length > 32 * 1024 * 1024 || new TextEncoder().encode(json).length > 32 * 1024 * 1024) {
+    throw new Error('Session backup exceeds the 32 MiB limit.');
+  }
   const raw: unknown = JSON.parse(json);
-  const parsed = logicalSessionSchema.parse(raw);
-  await sessionDb.sessions.put(parsed);
-  return parsed;
+  return logicalSessionSchema.parse(raw);
+}
+
+export async function importSessionPackage(
+  json: string,
+  options: { replaceExisting?: boolean; expectedExistingVersion?: number; expectedExistingUpdatedAt?: string } = {},
+): Promise<LogicalSession> {
+  const parsed = parseSessionPackage(json);
+  return sessionDb.transaction('rw', sessionDb.sessions, async () => {
+    const existing = await getSession(parsed.sessionId);
+    if (existing) {
+      if (!options.replaceExisting || options.expectedExistingVersion !== existing.version ||
+          options.expectedExistingUpdatedAt !== existing.updatedAt) {
+        throw new Error('Session already exists or changed. Review replacement before importing.');
+      }
+    } else if (options.replaceExisting) {
+      throw new Error('Session changed before replacement. Review again.');
+    }
+    await sessionDb.sessions.put(parsed);
+    return parsed;
+  });
 }
