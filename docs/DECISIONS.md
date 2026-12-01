@@ -93,3 +93,7 @@ See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, i
 ## Real-world selected-text correction
 
 Preserve raw source and unknown speaker attribution rather than inventing turns. Explicit user-reviewed ranges are local UTF-16 spans with validated non-overlap. Focused mode may use marked, chronologically ordered excerpts of oversized assistant/unknown mandatory messages and relevant optional messages; the latest user request remains whole. Required structured sections remain mandatory and genuine overflow is reported. Privacy filtering precedes excerpt slicing, and the final output is still measured and hashed. Older user questions are unverified unless they are in the latest user turn; this is not automatic answer-resolution detection. Academic prose is not a software-error log merely because it contains the word “error.” Do not introduce new live capture or broad permissions to compensate for flattened browser selection.
+
+## Product validation decisions
+
+Use explicit supplied role markers rather than guessing speaker identity or extracting provider DOM. Review clipboard fragments before replacing source; reject ambiguous markup. Optimize only duplicate rejected candidate evaluations under identical accepted state, retaining exact final token checks. Keep actual model evaluation separate from synthetic migration regression. Ignore benchmark backup folders; previously tracked files require explicit untracking.

@@ -63,3 +63,7 @@ See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, i
 ## Real-world continuity correction
 
 Run `npx vitest run tests/unit/realWorldContinuity.test.ts` followed by the complete project checks. Fourteen new cases cover explicit copied labels, manual range validation and preservation, unknown-speaker extraction, academic error false positives, historical question status, the 7,040-token focused regression, full preservation, oversized assistant/user distinction, Unicode/privacy segmentation, and evidence-line deduplication. Baseline 441 + 14 = expected 455 tests across 38 files (not a reported pass until executed). The real academic transcript is not committed as a fixture. Repeat the actual ChatGPT selection/Workspace test separately, inspect unknown count, excerpt count, and exact final token report before sending to a fresh AI conversation.
+
+## Product validation regressions
+
+`finalProductValidation.test.ts`, `structuredPaste.test.tsx` and new Workspace copy tests target supplied markup, unsafe/ambiguous fragments, local HTML import, synthetic repeated migrations, successive CRP2 deltas, stage measurements and clipboard safety. Expected 466 tests / 40 files, pending full execution. `npm run benchmark:profile:v2` adds a separate 35-sample staged profile. Manual external testing and scoring instructions: `PRODUCT_VALIDATION.md`.

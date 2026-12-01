@@ -88,3 +88,44 @@ it('profile local pipeline', async () => {
     scope: 'Synthetic local Node process only; heap delta is not peak memory; includes warm-up and GC effects; no AI calls.', samples }), { flag: 'wx' });
   expect(samples).toHaveLength(12);
 });
+
+it('profile staged pipeline', async () => {
+  const { runContextOSPipeline } = await import('../core/compiler/pipelineOrchestrator');
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim().length > 0;
+  const fixtures = [50, 200, 800].flatMap((turns) => {
+    const rawContent = ['User: We will use React. We must remain offline.', ...Array.from({ length: turns - 1 }, (_, index) => `${index % 2 === 0 ? 'Assistant' : 'User'}: Synthetic discussion ${String(index + 1)}. ${'Local processing and validation. '.repeat(12)}`)].join('\n');
+    return (['full-continuity', 'focused-continuity'] as const).map((mode) => ({ name: `turns-${String(turns)}-${mode}`, source: { rawContent }, mode }));
+  });
+  fixtures.push({ name: 'flattened-large-focused', source: { rawContent: `I am preparing a development plan. ${'Historical notes about implementation. '.repeat(6500)} Final status: database completed. Authentication is pending. Do not deploy yet.` }, mode: 'focused-continuity' });
+  const samples = [];
+  const medians = [];
+  for (const fixture of fixtures) {
+    const options = { mode: fixture.mode, destinationLimitTokens: 8192, reservedOutputTokens: 1024, overheadAllowanceTokens: 128, redactSecrets: true };
+    for (let warmup = 0; warmup < 2; warmup += 1) await runContextOSPipeline(fixture.source, options);
+    const times: number[] = [];
+    for (let trial = 1; trial <= 5; trial += 1) {
+      const stages: Record<string, number> = {};
+      let candidateMeasurements = 0;
+      const before = process.memoryUsage().heapUsed;
+      const start = performance.now();
+      const result = await runContextOSPipeline(fixture.source, options, {
+        onStage: (stage, elapsed) => { stages[stage] = Number(elapsed.toFixed(3)); },
+        onCandidateMeasured: () => { candidateMeasurements += 1; },
+      });
+      const elapsedMs = Number((performance.now() - start).toFixed(3));
+      times.push(elapsedMs);
+      expect(result.tokenReport.estimatedTokenCount).toBe(countLocalTokens(result.finalPrompt));
+      samples.push({ fixture: fixture.name, trial, elapsedMs, stages, candidateMeasurements, promptTokens: result.tokenReport.estimatedTokenCount,
+        oversized: result.tokenReport.oversized, partialMessages: result.compiled.partialMessageIds?.length ?? 0, heapDeltaBytes: process.memoryUsage().heapUsed - before });
+    }
+    const sorted = times.sort((a, b) => a - b);
+    medians.push({ fixture: fixture.name, medianMs: sorted[2], minMs: sorted[0], maxMs: sorted.at(-1) });
+  }
+  const destination = path.resolve('profile-results-v2');
+  await mkdir(destination);
+  await writeFile(path.join(destination, 'staged-profile.json'), json({ measuredAt: new Date().toISOString(), revision, dirty, node: process.version,
+    scope: 'Synthetic local Node only. Two warmups and five measurements per case; heap deltas are not peak memory. No external AI calls. Different budget/privacy settings from v1 profiler; not a controlled before/after comparison.',
+    medians, samples }), { flag: 'wx' });
+  expect(samples).toHaveLength(35);
+});

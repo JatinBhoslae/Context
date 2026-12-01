@@ -68,3 +68,7 @@ See [the current implementation and release ledger](docs/CONSOLIDATED_CORRECTIVE
 ### If selected text loses speaker labels or exceeds a budget
 
 For a long conversation, prefer a supported structured JSON export. The browser's selected-text menu may flatten the entire chat. In Workspace, expand **Review selected-text speakers**, highlight a turn in the local review textarea and mark its actual speaker; unmarked nonempty spans stay unknown. Explicit copied `You said:` / `ChatGPT said:` labels can also be parsed. Focused Continuity may now retain clearly marked excerpts from oversized messages rather than exporting the entire block. Review omissions and token budget before transfer. No automatic full-chat capture is enabled. See `docs/REAL_WORLD_CONTINUITY.md`.
+
+### Product validation update
+
+Use **Import rich clipboard (optional)** to review explicitly marked turns, or import role-marked local HTML. Clipboard/file fragments are not verified provider history. Workspace supports **Copy compiled context** with budget and privacy safeguards. See [Product Validation](docs/PRODUCT_VALIDATION.md) for development and repeated-migration experiments, fixtures and staged profiling. Live provider extraction remains disabled.

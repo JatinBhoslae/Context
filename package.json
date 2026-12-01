@@ -19,7 +19,8 @@
     "test:e2e": "playwright test",
     "benchmark:prepare": "vitest run --config benchmark/vitest.config.ts -t 'prepare study'",
     "benchmark:report": "vitest run --config benchmark/vitest.config.ts -t 'score study'",
-    "benchmark:profile": "vitest run --config benchmark/vitest.config.ts -t 'profile local pipeline'"
+    "benchmark:profile": "vitest run --config benchmark/vitest.config.ts -t 'profile local pipeline'",
+    "benchmark:profile:v2": "vitest run --config benchmark/vitest.config.ts -t 'profile staged pipeline'"
   },
   "dependencies": {
     "dexie": "^4.4.7",

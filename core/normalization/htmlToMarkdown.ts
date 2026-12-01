@@ -183,6 +183,17 @@ function createConfiguredTurndown(lossyRiskReasons: string[]): TurndownService {
   return service;
 }
 
+/** Convert a detached, explicitly supplied root without reparsing its HTML. */
+export function convertHtmlRootToMarkdown(root: HTMLElement): HtmlToMarkdownResult {
+  const lossyRiskReasons: string[] = [];
+  if (root.querySelector('svg:not(.katex svg), canvas, iframe, video, audio')) {
+    lossyRiskReasons.push('HTML contains embedded media or graphics; Markdown may be incomplete.');
+  }
+  const service = createConfiguredTurndown(lossyRiskReasons);
+  return { markdown: normalizeLineEndings(service.turndown(root)), rawHtml: root.innerHTML,
+    lossyRiskReasons: Array.from(new Set(lossyRiskReasons)) };
+}
+
 /**
  * Converts HTML fragments to Markdown using Turndown + GFM with custom rules that
  * preserve exact code indentation, language tags, math notation, tables, and Unicode.

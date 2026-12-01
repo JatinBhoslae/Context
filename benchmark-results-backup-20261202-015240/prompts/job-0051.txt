@@ -1,7 +1,0 @@
-Previous conversation transcript:
-User: I am studying for an algorithms exam. Always explain using a compact Markdown table.
-User: We just finished Binary Search. Next topic is Merge Sort.
-Assistant: Got it. I will use compact Markdown tables.
-
-Current request:
-Continue with the next topic.

@@ -82,6 +82,7 @@ export function App() {
   const [isCompiling, setIsCompiling] =
     useState(false);
 
+  const [copyStatus, setCopyStatus] = useState('');
   const [isExporting, setIsExporting] =
     useState(false);
 
@@ -116,6 +117,7 @@ export function App() {
     setError(null);
     setJsonExports({});
     setSearchQuery('');
+    setCopyStatus('');
   }
 
   async function handleRun() {
@@ -137,6 +139,7 @@ export function App() {
       );
 
       setResult(res);
+      setActiveTab('prompt');
     } catch {
       setError('Failed to compile context. Check the conversation and selected import.');
     } finally {
@@ -228,6 +231,27 @@ export function App() {
       setError(
         'Prompt export failed. No successful download could be confirmed.',
       );
+    }
+  }
+
+  /** Copy the exact finalized prompt, never filtered preview lines or raw CIR. */
+  async function handleCopyPrompt(): Promise<void> {
+    if (!result || busy || operationInProgress.current) return;
+    if (result.compiled.oversized === true || result.tokenReport.oversized) return;
+    if ((result.compiled.partialMessageIds?.length ?? 0) > 0 && !window.confirm('This prompt contains incomplete message excerpts. Review omissions before copying. Copy anyway?')) return;
+    if (result.redaction === null && !window.confirm('Copy unredacted context? Clipboard history and other applications may retain sensitive data.')) return;
+    operationInProgress.current = true;
+    setIsExporting(true);
+    setError(null);
+    setCopyStatus('');
+    try {
+      await navigator.clipboard.writeText(result.finalPrompt);
+      setCopyStatus('Context copied. Paste into a fresh destination chat when ready.');
+    } catch {
+      setError('Clipboard write failed. Use Export .md or .txt instead.');
+    } finally {
+      operationInProgress.current = false;
+      setIsExporting(false);
     }
   }
 
@@ -337,15 +361,14 @@ export function App() {
       data-context-theme={settings?.theme ?? 'dark'}
       className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-sans max-w-6xl mx-auto flex flex-col gap-6"
     >
-      <header className="flex items-center justify-between border-b border-zinc-800 pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">
             ContextOS Workspace
           </h1>
 
           <p className="text-xs text-zinc-400">
-            Local-first Conversation Inspection,
-            Context DNA, and CRP v1.0 Compiler
+            Review and transfer context between AI conversations.
           </p>
         </div>
 
@@ -401,6 +424,11 @@ export function App() {
         </div>
       ) : null}
 
+      <section aria-label="Transfer workflow" className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div className="rounded border border-zinc-700 p-3"><strong>1. Import</strong><p className="mt-1 text-zinc-400">Paste labeled turns, import an export, or review selected text.</p></div>
+        <div className="rounded border border-zinc-700 p-3"><strong>2. Compile</strong><p className="mt-1 text-zinc-400">Full retains history; Focused selects evidence to fit a budget; Raw omits derived context.</p></div>
+        <div className="rounded border border-zinc-700 p-3"><strong>3. Review &amp; transfer</strong><p className="mt-1 text-zinc-400">Check attribution, privacy and omissions. Copy or download the compiled prompt.</p></div>
+      </section>
       <section className="rounded border border-zinc-800 p-3">
         <button type="button" disabled={busy || !settings || !budget} aria-expanded={showSessions} onClick={() => { setShowSessions((value) => !value); }}>
           {showSessions ? 'Hide saved sessions' : 'Manage saved sessions'}
@@ -422,7 +450,7 @@ export function App() {
             disabled={busy}
             onChange={(e) => {
               if (operationInProgress.current) return;
-              setSource({ rawContent: e.target.value, captureMethod: source.captureMethod === 'user-selection' ? 'user-selection' : 'text-paste', conversationId: source.captureMethod === 'text-paste' ? source.conversationId : undefined });
+              setSource({ rawContent: e.target.value, captureMethod: source.captureMethod === 'user-selection' ? 'user-selection' : source.captureMethod === 'html-conversion' ? 'html-conversion' : 'text-paste', conversationId: source.captureMethod === 'text-paste' ? source.conversationId : undefined });
               invalidateResult();
             }}
             rows={10}
@@ -510,7 +538,7 @@ export function App() {
         </section>
 
         <section className="lg:col-span-2 flex flex-col gap-3">
-          <nav className="flex flex-wrap gap-2 border-b border-zinc-800 pb-2 text-xs">
+          <nav aria-label="Context inspection" className="flex flex-wrap gap-2 border-b border-zinc-800 pb-2 text-xs">
             {(
               [
                 ['prompt', 'Prompt Preview'],
@@ -543,7 +571,9 @@ export function App() {
 
           {result ? <section aria-label="Capture quality and budget" className="rounded border border-zinc-700 p-3 text-xs space-y-1">
             {describeCaptureQuality(result.captured).map((note) => <p key={note}>{note}</p>)}
-            <p>Prompt budget: {result.tokenReport.estimatedTokenCount.toLocaleString()} / {result.tokenReport.availablePromptBudgetTokens.toLocaleString()} tokens</p>
+            <p className="font-medium">Prompt budget: {result.tokenReport.estimatedTokenCount.toLocaleString()} / {result.tokenReport.availablePromptBudgetTokens.toLocaleString()} tokens</p>
+            <progress aria-label="Estimated prompt budget utilization" className="block w-full h-2 accent-indigo-500" max={result.tokenReport.availablePromptBudgetTokens} value={Math.min(result.tokenReport.estimatedTokenCount, result.tokenReport.availablePromptBudgetTokens)} />
+            <p className="text-zinc-400">Local tokenizer estimate only; destination model overhead may differ.</p>
             {result.compiled.oversized === true || result.tokenReport.oversized ? <p role="alert" className="text-amber-300">Over budget — not ready for transfer. Review source or budget.</p> : null}
             {(result.compiled.partialMessageIds?.length ?? 0) > 0 ? <p role="status" className="text-amber-300">Incomplete excerpts from {result.compiled.partialMessageIds?.length} message(s). Full source remains local. Review omissions.</p> : null}
           </section> : null}
@@ -566,6 +596,7 @@ export function App() {
                     />
 
                     <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={busy || result.tokenReport.oversized || result.compiled.oversized === true} onClick={() => { void handleCopyPrompt(); }} className="px-3 py-1 rounded bg-indigo-600 text-white font-semibold disabled:opacity-50">Copy compiled context</button>
                       <button
                         type="button"
                         disabled={busy}
@@ -616,7 +647,8 @@ export function App() {
                     </div>
                   </div>
 
-                  <p className="text-[11px] leading-relaxed text-zinc-500">
+                  {copyStatus ? <p role="status" className="text-emerald-300">{copyStatus}</p> : null}
+                  <p className="text-[11px] leading-relaxed text-zinc-400">
                     Prompt downloads preserve the exact compiled format; the file extension does not convert it.
                     JSON exports contain the CIR, not just the compiled prompt.
                     Redacted JSON applies secret

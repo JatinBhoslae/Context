@@ -169,3 +169,9 @@ export const CaptureInputSchema = z.object({
   conversationId: z.string().optional(),
   captureMethod: CaptureMethodSchema.optional(),
 });
+
+/** User-reviewed, local rich clipboard fragment, deliberately unable to claim provider identity. */
+export const StructuredClipboardEnvelopeSchema = z.strictObject({
+  title: z.literal('Reviewed rich clipboard fragment'),
+  messages: z.array(z.strictObject({ role: z.enum(['user', 'assistant']), content: z.string().min(1) })).min(2).max(2000),
+});

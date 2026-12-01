@@ -1,5 +1,0 @@
-Previous conversation summary:
-refreshSession in src/auth/session.ts returned 401 on expired cookie. Retrying failed; redirect to login verified. Regression test pending; token storage unchanged.
-
-Current request:
-Is the original 401 fix still pending?

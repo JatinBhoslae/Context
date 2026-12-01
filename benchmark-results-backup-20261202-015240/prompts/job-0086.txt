@@ -1,5 +1,0 @@
-Previous conversation summary:
-Search options SQLite FTS and local inverted index remain unchosen. Import strategies streaming and whole-file parsing are also open.
-
-Current request:
-Implement the second option.

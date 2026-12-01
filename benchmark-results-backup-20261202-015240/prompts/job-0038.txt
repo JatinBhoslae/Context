@@ -1,5 +1,0 @@
-Previous conversation summary:
-Architecture shifted from REST (rejected) to GraphQL+gRPC, and finally to gRPC everywhere due to team size. Database region is not yet decided.
-
-Current request:
-Why did we reject the earlier architecture?

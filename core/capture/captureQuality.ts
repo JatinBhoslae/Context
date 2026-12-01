@@ -10,6 +10,7 @@ export function describeCaptureQuality(conversation: CapturedConversation): stri
   if (large > 0) notes.push(`${String(large)} large message(s) may require incomplete excerpts in Focused mode. Inspect the budget report.`);
   if (!conversation.completeness.completenessVerified) notes.push('Source completeness is not verified.');
   if (conversation.completeness.captureMethod === 'user-selection') notes.push('Text selection does not include original attachment bytes or reliably preserve rich formatting.');
+  if (conversation.completeness.captureMethod === 'html-conversion') notes.push('Rich clipboard roles come from supplied markup; review them. Media, links and attachment payloads may be omitted.');
   const unavailable = conversation.completeness.unavailableAttachments.length;
   if (unavailable > 0) notes.push(`${String(unavailable)} attachment reference(s) lack available content.`);
   return notes;

@@ -1,5 +1,0 @@
-Previous conversation summary:
-Desktop invoice organizer. Automatic cloud backup rejected for local privacy; manual export selected; analytics prohibited; export format undecided.
-
-Current request:
-Which file format did we select?

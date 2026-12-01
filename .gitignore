@@ -12,3 +12,8 @@ test-results/
 benchmark-results/
 
 profile-results/
+
+benchmark-results-backup-*/
+profile-results-v2/
+profile-results-backup-*/
+validation-results/

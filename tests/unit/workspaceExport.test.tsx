@@ -832,3 +832,39 @@ describe('ContextOS Workspace Export Safety', () => {
         });
     });
 });
+
+it('copies the exact finalized Workspace prompt rather than filtered preview lines', async () => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+        const downloads = mockBrowserDownloads();
+        await compileWorkspace();
+        fireEvent.change(screen.getByLabelText('Filter prompt lines'), { target: { value: 'impossible-filter' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Copy compiled context' }));
+        await screen.findByText('Context copied. Paste into a fresh destination chat when ready.');
+        fireEvent.click(screen.getByRole('button', { name: 'Export .md' }));
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(writeText).toHaveBeenCalledWith(await readDownload(downloads));
+        expect(writeText.mock.calls[0]?.[0]).not.toContain(SYNTHETIC_PASSWORD);
+    } finally {
+        if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+        else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+});
+
+it('does not copy an unredacted Workspace prompt when confirmation is cancelled', async () => {
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    try {
+        const confirm = mockConfirm(false);
+        await compileWorkspace(false);
+        fireEvent.click(screen.getByRole('button', { name: 'Copy compiled context' }));
+        expect(confirm).toHaveBeenCalledTimes(1);
+        expect(writeText).not.toHaveBeenCalled();
+    } finally {
+        if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+        else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+});

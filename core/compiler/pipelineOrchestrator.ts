@@ -129,6 +129,12 @@ export interface PipelineExecutionResult {
   finalPrompt: string;
 }
 
+export type PipelineStage = 'capture' | 'normalization' | 'integrity' | 'dna' | 'behavior' | 'state' | 'compilation' | 'finalization';
+export interface PipelineObserver {
+  onStage?: (stage: PipelineStage, elapsedMs: number) => void;
+  onCandidateMeasured?: () => void;
+}
+
 /**
  * Executes the complete local ContextOS pipeline
  * from raw input to finalized CRP output.
@@ -143,6 +149,7 @@ export interface PipelineExecutionResult {
 export async function runContextOSPipeline(
   input: CaptureInput,
   options: PipelineOptions = {},
+  observer?: PipelineObserver,
 ): Promise<PipelineExecutionResult> {
   // Resolve and validate the token budget
   // before performing expensive processing.
@@ -170,6 +177,13 @@ export async function runContextOSPipeline(
       ? undefined
       : [...options.customSections];
 
+  let stageStart = observer?.onStage ? performance.now() : 0;
+  const markStage = (stage: PipelineStage): void => {
+    if (!observer?.onStage) return;
+    const now = performance.now();
+    observer.onStage(stage, now - stageStart);
+    stageStart = performance.now();
+  };
   // Capture the supplied conversation.
   const captureResult =
     captureConversation(input);
@@ -182,6 +196,7 @@ export async function runContextOSPipeline(
 
   const captured =
     captureResult.conversation;
+  markStage('capture');
 
   // Normalize the captured conversation
   // into its canonical intermediate form.
@@ -189,6 +204,7 @@ export async function runContextOSPipeline(
     await convertCapturedConversationToCIR(
       captured,
     );
+  markStage('normalization');
 
   // Validate the original normalized
   // conversation before compilation.
@@ -197,11 +213,13 @@ export async function runContextOSPipeline(
       cir,
     );
 
+  markStage('integrity');
   if (!integrity.report.valid) throw new Error('Conversation failed integrity validation. No context was generated.');
 
   // Extract structured contextual knowledge.
   const dna =
     extractContextDNA(cir);
+  markStage('dna');
 
   // Reconstruct behavioral preferences
   // and rejected or failed approaches.
@@ -214,6 +232,8 @@ export async function runContextOSPipeline(
       },
     );
 
+  markStage('behavior');
+
   // Reconstruct current conversational
   // state and continuation information.
   const sessionState =
@@ -222,6 +242,8 @@ export async function runContextOSPipeline(
       dna,
       behavior.negativeMemory,
     );
+
+  markStage('state');
 
   // Compile using the requested mode,
   // output format, privacy and token budget.
@@ -281,7 +303,8 @@ export async function runContextOSPipeline(
 
       customSections,
       includeEvidenceMarkers: options.includeEvidenceMarkers,
-    });
+    }, observer?.onCandidateMeasured);
+  markStage('compilation');
 
   // Apply the canonical finalization process.
   //
@@ -302,6 +325,7 @@ export async function runContextOSPipeline(
     },
   );
 
+  markStage('finalization');
   const finalPrompt =
     compiledWithFinalHash.prompt;
 

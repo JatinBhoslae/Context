@@ -368,9 +368,11 @@ export function importGenericJson(input: CaptureInput): CaptureResult {
   const hasUnavailableAttachments = messages.some((m) =>
     m.attachments.some((a) => a.availability === 'unavailable'),
   );
+  const isClipboardFragment = input.captureMethod === 'html-conversion';
+  if (isClipboardFragment) warnings.push({ code: 'UNVERIFIABLE_COMPLETENESS', severity: 'warning', message: 'Supplied rich clipboard fragment; roles and source completeness are not independently verified. Attachment bytes are not included.', messageId: null });
   const completenessVerified =
-    missingOrUnsupportedContent.length === 0 && !hasUnavailableAttachments && messages.length > 0;
-  const verificationReason = completenessVerified
+    !isClipboardFragment && missingOrUnsupportedContent.length === 0 && !hasUnavailableAttachments && messages.length > 0;
+  const verificationReason = isClipboardFragment ? 'Rich clipboard fragment is user-supplied and may be incomplete.' : completenessVerified
     ? 'All messages and referenced artifacts in structured JSON were captured without unavailable entries.'
     : 'Structured JSON contains missing/unavailable content, unavailable attachments, or zero messages.';
 
@@ -388,7 +390,7 @@ export function importGenericJson(input: CaptureInput): CaptureResult {
     rawSource: input.rawContent,
     messages,
     completeness: buildCompletenessReport({
-      sourceType: 'generic-json',
+      sourceType: isClipboardFragment ? 'html-fragment' : 'generic-json',
       captureMethod: input.captureMethod ?? 'file-import',
       messages,
       missingOrUnsupportedContent,

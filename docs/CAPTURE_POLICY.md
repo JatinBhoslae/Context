@@ -35,3 +35,7 @@ The context-menu workflow declines incognito, editable-field and non-top-level f
 ## Official ChatGPT export retention
 
 Recognized hidden/internal export nodes are omitted from the normalized messages and retained source projection. Arbitrary provider message metadata is dropped; recognized attachment/citation/model information remains. `rawSource` for this importer is no longer the original export bytes, and a visible-source projection is not an official export backup. The original local file is not modified. Unrecognized data, user-provided secrets, and prior sessions/backups may still contain sensitive material. Raw and redacted exports remain distinct, with mandatory raw-export confirmations and heuristic redaction disclaimers.
+
+## Explicit rich clipboard and marked local HTML
+
+User-supplied HTML fragments with explicit `data-contextos-role` or `data-message-author-role` values of `user`/`assistant` may be converted locally. Parsing uses detached inert template content; the extension does not attach the markup, fetch referenced resources, inspect provider pages or execute scripts. Unmarked, nested, conflicting or unsupported roles/surrounding text fail closed. Recognized hidden/internal/control elements and media/link targets are omitted; provider CSS visibility, completeness and original attachment content are not verified. Preview clipboard turns before applying; inspect converted JSON for file imports. This is not a provider DOM adapter or approval.

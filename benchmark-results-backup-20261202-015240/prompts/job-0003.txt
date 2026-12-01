@@ -1,8 +1,0 @@
-Previous conversation transcript:
-User: We are building a local-first Chrome extension in TypeScript.
-User: Let us use Zod for runtime schema validation and Vitest for unit tests. Do not use Redux.
-Assistant: Understood. We will use Zod and Vitest, and avoid Redux.
-User: Keep responses concise and code-first.
-
-Current request:
-What did we select earlier for runtime validation and testing?

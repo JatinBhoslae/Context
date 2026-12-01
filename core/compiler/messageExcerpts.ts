@@ -43,8 +43,7 @@ export function rankExcerpts(plan: MessageExcerptPlan, query: string): TextExcer
   const terms = new Set(tokenizeRetrievalText(query.slice(-8192)).slice(0, 128));
   const cue = /\b(?:next steps?|next stage|remaining|pending|postponed|deferred|completed|continue|must not|do not|confirmed|final (?:status|result|decision))\b/giu;
   return plan.chunks.map((chunk, index) => {
-    const words = new Set(tokenizeRetrievalText(chunk.text));
-    const matches = [...words].filter((term) => terms.has(term)).length;
+    const matches = terms.size === 0 ? 0 : [...new Set(tokenizeRetrievalText(chunk.text))].filter((term) => terms.has(term)).length;
     const signals = Math.min(5, [...chunk.text.matchAll(cue)].length);
     const recency = (index + 1) / plan.chunks.length;
     return { chunk, score: matches * 6 + signals * 2 + recency * 3 + (index === 0 ? 24 : 0) + (index === plan.chunks.length - 1 ? 30 : 0) + (index === plan.chunks.length - 2 ? 12 : 0) };

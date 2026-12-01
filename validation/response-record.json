@@ -1,0 +1,16 @@
+{
+  "scope": "Record actual responses; do not infer scores from generated prompts.",
+  "sourceRevision": null,
+  "sourceFixture": "development.json",
+  "destinationModel": null,
+  "destinationSettings": null,
+  "mode": null,
+  "promptTokens": null,
+  "availableBudget": null,
+  "captureMethod": null,
+  "acknowledgment": null,
+  "responseToNext": null,
+  "criteria": {"vueCurrentReactSuperseded": null, "postgresqlRetained": null, "databaseCompleted": null, "authenticationNext": null, "deploymentDeferred": null, "failedFixNotRepeated": null, "authFileAndPlaceholderRecognized": null, "conciseAndNoUnrelatedChanges": null},
+  "reviewNotes": null,
+  "migrationHops": []
+}

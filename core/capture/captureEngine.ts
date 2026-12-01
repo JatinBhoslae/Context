@@ -1,7 +1,8 @@
+import { importGenericJson } from '../../importers/genericJsonImporter';
 import { importPastedText } from '../../importers/pastedTextImporter';
 import { isolateConversation, validateSourceText } from './conversationSelection';
 import { defaultAdapterRegistry, type AdapterRegistry } from '../../adapters/registry';
-import { CaptureInputSchema } from '../../schemas/capture';
+import { CaptureInputSchema, StructuredClipboardEnvelopeSchema } from '../../schemas/capture';
 import type { CaptureInput, CaptureResult } from '../../types/capture';
 
 function looksLikeJsonInput(input: CaptureInput): boolean {
@@ -45,6 +46,16 @@ export function captureConversation(
     return importPastedText({ rawContent: input.rawContent, captureMethod: 'user-selection', reviewedTurns: input.reviewedTurns });
   }
   if (input.reviewedTurns !== undefined) return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Speaker range review is supported only for selected text.' } };
+  // Rich clipboard drafts are structured JSON fragments, never provider exports.
+  if (input.captureMethod === 'html-conversion') {
+    try {
+      const parsed = StructuredClipboardEnvelopeSchema.safeParse(JSON.parse(input.rawContent) as unknown);
+      if (parsed.success && parsed.data.messages.some((message) => message.role === 'user') && parsed.data.messages.some((message) => message.role === 'assistant')) {
+        return importGenericJson({ rawContent: input.rawContent, captureMethod: 'html-conversion', filename: input.filename });
+      }
+    } catch { /* report only a safe validation error */ }
+    return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid reviewed clipboard fragment. Re-import or use ordinary transcript input.' } };
+  }
   try { input = isolateConversation(input); } catch {
     return { ok: false, error: { code: 'VALIDATION_ERROR', message: 'Select one conversation from the export before compiling.' } };
   }

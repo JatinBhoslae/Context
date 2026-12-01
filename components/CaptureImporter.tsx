@@ -1,8 +1,10 @@
-import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState, type ReactElement } from 'react';
 import { getConversationChoices, MAX_SOURCE_BYTES } from '../core/capture/conversationSelection';
 import type { CaptureInput } from '../types/capture';
 import { SelectionReview } from './SelectionReview';
 import { readConversationFile } from '../utils/fileImport';
+
+const StructuredPaste = lazy(() => import('./StructuredPaste'));
 
 interface Props {
   source: CaptureInput;
@@ -13,6 +15,7 @@ interface Props {
 
 /** Shared input controls. The parent owns compilation invalidation and the raw textarea. */
 export function CaptureImporter({ source, onChange, disabled, onReadingChange }: Props): ReactElement {
+  const [showRichPaste, setShowRichPaste] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reading = useRef(false);
   const choices = useMemo(() => source.captureMethod === 'user-selection' ? [] : getConversationChoices(source.rawContent), [source.rawContent, source.captureMethod]);
@@ -24,7 +27,7 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
     try {
       onChange(await readConversationFile(file));
     } catch {
-      setError('Unable to import the file. Choose a nonempty UTF-8 JSON, Markdown or text file (up to 8 MiB).');
+      setError('Unable to import the file. Choose a nonempty UTF-8 JSON, Markdown, text or explicitly role-marked HTML file (up to 8 MiB).');
     } finally {
       reading.current = false;
       onReadingChange(false);
@@ -34,16 +37,21 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
     <div className="space-y-2 text-xs">
       <label className="block">
         Import File
-        <input aria-label="Import File" type="file" accept=".json,.md,.markdown,.txt" disabled={disabled}
+        <input aria-label="Import File" type="file" accept=".json,.md,.markdown,.txt,.html,.htm" disabled={disabled}
           className="block w-full mt-1 text-xs" onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (file) void importFile(file);
           }} />
       </label>
+      <div className="rounded border border-zinc-700 p-2 space-y-2">
+        <button type="button" disabled={disabled} aria-expanded={showRichPaste} onClick={() => { setShowRichPaste((value) => !value); }}>Import rich clipboard (optional)</button>
+        {showRichPaste ? <Suspense fallback={<p role="status">Loading clipboard review…</p>}><StructuredPaste disabled={disabled} onChange={onChange} /></Suspense> : null}
+      </div>
+      {source.captureMethod === 'html-conversion' ? <p role="status" className="text-amber-300">Reviewed rich clipboard fragment. Roles are supplied, not authenticated; completeness is unverified. To start another format, import a new file or use a fresh Workspace.</p> : null}
       {source.captureMethod === 'user-selection' ? <p role="status" className="text-amber-300">Selected text only. Review speaker labels and missing content before compiling; full conversation completeness is not verified.</p> : null}
       {source.captureMethod === 'user-selection' && source.rawContent.trim() ? <SelectionReview source={source} onChange={onChange} disabled={disabled} /> : null}
-      {source.captureMethod !== 'user-selection' && choices.length === 0 ? <label className="block space-y-1">Transcript association ID (optional)
+      {source.captureMethod !== 'user-selection' && source.captureMethod !== 'html-conversion' && choices.length === 0 ? <label className="block space-y-1">Transcript association ID (optional)
         <input aria-label="Transcript association ID" className="block w-full rounded border border-zinc-700 bg-zinc-900 p-2" disabled={disabled}
           maxLength={128} value={source.conversationId ?? ''} onChange={(event) => { onChange({ ...source, conversationId: event.target.value || undefined }); }} />
         <span className="text-zinc-400">Use the same ID only for complete pasted or Markdown transcripts from the same conversation, with unchanged turn positions. Do not reuse for excerpts, inserted or deleted turns. Provider IDs take precedence.</span>

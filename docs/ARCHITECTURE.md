@@ -50,3 +50,7 @@ Browser native selection menu → `utils/selectionCapture.ts` (validate browser-
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+## Product validation additions
+
+`core/capture/structuredClipboard.ts` converts explicit marked, detached HTML fragments into schema-constrained generic JSON, preserving supplied roles without claiming provider identity. `components/StructuredPaste.tsx` previews locally; `CaptureImporter` loads it only on request. Workspace copy uses finalized prompt only, not filtered preview, and blocks overflow. Compiler rejects duplicate candidate attempts under the same accepted selection. The optional in-process pipeline observer records stage times and candidate count only for explicitly invoked tooling; no telemetry.

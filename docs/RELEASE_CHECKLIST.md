@@ -64,3 +64,14 @@ See `docs/BENCHMARK_STUDY.md`. Automated benchmark tooling does not constitute a
 ## Consolidated A–F corrective update
 
 See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.
+
+## Final product validation gates
+
+- [ ] Verify marked local HTML and rich clipboard preview/failure behavior.
+- [ ] Verify exact Workspace copy, partial/unredacted cancellation and overflow blocking.
+- [ ] Collect and review actual development continuation and repeated destination migration responses.
+- [ ] Run staged profile and record actual stage measurements; assess bundle/startup separately.
+- [ ] Confirm provider authorization before any automatic DOM capture; this release leaves it disabled.
+- [ ] Remove generated benchmark backup directory from Git index (preserve local data).
+
+See `PRODUCT_VALIDATION.md`.

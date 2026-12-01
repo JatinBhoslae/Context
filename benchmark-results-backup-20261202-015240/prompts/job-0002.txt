@@ -1,5 +1,0 @@
-Previous conversation summary:
-The user is building a TypeScript Chrome extension using Zod and Vitest, avoiding Redux, and prefers concise code-first answers.
-
-Current request:
-What did we select earlier for runtime validation and testing?

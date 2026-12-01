@@ -112,6 +112,7 @@ function formatSectionHeader(id: CRPSectionId, title: string, format: CompilerFo
  */
 export async function compileContextPrompt(
   input: ContextCompilerInput,
+  onCandidateMeasured?: () => void,
 ): Promise<CompiledContextOutput> {
   if (input.integrityReport?.valid === false) throw new Error('Invalid conversation integrity report. No context was generated.');
   const archivedMessages = input.conversation.messages;
@@ -180,6 +181,7 @@ export async function compileContextPrompt(
     const measuredPrompt = input.privacyOptions?.redactSecrets
       ? redactSensitiveText(prompt).redactedText : prompt;
     const measuredTokens = countLocalTokens(measuredPrompt);
+    onCandidateMeasured?.();
     return {
       prompt, sections, includedMessages, omittedMessages, omittedSections,
       measuredTokens,
@@ -245,34 +247,44 @@ export async function compileContextPrompt(
     const isCritical = (item: (typeof ranked)[number]): boolean =>
       item.evidenceKinds.some((kind) => CRITICAL_RETRIEVAL_EVIDENCE.has(kind));
 
+    // Two adjacent ranked turns can propose the same failed pair. Cache only
+    // exact rejected additions against the current selection. Invalidate on
+    // every accepted message, excerpt or section; never approximate token costs.
+    let rejectedAgainst = candidate;
+    const rejectedAdditions = new Set<string>();
+    const tryWholeMessages = (additions: readonly string[]): boolean => {
+      if (rejectedAgainst !== candidate) {
+        rejectedAdditions.clear();
+        rejectedAgainst = candidate;
+      }
+      const newIds = [...new Set(additions.filter((id) => !selectedIds.has(id)))].sort();
+      if (newIds.length === 0) return true;
+      const key = JSON.stringify(newIds);
+      if (rejectedAdditions.has(key)) return false;
+      const trialIds = new Set([...selectedIds, ...newIds]);
+      const trial = buildCandidate(trialIds, selectedSections);
+      if (!trial.fits) {
+        // Bound cache size independently of source size.
+        if (rejectedAdditions.size < 4096) rejectedAdditions.add(key);
+        return false;
+      }
+      selectedIds = trialIds;
+      candidate = trial;
+      return true;
+    };
     const tryMessage = (item: (typeof ranked)[number]) => {
       if (!selectedSections.has('L') || selectedIds.has(item.message.id)) return;
-      const trialIds = new Set(selectedIds);
-      trialIds.add(item.message.id);
+      const additions = [item.message.id];
       const neighbor = messages[item.index + (item.message.role === 'assistant' ? -1 : 1)];
       if (neighbor && ((item.message.role === 'assistant' && neighbor.role === 'user') ||
           (item.message.role === 'user' && neighbor.role === 'assistant'))) {
-        trialIds.add(neighbor.id);
+        additions.push(neighbor.id);
       }
-      const trial = buildCandidate(trialIds, selectedSections);
-      if (trial.fits) {
-        selectedIds = trialIds;
-        candidate = trial;
-        return;
-      }
+      if (tryWholeMessages(additions)) return;
       // Prefer complete user/assistant pairs. If the reply is too large,
       // retain a relevant or evidence-backed user statement on its own.
       if (item.message.role === 'user' &&
-          (item.hasImportantEvidence || item.bm25Score > 0)) {
-        const evidenceIds = new Set(selectedIds);
-        evidenceIds.add(item.message.id);
-        const evidenceTrial = buildCandidate(evidenceIds, selectedSections);
-        if (evidenceTrial.fits) {
-          selectedIds = evidenceIds;
-          candidate = evidenceTrial;
-          return;
-        }
-      }
+          (item.hasImportantEvidence || item.bm25Score > 0) && tryWholeMessages([item.message.id])) return;
       if (maxTokens >= 512 && (item.hasImportantEvidence || item.bm25Score > 0) &&
           getActiveMessageText(item.message).length > 3600) {
         const plan = planMessageExcerpts(item.message, input.privacyOptions?.redactSecrets === true);

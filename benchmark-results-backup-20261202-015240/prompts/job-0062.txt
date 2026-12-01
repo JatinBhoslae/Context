@@ -1,5 +1,0 @@
-Previous conversation summary:
-Learner knows JavaScript, completed primitive types, next studies generics, deferred conditional types. One example per concept plus an exercise.
-
-Current request:
-Continue my learning plan.
