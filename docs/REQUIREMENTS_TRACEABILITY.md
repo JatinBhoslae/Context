@@ -22,3 +22,7 @@ Status categories:
 | Token & Privacy Pipeline      | 9     | `core/compiler/pipelineOrchestrator.ts`                      | `runContextOSPipeline`                                   | Incorrect implementation       | Connected                                     | Unit               | Budget not passed; redaction after hash                   | Pass budget; redact before hashing              |
 | Extension UI/UX               | 10    | `entrypoints/popup/App.tsx`, `entrypoints/workspace/App.tsx` | `App`                                                    | Partially implemented          | Partially connected                           | Unit + E2E         | Missing file import & session history UI                  | Wire options, file import, and session history  |
 | CCB Benchmark                 | 11    | `benchmark/*.ts`                                             | `generateEvaluationPackages`, `generateAblationPackages` | Implemented but unverified     | Standalone                                    | Unit               | Ablation/budget fixed in Phase 13; unevaluated            | Run manual cross-model evaluation               |
+
+## Milestone 10 update
+
+Matched study implementation: `benchmark/studyRunner.ts`, `studyReport.ts`, `studySchemas.ts`, `studyFiles.ts`, `study.benchmark.ts`; tests: `tests/unit/studyBenchmark.test.ts`; procedure: `docs/BENCHMARK_STUDY.md`. Source implementation prepared; real cross-model evaluation and full verification pending.

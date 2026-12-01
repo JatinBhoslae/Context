@@ -15,6 +15,8 @@ const DEFAULT_LIMITATIONS: string[] = [
   'Fixtures are synthetic and anonymized; they may not capture all real-world multi-turn ambiguity.',
   'Token counts are local estimates and may differ from proprietary destination model tokenizers.',
   'Subjective dimensions (style, naturalness) rely on human evaluation rubrics.',
+  'Legacy meanEstimatedTokens measures response text only, not context input cost. Use the matched study runner for separate prompt and response accounting.',
+  'Legacy keyword scores are lexical diagnostics, and unpaired averages are not controlled comparisons.',
 ];
 
 /**
@@ -32,7 +34,7 @@ export function generateBenchmarkReport(
 
   const methodBuckets = new Map<ContextMethod, TestResult[]>();
   const modelBuckets = new Map<string, TestResult[]>();
-  const failureCategories: Record<string, number> = {};
+  const failureCategoryCounts = new Map<string, number>();
   let humanEvaluationCount = 0;
 
   for (const r of results) {
@@ -45,7 +47,7 @@ export function generateBenchmarkReport(
     modelBuckets.set(r.destinationModel, modList);
 
     if (r.failureCategory) {
-      failureCategories[r.failureCategory] = (failureCategories[r.failureCategory] ?? 0) + 1;
+      failureCategoryCounts.set(r.failureCategory, (failureCategoryCounts.get(r.failureCategory) ?? 0) + 1);
     }
 
     if (r.blindScores || r.dimensionScores.some((d) => !d.isDeterministic)) {
@@ -86,7 +88,7 @@ export function generateBenchmarkReport(
     perTestResults: results,
     perMethodSummaries,
     perModelSummaries,
-    failureCategories,
+    failureCategories: Object.fromEntries(failureCategoryCounts),
     humanEvaluationCount,
     experimentalLimitations: DEFAULT_LIMITATIONS,
   };

@@ -77,3 +77,10 @@
 - Reject cyclic parent and revision graphs using iterative linear traversal. Verify plain-text, Markdown, code and artifact block hashes using the existing CIR builder's encoding; other block types do not have an established hash recipe here.
 - Do not change the existing backup schema or claim authenticity from unkeyed hashes. Do not silently rewrite imported data or reset stored sessions on a failed check.
 - Keep the previous `CRP v1.0` contract and explicit selected-text workflow. Final acceptance coverage is not a substitute for real model evaluation or permission to enable automatic provider extraction.
+
+## Batch 5 — benchmark protocol decisions
+
+- Use fixed curated summaries rather than calling an external summarizer. No new dependencies or AI network calls.
+- Use production pipeline full/focused and real session checkpoint transfers. Incremental has a separate base-aware probe; never compare only delta tokens against a standalone full prompt.
+- Score human-reviewed semantic answers, not keyword presence. Missing/unreviewed rows remain missing. Report matched question/model/trial groups and separate input/output tokens.
+- Keep exact prompts, hashes, dataset version and responses in an ignored local directory. Seeded job order does not imply byte-for-byte prompt reproducibility; metadata timestamps/session IDs can vary.

@@ -154,6 +154,7 @@ export interface TestResult {
   destinationModel: string;
   dimensionScores: DimensionScore[];
   continuityScore: number;
+  /** Legacy response token count, not the input prompt cost. */
   estimatedTokens: number;
   blindScores?: BlindAssessmentScores | undefined;
   failureCategory?: string | undefined;
@@ -163,6 +164,7 @@ export interface MethodSummary {
   method: ContextMethod;
   sampleSize: number;
   meanContinuityScore: number;
+  /** Legacy mean response token count. */
   meanEstimatedTokens: number;
 }
 

@@ -1,4 +1,3 @@
-import { compileContextPrompt } from '../core/compiler/contextCompiler';
 import { runContextOSPipeline } from '../core/compiler/pipelineOrchestrator';
 import { estimateTokens } from '../core/tokenization/tokenManager';
 import type { CRPSectionId } from '../types/compiler';
@@ -55,11 +54,6 @@ function getSectionsForAblation(mode: AblationMode): CRPSectionId[] {
 export async function generateAblationPackages(
   fixture: BenchmarkFixture,
 ): Promise<AblationPackage[]> {
-  const base = await runContextOSPipeline(
-    { rawContent: fixture.rawTranscript },
-    { mode: 'full-continuity' },
-  );
-
   const packages: AblationPackage[] = [];
 
   for (const ablationMode of ALL_ABLATION_MODES) {
@@ -68,22 +62,11 @@ export async function generateAblationPackages(
     if (ablationMode === 'transcript-only') {
       promptText = fixture.rawTranscript;
     } else {
-      const compiled = await compileContextPrompt({
-        conversation: base.cir,
-        contextDna: base.dna,
-        behavioralFingerprint: base.behavior.fingerprint,
-        styleBlueprint: base.behavior.styleBlueprint,
-        negativeMemory: base.behavior.negativeMemory,
-        decisionLedger: base.dna.decisionLedger,
-        technicalIndex: base.dna.technicalIndex,
-        timeline: base.sessionState.timeline,
-        referenceIndex: base.sessionState.referenceIndex,
-        checkpoint: base.sessionState.checkpoint,
-        integrityReport: base.integrity.report,
-        mode: 'custom',
-        customSections: getSectionsForAblation(ablationMode),
-      });
-      promptText = compiled.prompt;
+      const result = await runContextOSPipeline(
+        { rawContent: fixture.rawTranscript },
+        { mode: 'custom', customSections: getSectionsForAblation(ablationMode), redactSecrets: true },
+      );
+      promptText = result.finalPrompt;
     }
 
     const tokenReport = estimateTokens(promptText);

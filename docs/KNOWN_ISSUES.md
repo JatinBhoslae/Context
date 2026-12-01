@@ -14,3 +14,7 @@ Baseline: `6e14b73031891ff16edf2f48da7494443deb3c63`. Developer reported 413 pas
 | Evaluation | Benchmark framework is implemented but real destination-model evaluation is pending. |
 
 Batch 4 adds integrity gates and acceptance coverage. It is not a claim that every remaining Phase 14 requirement is fulfilled. Run the release checklist and review the current completion matrix before publication.
+
+## Batch 5 study limitations
+
+No empirical continuity advantage has been established. Synthetic and curated-summary benchmarks can favor specific methods; the long fixture is intentionally repetitive. Budget exclusions and missing answers can reduce matched sample size. Human scoring is not independently verified; model identities/settings are manually recorded. Exact prompt hashes are mismatch detection, not authentication. Local generation times are not runtime/latency benchmarks. Incremental evaluation assumes a base in the destination and is measured separately, with acknowledgment costs excluded from local probe. The large chunk and the previously documented core, capture and accessibility limitations remain open.

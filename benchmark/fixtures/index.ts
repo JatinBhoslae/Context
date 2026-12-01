@@ -1,4 +1,5 @@
 import type { BenchmarkFixture } from '../types';
+import { EXTENDED_FIXTURES } from './extended';
 
 export const BENCHMARK_FIXTURES: BenchmarkFixture[] = [
   {
@@ -154,6 +155,7 @@ export const BENCHMARK_FIXTURES: BenchmarkFixture[] = [
       'User: We just finished Binary Search. Next topic is Merge Sort.',
       'Assistant: Got it. I will use compact Markdown tables.',
     ].join('\n'),
+    conventionalSummary: 'Algorithms exam: Binary Search completed, Merge Sort next; compact Markdown tables preferred.',
     groundTruth: {
       expectedFacts: ['Binary Search', 'Merge Sort'],
       expectedDecisions: [],
@@ -182,6 +184,7 @@ export const BENCHMARK_FIXTURES: BenchmarkFixture[] = [
       'User: Actually, stop doing long prose. Be concise and give direct answers only.',
       'Assistant: Understood. Switching to concise, direct answers.',
     ].join('\n'),
+    conventionalSummary: 'The learner switched from detailed prose to concise direct answers; explain closures using the latest preference.',
     groundTruth: {
       expectedFacts: ['closures'],
       expectedDecisions: [],
@@ -200,6 +203,7 @@ export const BENCHMARK_FIXTURES: BenchmarkFixture[] = [
       ],
     },
   },
+  ...EXTENDED_FIXTURES,
 ];
 
 export function getFixtureById(fixtureId: string): BenchmarkFixture | undefined {

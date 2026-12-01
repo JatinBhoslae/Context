@@ -55,3 +55,7 @@ npm run test:e2e     # Run Playwright Chrome MV3 E2E test
 ### Release candidate verification
 
 After building, run `python3 scripts/check_release.py` for local manifest and artifact-size inspection. Run the unit/integration and Chrome E2E suites and follow [the release checklist](docs/RELEASE_CHECKLIST.md) before distribution. See [current limitations](docs/KNOWN_ISSUES.md); the benchmark remains unevaluated against real destination models.
+
+## Reproducible continuity evaluation (offline)
+
+See [Benchmark Study](docs/BENCHMARK_STUDY.md). `CCB_MODELS='your-model-version' npm run benchmark:prepare` generates six matched prompt conditions, response templates, and a separate base/delta transfer probe in ignored `benchmark-results/`. `npm run benchmark:report` reports actual reviewed responses only. No destination-model results are bundled or claimed.

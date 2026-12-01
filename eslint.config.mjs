@@ -15,6 +15,7 @@ export default defineConfig(
       'node_modules/**',
       'playwright-report/**',
       'test-results/**',
+      'benchmark-results/**',
     ],
   },
   js.configs.recommended,

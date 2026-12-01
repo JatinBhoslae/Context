@@ -110,17 +110,25 @@ export function evaluateImportedResponses(
   for (const resp of responses) {
     const fixture = fixtureMap.get(resp.fixtureId);
     if (!fixture) {
-      continue;
+      throw new Error('Unknown benchmark fixture or test ID.');
     }
 
     const test = fixture.groundTruth.followUpTests.find((t) => t.id === resp.testId);
     if (!test) {
-      continue;
+      throw new Error('Unknown benchmark fixture or test ID.');
     }
 
-    const rawScore = test.isDeterministic
-      ? scoreDeterministicCheck(resp.responseText, test)
-      : Math.max(0, Math.min(1, resp.humanScore ?? 0));
+    if (!resp.responseText.trim()) throw new Error('Empty benchmark response.');
+    let rawScore: number;
+    if (test.isDeterministic) {
+      rawScore = scoreDeterministicCheck(resp.responseText, test);
+    } else {
+      const score = resp.humanScore;
+      if (score === undefined || !Number.isFinite(score) || score < 0 || score > 1) {
+        throw new Error('Human review required for subjective benchmark test.');
+      }
+      rawScore = score;
+    }
 
     const dimensionScores = [
       {

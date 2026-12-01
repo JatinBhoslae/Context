@@ -50,3 +50,12 @@ Do not mark a gate complete until the corresponding check has actually been run 
 - [ ] `npm run zip`; inspect the release archive and verify the intended extension version/listing/screenshot requirements.
 
 A passed static manifest check is not a security certification. A successful test suite does not establish every Phase 14 requirement as complete.
+
+## Benchmark study gate
+
+- [ ] Run full verification after applying the benchmark batch (expected 430 tests/36 files and 2 Chrome E2E cases).
+- [ ] Prepare and report an empty study; verify `unevaluated` with no inferred scores.
+- [ ] Collect/review real destination responses under recorded settings and report matched coverage.
+- [ ] Verify manual selected-text capture, accessibility, runtime performance and provider authorization before release claims.
+
+See `docs/BENCHMARK_STUDY.md`. Automated benchmark tooling does not constitute a store-release approval or empirical cross-model evaluation.

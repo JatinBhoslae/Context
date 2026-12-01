@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "benchmark:prepare": "vitest run --config benchmark/vitest.config.ts -t 'prepare study'",
+    "benchmark:report": "vitest run --config benchmark/vitest.config.ts -t 'score study'"
   },
   "dependencies": {
     "dexie": "^4.4.7",
