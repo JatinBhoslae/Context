@@ -110,4 +110,96 @@ test.describe('ContextOS Chrome MV3 extension', () => {
       fs.rmSync(userDataDir, { recursive: true, force: true });
     }
   });
+
+  test('protects raw exports and restores a local session across browser pages', async () => {
+    test.setTimeout(60_000);
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'contextos-acceptance-'));
+    const context = await chromium.launchPersistentContext(userDataDir, {
+      channel: 'chromium', headless: true, acceptDownloads: true,
+      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+    });
+    try {
+      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker', { timeout: 15_000 });
+      const extensionId = new URL(worker.url()).host;
+      const workspace = await context.newPage();
+      await workspace.goto(`chrome-extension://${extensionId}/workspace.html`);
+      const compile = workspace.getByRole('button', { name: 'Compile Context' });
+      await expect(compile).toBeEnabled();
+      const password = 'acceptance-demo-password';
+      await workspace.getByLabel('Source Transcript / JSON').fill(`User: We will use React.\nUser: DB_PASSWORD="${password}"\nAssistant: Keep credentials private.`);
+      await workspace.getByLabel('Optional Next User Request').fill('Continue authentication.');
+      await compile.click();
+      const rawButton = workspace.getByRole('button', { name: 'Export Raw .json' });
+      await expect(rawButton).toBeVisible();
+      await expect(workspace.locator('pre').first()).toContainText('Continue authentication.');
+      await expect(workspace.locator('pre').first()).not.toContainText(password);
+
+      // Cancellation must not create raw-export metadata.
+      workspace.once('dialog', (dialog) => { void dialog.dismiss(); });
+      await rawButton.click();
+      await expect(workspace.getByRole('region', { name: 'raw JSON export metadata' })).toHaveCount(0);
+      const redactedDownloadPromise = workspace.waitForEvent('download');
+      await workspace.getByRole('button', { name: 'Export Redacted .json' }).click();
+      const redacted = await redactedDownloadPromise;
+      const redactedText = fs.readFileSync(await redacted.path(), 'utf8');
+      expect(redactedText).not.toContain(password);
+      expect(redactedText).toContain('Keep credentials private.');
+      await expect(workspace.getByRole('region', { name: 'redacted JSON export metadata' })).toBeVisible();
+      workspace.once('dialog', (dialog) => { void dialog.accept(); });
+      const rawDownloadPromise = workspace.waitForEvent('download');
+      await rawButton.click();
+      const raw = await rawDownloadPromise;
+      expect(fs.readFileSync(await raw.path(), 'utf8')).toContain(password);
+      await expect(workspace.getByRole('region', { name: 'raw JSON export metadata' })).toBeVisible();
+
+      await workspace.getByRole('button', { name: 'Manage saved sessions' }).click();
+      const title = workspace.getByLabel('Session title');
+      await title.fill('Backup acceptance');
+      await workspace.getByRole('button', { name: 'Create session', exact: true }).click();
+      await expect(workspace.getByText('Session created.', { exact: true })).toBeVisible();
+      workspace.once('dialog', (dialog) => { void dialog.accept(); });
+      await workspace.getByRole('button', { name: 'Add compiled conversation' }).click();
+      await expect(workspace.getByText('Conversation imported.', { exact: true })).toBeVisible();
+      workspace.once('dialog', (dialog) => { void dialog.accept(); });
+      const backupPromise = workspace.waitForEvent('download');
+      await workspace.getByRole('button', { name: 'Export raw backup' }).click();
+      const backup = await backupPromise;
+      const backupBytes = fs.readFileSync(await backup.path());
+      expect(backupBytes.toString('utf8')).toContain(password);
+      await expect(workspace.getByText('Raw backup download initiated.', { exact: true })).toBeVisible();
+
+      await workspace.reload();
+      await workspace.getByRole('button', { name: 'Manage saved sessions' }).click();
+      const saved = workspace.getByLabel('Saved session');
+      await saved.selectOption({ label: 'Backup acceptance (v2)' });
+      await workspace.getByLabel('Session title').fill('Renamed acceptance');
+      await workspace.getByRole('button', { name: 'Rename selected' }).click();
+      await expect(workspace.getByText('Session renamed.', { exact: true })).toBeVisible();
+      const restore = workspace.getByLabel('Restore raw backup', { exact: true });
+      const backupFile = { name: 'session.json', mimeType: 'application/json', buffer: backupBytes };
+      workspace.once('dialog', (dialog) => { void dialog.dismiss(); });
+      await restore.setInputFiles(backupFile);
+      await expect(workspace.getByText('Operation cancelled.', { exact: true })).toBeVisible();
+      await expect(saved.locator('option:checked')).toHaveText('Renamed acceptance (v3)');
+      // The default overwrite preference requires both confirmations.
+      workspace.once('dialog', (dialog) => {
+        workspace.once('dialog', (confirmation) => { void confirmation.accept(); });
+        void dialog.accept();
+      });
+      await restore.setInputFiles(backupFile);
+      await expect(workspace.getByText('Backup restored.', { exact: true })).toBeVisible();
+      await expect(saved.locator('option:checked')).toHaveText('Backup acceptance (v2)');
+      await workspace.getByLabel('Transfer type').selectOption('incremental-delta');
+      await workspace.getByLabel('Known destination version').fill('99');
+      await workspace.getByRole('button', { name: 'Generate session transfer' }).click();
+      await expect(workspace.getByText('Use a full-session transfer instead.', { exact: true })).toBeVisible();
+      await expect(workspace.getByRole('button', { name: 'Copy session context' })).toHaveCount(0);
+      await workspace.getByLabel('Known destination version').fill('1');
+      await workspace.getByRole('button', { name: 'Generate session transfer' }).click();
+      await expect(workspace.getByRole('button', { name: 'Copy session context' })).toBeEnabled();
+    } finally {
+      await context.close();
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    }
+  });
 });

@@ -5,10 +5,12 @@ import {
   generateTransferPackage,
   importConversationIntoSession,
 } from '../../core/session-state/sessionTeleportation';
-import { createSession, deleteSession } from '../../core/storage/sessionStore';
+import { computeContentHash } from '../../core/integrity/contentHash';
+import { countLocalTokens } from '../../core/tokenization/tokenManager';
+import { createSession, deleteSession, getSession } from '../../core/storage/sessionStore';
 
 describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
-  it('preserves all 7 messages, decisions, switches, preferences, deferred tasks, and working state across 3 sessions', async () => {
+  it('preserves all 7 messages, decisions, switches, preferences, deferred tasks, and working state across 3 source conversations', async () => {
     const session = await createSession('Web App Project');
 
     // 1. Initial conversation (3 messages)
@@ -73,13 +75,22 @@ describe('Section 35 — End-to-End Multi-Session Acceptance Scenario', () => {
     );
     expect(deployTask).toBeDefined();
 
-    expect(s3.checkpoints.length).toBeGreaterThan(0);
+    expect(s3.checkpoints).toHaveLength(3);
+    expect(s3.versionHistory).toHaveLength(4);
+    expect(s3.version).toBe(s2.version + 1);
+    expect(new Set(s3.messages.map((message) => message.id)).size).toBe(7);
+    expect(await getSession(s3.sessionId)).toEqual(s3);
 
     const transfer = await generateTransferPackage(s3, 'full-session');
     expect(transfer.prompt).toContain('CRP v1.0');
     expect(transfer.prompt).toContain('Vue');
     expect(transfer.prompt).toContain('PostgreSQL');
     expect(transfer.prompt).toContain('Authentication is fixed and verified.');
+
+    expect(transfer.compilation?.contentIntegrityHash).toBe(await computeContentHash(transfer.prompt));
+    expect(transfer.compilation?.tokenEstimate).toBe(countLocalTokens(transfer.prompt));
+    expect(transfer.compilation?.includedMessageIds).toEqual(s3.messages.map((message) => message.id));
+    expect(await importConversationIntoSession(s3.sessionId, conv3.cir)).toEqual(s3);
 
     await deleteSession(s3.sessionId);
   });

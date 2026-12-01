@@ -70,3 +70,10 @@
 - Retain a projected ChatGPT source from the captured visible-message records, not original JSON bytes; omit recognized internal/hidden payloads and opaque provider message metadata. This changes raw-source fidelity by design. Existing persisted sessions and backups are not rewritten.
 - One service-worker queue serializes handoff claims; only a trusted Workspace runtime sender may claim. Strict UUIDs, size checks and a finite expiration protect the temporary handoff. Later creation cleans expired records; no background timer is promised.
 - Preserve independent saved strict-privacy and redaction preferences. Mandatory local-only and capture restrictions apply regardless; raw export confirmations remain independent.
+
+## Batch 4 — Acceptance integrity boundaries
+
+- Check incoming CIR integrity outside the IndexedDB transaction and verify restored message hashes before the atomic replacement check. Hashing inside a Dexie transaction risks premature transaction closure during WebCrypto waits.
+- Reject cyclic parent and revision graphs using iterative linear traversal. Verify plain-text, Markdown, code and artifact block hashes using the existing CIR builder's encoding; other block types do not have an established hash recipe here.
+- Do not change the existing backup schema or claim authenticity from unkeyed hashes. Do not silently rewrite imported data or reset stored sessions on a failed check.
+- Keep the previous `CRP v1.0` contract and explicit selected-text workflow. Final acceptance coverage is not a substitute for real model evaluation or permission to enable automatic provider extraction.

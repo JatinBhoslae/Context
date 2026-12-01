@@ -18,6 +18,7 @@ import {
   PRIVACY_DETECTION_DISCLAIMER,
 } from '../privacy/privacyEngine';
 import { getSession, saveSession, sessionDb } from '../storage/sessionStore';
+import { validateConversationIntegrity, validateMessageIntegrity } from '../integrity/integrityValidator';
 import { resolveTokenBudget } from '../tokenization/tokenManager';
 import { buildSessionStateAndCheckpoint } from './sessionStateEngine';
 
@@ -26,7 +27,10 @@ export async function importConversationIntoSession(
   incomingCir: Conversation,
   branchId = 'main',
 ): Promise<LogicalSession> {
-  return sessionDb.transaction('rw', sessionDb.sessions, () => importConversationRecord(sessionId, incomingCir, branchId));
+  const snapshot = structuredClone(incomingCir);
+  const integrity = await validateConversationIntegrity(snapshot);
+  if (!integrity.report.valid) throw new Error('Conversation failed integrity validation. No session was changed.');
+  return sessionDb.transaction('rw', sessionDb.sessions, () => importConversationRecord(sessionId, snapshot, branchId));
 }
 
 async function importConversationRecord(sessionId: string, incomingCir: Conversation, branchId: string): Promise<LogicalSession> {
@@ -375,6 +379,11 @@ export async function generateTransferPackage(
       delta: null,
       warnings,
     };
+  }
+
+  const messageValidation = await validateMessageIntegrity(session.messages);
+  if (messageValidation.issues.some((issue) => issue.severity === 'error')) {
+    throw new Error('Stored session failed message integrity validation. No transfer was generated.');
   }
 
   const preparedDelta = latestDelta === null

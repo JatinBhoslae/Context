@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { validateMessageIntegrity } from '../integrity/integrityValidator';
 import { logicalSessionSchema } from '../../schemas/session';
 import { SESSION_PACKAGE_VERSION, type LogicalSession } from '../../types/session';
 
@@ -143,6 +144,14 @@ export async function importSessionPackage(
   options: { replaceExisting?: boolean; expectedExistingVersion?: number; expectedExistingUpdatedAt?: string } = {},
 ): Promise<LogicalSession> {
   const parsed = parseSessionPackage(json);
+  // Verify before the transaction: WebCrypto awaits can close an IndexedDB transaction.
+  const validation = await validateMessageIntegrity(parsed.messages);
+  if (validation.issues.some((issue) => issue.severity === 'error') ||
+      parsed.messages.some((message, index) => message.orderIndex !== index) ||
+      parsed.deltas.some((delta) => delta.sessionId !== parsed.sessionId ||
+        delta.baseSessionVersion >= delta.targetSessionVersion || delta.targetSessionVersion > parsed.version)) {
+    throw new Error('Session backup failed integrity validation. No session was changed.');
+  }
   return sessionDb.transaction('rw', sessionDb.sessions, async () => {
     const existing = await getSession(parsed.sessionId);
     if (existing) {

@@ -32,3 +32,21 @@ ContextOS is a local-first conversational context reconstruction and transfer en
   1. Compact Popup with generated `CRP v1.0` context.
   2. Workspace view with Session Teleportation and Context DNA inspection.
   3. Options page showing local-first privacy & token budget settings.
+
+## 6. Release-candidate verification gate (Batch 4)
+
+Do not mark a gate complete until the corresponding check has actually been run on the final source/build.
+
+- [ ] `npm run typecheck` and `npm run lint` pass with no errors (record warnings).
+- [ ] `npm test` passes; record count, commit and date.
+- [ ] `npm run build` and `npm run test:e2e` pass (two installed-browser scenarios).
+- [ ] `python3 scripts/check_release.py` passes; record total bytes, largest JS chunk and artifact fingerprint.
+- [ ] Manually verify selected-text menu on a permitted local test page; review-first Workspace source, partial-capture notice, and consumed handoff cannot replay.
+- [ ] Verify clipboard/export confirmation, safe reset/delete, backup restore cancellation, redacted reports and stale transfer fallback.
+- [ ] Verify light/dark/system theme, keyboard navigation, focus visibility, zoom/reflow and labels with assistive technology; record defects.
+- [ ] Test representative short and large supported sources; record latency and budget warnings. Do not infer latency from bundle size.
+- [ ] Review current known issues, capture policy, privacy policy and permissions before publication. No automatic provider extraction or claims of guaranteed model continuity.
+- [ ] Record benchmark evaluation separately. No empirical performance score without actual destination responses and scoring.
+- [ ] `npm run zip`; inspect the release archive and verify the intended extension version/listing/screenshot requirements.
+
+A passed static manifest check is not a security certification. A successful test suite does not establish every Phase 14 requirement as complete.

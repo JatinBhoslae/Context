@@ -41,12 +41,12 @@ export default function SessionManager({ settings, conversation, disabled, nextR
     return () => { cancelled = true; };
   }, []);
 
-  async function run(action: () => Promise<void>, success: string, invalidate = true): Promise<void> {
+  async function run(action: () => Promise<void> | Promise<boolean>, success: string, invalidate = true): Promise<void> {
     if (busy || lock.current) return;
     lock.current = true;
     setWorking(true); setError(null); setNotice(null);
     if (invalidate) setTransfer(null);
-    try { await action(); setNotice(success); }
+    try { const completed = await action(); setNotice(completed === false ? 'Operation cancelled.' : success); }
     catch { setError('Session operation failed. Refresh the list and check the input.'); }
     finally { lock.current = false; setWorking(false); }
   }
@@ -70,21 +70,22 @@ export default function SessionManager({ settings, conversation, disabled, nextR
     return selected;
   }
 
-  async function restoreBackup(file: File): Promise<void> {
+  async function restoreBackup(file: File): Promise<boolean> {
     if (!/\.json$/i.test(file.name) || file.size > 32 * 1024 * 1024) throw new Error('Invalid backup file.');
     const raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
     const incoming = parseSessionPackage(raw);
     const existing = await getSession(incoming.sessionId);
     if (existing) {
       // A separate explicit decision is required even when extra confirmations are disabled.
-      if (!window.confirm('A local session with this ID exists. Replace it with the selected backup? This may discard newer work.')) return;
-      if (settings.confirmBeforeOverwrite && !window.confirm('Confirm replacement of the existing local session.')) return;
+      if (!window.confirm('A local session with this ID exists. Replace it with the selected backup? This may discard newer work.')) return false;
+      if (settings.confirmBeforeOverwrite && !window.confirm('Confirm replacement of the existing local session.')) return false;
       await importSessionPackage(raw, { replaceExisting: true, expectedExistingVersion: existing.version, expectedExistingUpdatedAt: existing.updatedAt });
     } else {
-      if (!window.confirm('Restore this raw local backup? It may contain sensitive conversation data.')) return;
+      if (!window.confirm('Restore this raw local backup? It may contain sensitive conversation data.')) return false;
       await importSessionPackage(raw);
     }
     await refresh(incoming.sessionId);
+    return true;
   }
 
   return <div className="space-y-3 pt-3 text-xs" aria-label="Session management" aria-busy={busy}>
@@ -120,7 +121,7 @@ export default function SessionManager({ settings, conversation, disabled, nextR
         downloadLocalText(JSON.stringify({ kind: 'redacted-session-report', disclaimer: filtered.disclaimer, data: JSON.parse(filtered.json) as unknown }, null, 2), 'contextos-session-redacted-report.json', 'application/json');
       }, 'Redacted report download initiated. Review before sharing.', false)}>Export redacted report (not a backup)</button>
     </div>
-    <label className="block">Restore raw backup <input aria-label="Restore raw backup" type="file" accept=".json" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void run(() => restoreBackup(file), 'Backup import operation finished.'); }} /></label>
+    <label className="block">Restore raw backup <input aria-label="Restore raw backup" type="file" accept=".json" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void run(() => restoreBackup(file), 'Backup restored.'); }} /></label>
     {selected ? <>
       <details><summary>Version history ({selected.versionHistory.length})</summary><ol className="max-h-48 overflow-auto space-y-1 mt-2">{selected.versionHistory.map((record) => <li key={record.version}>v{record.version} · {record.summary} · {record.messageCount} messages · {record.createdAt}</li>)}</ol></details>
       <details><summary>Sources ({selected.sourceConnections.length})</summary><ul>{selected.sourceConnections.map((item) => <li key={item.connectionId}>{item.platform} · {item.sourceConversationId ?? 'Unknown source'} · {item.branchId}</li>)}</ul></details>

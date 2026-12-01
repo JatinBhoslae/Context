@@ -34,3 +34,7 @@ Historical limitations: logical session identity/version checks do not establish
 - ChatGPT retained source is now a visible-message projection, not the original export bytes. The source file itself is untouched. Previous saved sessions/raw exports are not retroactively sanitized. Generic imports and explicitly supplied raw source may contain sensitive information, so review and mandatory raw export confirmations remain important.
 - Automatic third-party DOM extraction remains disabled until provider authorization and adapter validation are established; see [CAPTURE_POLICY.md](CAPTURE_POLICY.md). Native context-menu use is not a blanket assurance of permission on all websites.
 - Browser event registration, permission changes, native menu operation and full regression tests remain unverified in the preparation environment.
+
+## Acceptance candidate integrity gates
+
+Before session restore, verify the schema and known message/block hashes, message order, parent/revision relationships, and delta session/version bounds. Incoming CIR is checked before a session import, and compatible transfer generation checks stored message integrity. These checks detect supported accidental corruption, not adversarially recomputed hashes, and do not authenticate derived state, arbitrary metadata or destination identity. A rejected backup does not overwrite the existing session. `scripts/check_release.py` checks the built manifest and reports file sizes; it is not a penetration test.

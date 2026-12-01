@@ -51,3 +51,7 @@ npm run build        # Build production Chrome MV3 bundle
 npm run zip          # Package .output/contextos-0.1.0-chrome.zip
 npm run test:e2e     # Run Playwright Chrome MV3 E2E test
 ```
+
+### Release candidate verification
+
+After building, run `python3 scripts/check_release.py` for local manifest and artifact-size inspection. Run the unit/integration and Chrome E2E suites and follow [the release checklist](docs/RELEASE_CHECKLIST.md) before distribution. See [current limitations](docs/KNOWN_ISSUES.md); the benchmark remains unevaluated against real destination models.

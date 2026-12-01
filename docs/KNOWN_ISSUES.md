@@ -1,25 +1,16 @@
-# Known Issues (Phase 13 Audit)
+# Current Known Issues — acceptance candidate
 
-1. **P0 — Session Transfer Stubs**: `exportSessionTransfer` in `core/session-state/sessionTeleportation.ts` returns counts/summaries instead of full compiled `CRP v1.0` prompts or structured deltas.
-2. **P0 — DNA Overwrite on Re-import**: `importConversationIntoSession` replaces `session.currentContextDna` with the incoming conversation's DNA instead of merging.
-3. **P0 — Unforwarded Token Budget**: _Fixed in Phase 14A_ (`runContextOSPipeline` now forwards `destinationLimitTokens` minus reserved output budget into `compileContextPrompt`).
-4. **P0 — Redaction After Integrity Hash**: _Fixed in Phase 14A_ (`contentIntegrityHash` is now computed on `finalPrompt` after redaction).
-5. **P1 — Unstable CIR IDs**: _Fixed in Phase 14A_ (`cirBuilder.ts` now derives deterministic SHA-256 IDs for messages, versions, blocks, attachments, and citations).
-6. **P1 — Decision & Task State Heuristics**: `decisionLedger.ts` and `conversationStateEngine.ts` have false positives on questions, numbered explanations, and task completion targets.
-7. **P1 — Non-Temporal Reference Resolution**: `referenceResolver.ts` resolves references against final state rather than state at the reference's message index.
-8. **P1 — Disconnected UI Workflows**: Popup lacks file import; Workspace lacks full session version history and option wiring.
-9. **P2 — Unevaluated Benchmark**: CCB framework is implemented and unit-tested, but has not been evaluated against live destination AI models.
+Baseline: `6e14b73031891ff16edf2f48da7494443deb3c63`. Developer reported 413 passing tests; production build and Chrome E2E output for that baseline were not supplied. Earlier Phase 13 stubs, unforwarded budgets, disconnected imports and marker-only suppression have received corrective implementations. This list describes remaining limits rather than treating those historic issues as still unimplemented.
 
+| Area | Remaining limitation |
+|---|---|
+| Capture | Official file/paste and explicit selected text only; automatic provider DOM extraction remains disabled. Native context-menu action requires a manual permitted-page check. |
+| Data integrity | Backup and transfer message validation checks known hashes, structure and graph cycles; hashes are not signatures. Some derived records, arbitrary metadata and uncommon content-block formats are not authenticated or independently recomputed. |
+| Privacy | Pattern-based redaction is heuristic; raw backups retain original permitted conversation data. Previously persisted backups are not retrospectively sanitized. |
+| Sessions | Numeric destination base version is not authenticated identity. True branch isolation, ancestry-aware merge, restorable historical snapshots and complete record-level removal/error-resolution deltas remain open. |
+| Intelligence | Local English-oriented heuristics can miss or misclassify facts, tasks, decisions and references; no guarantee of identical continuation. |
+| Protocol | CRP v1.0 remains the implemented format. CRP 2.0 and persistent verified package recognition are deferred. |
+| Performance | The last measured build before Batch 3 included a roughly 1.08 MB shared session-state chunk. Batch 4 adds artifact measurement, not a demonstrated bundle reduction. Large-conversation latency and accessibility audits remain pending. |
+| Evaluation | Benchmark framework is implemented but real destination-model evaluation is pending. |
 
-## Milestone 8B–8G follow-up
-
-Application source integration has been prepared but not executed against the complete dependency tree. True branch-scoped conflict resolution, historical reconstruction, destination-base identity, raw import metadata boundaries, CRP envelope correctness and performance/accessibility measurement remain open. Source handoffs have a logical expiry, not guaranteed immediate memory cleanup. The older Phase 13 observations above are historical and may not reflect all corrective work since that audit.
-
-## Core correctness follow-up
-
-The new batch is source-prepared with 16 regression cases, not yet fully verified. Explicitly associated text revisions depend on stable turn positions. Local legacy derived IDs may change when recomputed. History replay is bounded and uses current captured active revisions, not restorable historical snapshots. Branch previews are attribution-aware but do not apply or reconstruct full ancestry. Session-wide transfers still use CRP v1.0 and numeric base-version compatibility. Automatic verified prompt registration, record removals/error-resolution deltas, strict branch isolation, robust non-English extraction, reversible protocol boundaries and broader acceptance testing remain open.
-
-
-## Batch 3 follow-up
-
-Automatic third-party DOM capture remains disabled pending provider permission. Selected text can omit role labels, formatting, attachments and earlier turns. The ChatGPT projection excludes recognized internal nodes but cannot guarantee all sensitive content is absent; historical backups/sessions are not retrospectively cleaned. Session-memory handoffs now serialize claims in the background worker, but expired abandoned records may persist until later cleanup or browser restart. Security and accessibility certification, true historical snapshots, CRP 2.0, branch-local reconstruction, authenticated transfer identity, large-bundle optimization and actual native menu verification remain open.
+Batch 4 adds integrity gates and acceptance coverage. It is not a claim that every remaining Phase 14 requirement is fulfilled. Run the release checklist and review the current completion matrix before publication.
