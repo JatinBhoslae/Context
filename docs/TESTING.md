@@ -35,3 +35,12 @@ Manually verify keyboard navigation, light/dark/system across all three pages, b
 `npx vitest run tests/unit/coreCorrectness.test.ts tests/unit/sessionTeleportation.test.ts tests/unit/phase14bRegressions.test.ts tests/unit/phase14cRegressions.test.ts tests/unit/sessionStateAndReferences.test.ts tests/unit/focusedBudget.test.ts tests/unit/contextCompiler.test.ts`
 
 The 16 new regression cases cover source identity and revision reactivation, canonical update IDs, collision avoidance, exact-known prompt handling, versioned evidence, integrity reference validation, task delta changes, earlier-state references, artifact attribution, explicit decisions and supersession timing, false completion, metadata compilation, scoped branch preview and checkpoint state. Full-suite expected count is 399 in 33 files (prior verified 383 + 16 new). Run full typecheck, lint, tests, build and E2E before committing. Limited core smoke checks passed, but npm dependencies were not available in the preparation environment; do not substitute those checks for the actual Vitest/Playwright results.
+
+
+## Batch 3 verification
+
+`npx vitest run tests/unit/selectionCapture.test.ts tests/unit/importers.test.ts tests/integration/runtimeMessaging.test.ts`
+
+Ten new selected-text/privacy/storage cases and four new runtime handoff tests bring the expected suite to 413 tests in 34 files, based on the verified 399/33 baseline. The full Chrome test additionally checks declared permissions, absence of host/content-script permissions, and actual Popup-to-Workspace single-use handoff through the background worker. Playwright does not verify the native browser context-menu UI: reload the extension, use a local/owned or otherwise permitted HTTP(S) test page, highlight non-editable main-frame text, choose **Send selected text to ContextOS**, confirm review text and incomplete-capture warning, compile, and reload the Workspace to verify no source is restored. Verify editable fields, incognito and invalid input fail safely. Do not test against a service in a manner its terms disallow.
+
+Run the entire `npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:e2e`. The preparation environment could not install dependencies; these commands have not been reported as passing for this batch.

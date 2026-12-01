@@ -144,14 +144,10 @@ export function importGenericJson(input: CaptureInput): CaptureResult {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(trimmed);
-  } catch (error) {
+  } catch {
     return {
       ok: false,
-      error: {
-        code: 'MALFORMED_JSON',
-        message:
-          error instanceof Error ? `Malformed JSON: ${error.message}` : 'Input is malformed JSON.',
-      },
+      error: { code: 'MALFORMED_JSON', message: 'Input is malformed JSON.' },
     };
   }
 

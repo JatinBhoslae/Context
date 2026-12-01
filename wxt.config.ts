@@ -11,7 +11,7 @@ export default defineConfig({
     short_name: 'ContextOS',
     description:
       'Local-first AI conversation continuity engine for transferring conversational state across AI platforms.',
-    permissions: ['storage'],
+    permissions: ['storage', 'contextMenus'],
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self';",
     },

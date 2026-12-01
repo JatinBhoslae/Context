@@ -40,3 +40,8 @@
 | `templates/`            | Portable context prompt templates                                                  | Reserved (`.gitkeep`)   |
 | `tests/`                | `fixtures/`, `unit/`, `integration/`, `e2e/` test suites                           | Implemented             |
 | `docs/`                 | Persistent engineering documentation                                               | Implemented             |
+
+
+## Batch 3 selection and handoff architecture
+
+Browser native selection menu → `utils/selectionCapture.ts` (validate browser-provided selected text) → `utils/workspaceHandoff.ts` / `utils/handoffStore.ts` (bounded session-memory record, opaque UUID) → Workspace → typed `TAKE_WORKSPACE_SOURCE` → `utils/backgroundHandler.ts` (sender/path/frame checks) → serialized `claimHandoff` (remove before returning) → editable source review → existing production compilation pipeline. No provider DOM adapter is enabled. `user-selection` is a distinct capture method and always routes to the text importer, not inferred structured JSON or provider identity.

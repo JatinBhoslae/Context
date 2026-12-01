@@ -25,6 +25,7 @@ export const CaptureMethodSchema = z.enum([
   'file-import',
   'text-paste',
   'html-conversion',
+  'user-selection',
   'authorized-dom',
 ]);
 

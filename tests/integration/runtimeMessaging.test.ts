@@ -979,3 +979,59 @@ describe(
     );
   },
 );
+
+// Handoff claims must use the same real, authorized runtime listener as settings.
+describe('Workspace handoff authorization and single consumption', () => {
+  const prefix = 'contextos.handoff.';
+  const token = '12345678-1234-4123-8123-123456789abc';
+  const key = prefix + token;
+  const source = { rawContent: 'User: handoff fixture', captureMethod: 'text-paste' };
+  const request = { type: 'TAKE_WORKSPACE_SOURCE', token };
+
+  async function seed(expiresAt = Date.now() + 60_000): Promise<void> {
+    await browser.storage.session.set({ [key]: { source, expiresAt } });
+  }
+
+  it('allows only Workspace to redeem the token, then rejects replay', async () => {
+    await seed();
+    await expectUnauthorized(request, trustedSender('/popup.html'));
+    await expectUnauthorized(request, trustedSender('/options.html'));
+    await expectUnauthorized(request, { ...trustedSender('/workspace.html'), frameId: 1 });
+    expect(await dispatchRuntimeMessage(request, trustedSender('/workspace.html'))).toEqual({ ok: true, type: 'WORKSPACE_SOURCE', data: source });
+    expect(await dispatchRuntimeMessage(request, trustedSender('/workspace.html'))).toMatchObject({ ok: false, error: { code: 'UNAVAILABLE' } });
+    expect((await browser.storage.session.get(key))[key]).toBeUndefined();
+  });
+
+  it('serializes overlapping redemption attempts so exactly one receives source', async () => {
+    await seed();
+    const results = await Promise.all([
+      dispatchRuntimeMessage(request, trustedSender('/workspace.html')),
+      dispatchRuntimeMessage(request, trustedSender('/workspace.html')),
+    ]);
+    const parsed = results.map((result) => RuntimeResponseSchema.parse(result));
+    expect(parsed.filter((result) => result.ok && result.type === 'WORKSPACE_SOURCE')).toHaveLength(1);
+    expect(parsed.filter((result) => !result.ok && result.error.code === 'UNAVAILABLE')).toHaveLength(1);
+  });
+
+  it('deletes expired or malformed records without returning their source', async () => {
+    for (const record of [
+      { source, expiresAt: Date.now() - 1 },
+      { source, expiresAt: Date.now() + 600_000 },
+      { source: { rawContent: 'SECRET_FIXTURE', captureMethod: 'authorized-dom' }, expiresAt: Date.now() + 60_000 },
+      { source, expiresAt: 'bad-expiry' },
+    ]) {
+      await browser.storage.session.set({ [key]: record });
+      const result = await dispatchRuntimeMessage(request, trustedSender('/workspace.html'));
+      expect(result).toEqual({ ok: false, error: { code: 'UNAVAILABLE', message: 'Workspace handoff unavailable.' } });
+      expect((await browser.storage.session.get(key))[key]).toBeUndefined();
+    }
+  });
+
+  it('rejects malformed tokens and forged extra request fields without consuming a valid handoff', async () => {
+    await seed();
+    for (const invalid of [{ ...request, token: 'not-a-token' }, { ...request, source: { rawContent: 'forged' } }]) {
+      expect(await dispatchRuntimeMessage(invalid, trustedSender('/workspace.html'))).toEqual(INVALID_REQUEST_RESPONSE);
+    }
+    expect(await dispatchRuntimeMessage(request, trustedSender('/workspace.html'))).toMatchObject({ ok: true, type: 'WORKSPACE_SOURCE' });
+  });
+});

@@ -1,3 +1,4 @@
+import { claimHandoff } from './handoffStore';
 
 import { browser } from 'wxt/browser';
 
@@ -307,6 +308,14 @@ export async function handleRuntimeMessage(
         };
       }
 
+      case 'TAKE_WORKSPACE_SOURCE': {
+        try {
+          const source = await claimHandoff(request.token);
+          return { ok: true, type: 'WORKSPACE_SOURCE', data: source };
+        } catch {
+          return { ok: false, error: { code: 'UNAVAILABLE', message: 'Workspace handoff unavailable.' } };
+        }
+      }
       case 'RESET_SETTINGS': {
         const reset =
           await resetSettings();
@@ -368,6 +377,16 @@ export function registerRuntimeMessageListener():
         );
 
         // Response was sent synchronously.
+        return false;
+      }
+
+      // A handoff token is not a general-purpose settings credential.
+      // Only the top-level trusted Workspace page may redeem one.
+      if (typeof message === 'object' && message !== null &&
+        'type' in message && message.type === 'TAKE_WORKSPACE_SOURCE' &&
+        (sender.url === undefined || new URL(sender.url).pathname !== '/workspace.html' ||
+          (sender.frameId !== undefined && sender.frameId !== 0))) {
+        sendResponse(unauthorizedSenderResponse());
         return false;
       }
 

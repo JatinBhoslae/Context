@@ -17,7 +17,7 @@ export type CaptureSourceType =
   | 'html-fragment'
   | 'live-dom';
 
-export type CaptureMethod = 'file-import' | 'text-paste' | 'html-conversion' | 'authorized-dom';
+export type CaptureMethod = 'file-import' | 'text-paste' | 'html-conversion' | 'user-selection' | 'authorized-dom';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool' | 'unknown';
 

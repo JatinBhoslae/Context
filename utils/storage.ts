@@ -162,13 +162,11 @@ export async function loadSettings():
 export function saveSettings(
   partial: PartialExtensionSettings,
 ): Promise<ResolvedExtensionSettings> {
+  // Snapshot the caller payload immediately; queued writes must not observe
+  // later mutations to the original object.
+  const parsedPartial = PartialExtensionSettingsSchema.safeParse(partial);
   return enqueueSettingsWrite(
     async () => {
-      const parsedPartial =
-        PartialExtensionSettingsSchema.safeParse(
-          partial,
-        );
-
       if (!parsedPartial.success) {
         throw new SettingsStorageError(
           'Invalid settings update payload.',

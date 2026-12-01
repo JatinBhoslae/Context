@@ -1,6 +1,7 @@
 import { openWorkspaceWithSource } from '../../utils/workspaceHandoff';
 import { CaptureImporter } from '../../components/CaptureImporter';
-import { CompilationControls, createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../components/CompilationControls';
+import { CompilationControls } from '../../components/CompilationControls';
+import { createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../utils/budgetDraft';
 import { useCompilationPreferences } from '../../utils/useCompilationPreferences';
 import { buildPipelineOptions } from '../../utils/compilationSettings';
 import type { CaptureInput } from '../../types/capture';
@@ -219,7 +220,7 @@ export function App() {
 
   async function handleSourceHandoff() {
     if (busy || operationInProgress.current || !rawInput.trim()) return;
-    if (!window.confirm('Send the selected raw conversation to Workspace using temporary browser-session storage? It may contain private data. Unopened handoffs expire after five minutes and may remain in browser-session memory until consumed or browser restart.')) return;
+    if (!window.confirm('Send the selected raw conversation to Workspace using temporary browser-session storage? It may contain private data. Unopened handoffs expire after five minutes and may remain in browser-session memory until consumed, a later handoff cleans up expired records, or browser restart.')) return;
     operationInProgress.current = true;
     setIsCopying(true);
     setErrorMessage(null);
@@ -323,6 +324,7 @@ export function App() {
           rows={5}
           className="w-full rounded-md bg-zinc-900 border border-zinc-800 p-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
         />
+        <p className="text-xs text-zinc-400">For a permitted conversation, select the text you want to transfer, right-click and choose Send selected text to ContextOS. Workspace opens for review. Official exports and paste are also supported.</p>
         <CaptureImporter source={source} disabled={busy} onReadingChange={(reading) => {
           operationInProgress.current = reading; setSourceReading(reading); if (reading) invalidateResult();
         }} onChange={(value) => { setSource(value); invalidateResult(); }} />

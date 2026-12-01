@@ -4,15 +4,15 @@
 
 1. **Local-First Execution**: All extension logic runs locally inside Chrome MV3 extension pages and the background service worker. No backend server, cloud database, or external AI API is used.
 2. **Minimal Permissions**:
-   - Current Manifest V3 permissions: `["storage"]` only.
+   - Declared Manifest V3 permissions: `["storage", "contextMenus"]`. The additional permission is solely for the explicit selected-text context-menu command.
    - Host permissions: None (`host_permissions` omitted).
-   - No `<all_urls>`, `cookies`, `webRequest`, or background tab polling.
+   - No `<all_urls>` host grants, `cookies`, `webRequest`, `tabs`, `scripting`, `activeTab`, or background tab polling.
 3. **Strict Content Security Policy**:
    - `extension_pages`: `"script-src 'self'; object-src 'self';"`
    - No remote executable scripts, `eval`, or `unsafe-inline` scripts.
 4. **No Credential or Hidden Instruction Harvesting**:
    - ContextOS is prohibited from reading authentication cookies, session tokens, localStorage/sessionStorage auth secrets, or hidden internal platform system prompts.
-   - `importers/chatgptExportImporter.ts` explicitly skips nodes marked `is_visually_hidden_from_conversation: true` and records `HIDDEN_SYSTEM_NODE_SKIPPED` without capturing hidden internal instructions.
+   - `importers/chatgptExportImporter.ts` omits recognized internal/hidden nodes (explicit hidden flag, system/developer role, analysis channel, thoughts content type) from normalized turns and the retained source projection; arbitrary message metadata is not copied. This is a bounded heuristic/structural filter, not proof that all sensitive content is excluded.
 5. **Runtime Boundary Validation**:
    - All messages received by the background service worker (`handleRuntimeMessage`) and all records read from `chrome.storage.local` (`loadSettings`) are validated at runtime with Zod (`schemas/extension.ts`).
    - Corrupted storage records fail explicitly with `SettingsStorageError` / `STORAGE_ERROR` rather than silently coercing invalid state.
@@ -20,8 +20,17 @@
    - When conversation capture and preview rendering are introduced in later phases, captured DOM/HTML content must be sanitized and rendered safely without `dangerouslySetInnerHTML` or script execution.
 
 
-## Milestone 8 integration boundaries (unverified batch)
+## Milestone 8 integration boundaries (historical checkpoint)
 
 All imports, session backups, prompts and handoff data remain local. File reads accept supported extensions, UTF-8 and bounded size. Multi-conversation export selection isolates the selected envelope before capture. Raw source remains sensitive, including original imported metadata. No guarantee of exhaustive secret detection. Session backup replacement is explicit and checks the existing version/timestamp within a transaction. Raw backup restore/export and unredacted clipboard/transfer exports require review. Redacted session reports cannot be restored as canonical backups. Session storage handoff uses an opaque URL token and logical expiration; remove on consumption; abandoned data may remain in browser-session memory. Browser page authorization and no-host-permission policy are unchanged.
 
-Limitations: logical session identity/version checks do not establish destination authenticity; no security certification; cross-context handoff consumption is not an atomic claim; branch correctness is not established.
+Historical limitations: logical session identity/version checks do not establish destination authenticity; no security certification; branch correctness is not established. The new selection batch introduces serialized redemption through the background worker as described below.
+
+
+## Batch 3 — selected text and local handoff security (source prepared)
+
+- The browser context-menu event supplies the explicitly selected text. No content scripts, page DOM traversal, cookies, site storage, background browsing, private API requests, automatic clipboard reads or AI-provider network requests are added. Editable fields, subframes and incognito selections are refused by this path. URL is checked only for the permitted HTTP(S) scheme; page URL, title, tab ID and provider identity are not stored in the selected-text source.
+- Only a trusted top-level Workspace runtime sender may redeem a handoff UUID. The background worker serializes claims and removes the record before returning validated content. Tokens have five-minute logical expiration and each serialized source is limited to 1 MiB. Expired/invalid records are cleaned on a later creation or redemption; this is not guaranteed timed deletion. The token is not cryptographic destination authentication, and a trusted extension page with direct session storage access remains trusted.
+- ChatGPT retained source is now a visible-message projection, not the original export bytes. The source file itself is untouched. Previous saved sessions/raw exports are not retroactively sanitized. Generic imports and explicitly supplied raw source may contain sensitive information, so review and mandatory raw export confirmations remain important.
+- Automatic third-party DOM extraction remains disabled until provider authorization and adapter validation are established; see [CAPTURE_POLICY.md](CAPTURE_POLICY.md). Native context-menu use is not a blanket assurance of permission on all websites.
+- Browser event registration, permission changes, native menu operation and full regression tests remain unverified in the preparation environment.

@@ -1073,7 +1073,7 @@ export default function App(): ReactElement {
             >
               <div className="space-y-1 text-xs text-slate-400">
                 <p>
-                  Manifest permissions: storage
+                  Manifest permissions: storage, contextMenus
                 </p>
 
                 <p>

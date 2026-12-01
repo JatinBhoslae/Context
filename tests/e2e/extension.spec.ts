@@ -29,6 +29,11 @@ test.describe('ContextOS Chrome MV3 extension', () => {
         serviceWorker = await context.waitForEvent('serviceworker', { timeout: 15_000 });
       }
 
+      const manifest: unknown = JSON.parse(fs.readFileSync(path.join(EXTENSION_PATH, 'manifest.json'), 'utf8'));
+      expect(manifest).toHaveProperty('permissions', ['storage', 'contextMenus']);
+      expect(manifest).not.toHaveProperty('host_permissions');
+      expect(manifest).not.toHaveProperty('content_scripts');
+
       const extensionUrl = new URL(serviceWorker.url());
       const extensionId = extensionUrl.host;
       expect(extensionId).toBeTruthy();
@@ -73,6 +78,18 @@ test.describe('ContextOS Chrome MV3 extension', () => {
       await popupPage.getByLabel('Select conversation').selectOption('1');
       await popupPage.getByRole('button', { name: 'Generate Context' }).click();
       await expect(popupPage.getByRole('region', { name: 'Capture Result' })).toContainText('Title: Second');
+      const handoffText = 'User: Handoff source in Chrome.\nAssistant: Ready for review.';
+      await popupPage.getByPlaceholder(/Paste conversation transcript/i).fill(handoffText);
+      popupPage.once('dialog', (dialog) => { void dialog.accept(); });
+      const handoffPagePromise = context.waitForEvent('page');
+      await popupPage.getByRole('button', { name: 'Send source to Workspace' }).click();
+      const handoffPage = await handoffPagePromise;
+      await expect(handoffPage.getByLabel('Source Transcript / JSON')).toHaveValue(handoffText);
+      await expect(handoffPage.getByRole('button', { name: 'Compile Context' })).toBeEnabled();
+      await handoffPage.reload();
+      await expect(handoffPage.getByLabel('Source Transcript / JSON')).toHaveValue('');
+      await handoffPage.close();
+
       const workspace = await context.newPage();
       await workspace.goto(`chrome-extension://${extensionId}/workspace.html`);
       await expect(workspace.getByRole('button', { name: 'Compile Context' })).toBeEnabled();

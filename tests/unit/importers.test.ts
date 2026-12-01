@@ -111,7 +111,8 @@ describe('Conversation importers and edge cases', () => {
     const conv = result.conversation;
     expect(conv.platform).toBe('chatgpt');
     expect(conv.title).toBe('Branched Architecture Review');
-    expect(conv.rawSource).toBe(CHATGPT_BRANCHED_AND_ATTACHMENTS_EXPORT);
+    expect(conv.rawSource).toContain('contextos-retained-chatgpt-source-v1');
+    expect(conv.rawSource).not.toContain('SECRET_SYSTEM_PROMPT');
     // Hidden system node MUST NOT be extracted.
     expect(conv.messages.some((m) => m.content.includes('SECRET_SYSTEM_PROMPT'))).toBe(false);
     expect(conv.completeness.warnings.some((w) => w.code === 'HIDDEN_SYSTEM_NODE_SKIPPED')).toBe(

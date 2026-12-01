@@ -38,6 +38,7 @@ export function getConversationChoices(raw: string): ConversationChoice[] {
 
 /** Isolate the chosen envelope before adapter detection or raw-source retention. */
 export function isolateConversation(input: CaptureInput): CaptureInput {
+  if (input.captureMethod === 'user-selection') return input;
   const entries = getEntries(input.rawContent);
   if (!entries || entries.length < 2) return input;
   const index = input.conversationId !== undefined

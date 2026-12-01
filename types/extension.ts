@@ -1,3 +1,4 @@
+import type { CaptureInput } from './capture';
 
 import type {
   CompilationMode,
@@ -159,6 +160,10 @@ export type RuntimeRequest =
   }
   | {
     type: 'RESET_SETTINGS';
+  }
+  | {
+    type: 'TAKE_WORKSPACE_SOURCE';
+    token: string;
   };
 
 /**
@@ -200,6 +205,11 @@ export type RuntimeResponse =
     type: 'SETTINGS';
 
     data: ExtensionSettings;
+  }
+  | {
+    ok: true;
+    type: 'WORKSPACE_SOURCE';
+    data: CaptureInput;
   }
   | {
     ok: false;

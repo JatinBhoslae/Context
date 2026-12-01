@@ -414,14 +414,10 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(trimmed);
-  } catch (error) {
+  } catch {
     return {
       ok: false,
-      error: {
-        code: 'MALFORMED_JSON',
-        message:
-          error instanceof Error ? `Malformed JSON: ${error.message}` : 'Input is malformed JSON.',
-      },
+      error: { code: 'MALFORMED_JSON', message: 'Input is malformed JSON.' },
     };
   }
 
@@ -503,13 +499,16 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
 
     if (msg) {
       const metadata = msg.metadata ?? {};
-      const isHiddenSystem = metadata['is_visually_hidden_from_conversation'] === true;
+      const sourceRole = msg.author?.role.toLowerCase();
+      const isHiddenSystem = metadata['is_visually_hidden_from_conversation'] === true ||
+        sourceRole === 'system' || sourceRole === 'developer' || msg['channel'] === 'analysis' ||
+        msg.content?.content_type === 'thoughts';
 
       if (isHiddenSystem) {
         warnings.push({
           code: 'HIDDEN_SYSTEM_NODE_SKIPPED',
           severity: 'info',
-          message: `Skipped visually hidden system node "${node.id}".`,
+          message: 'Skipped an internal or explicitly hidden export node.',
           messageId: msg.id ?? node.id,
         });
       } else {
@@ -554,7 +553,9 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
           branchId,
           isActiveBranch: isActiveNode,
           modelSlug,
-          metadata,
+          // Attachments/citations and model label are already projected above.
+          // Do not carry arbitrary provider metadata into retained records.
+          metadata: modelSlug === null ? {} : { model_slug: modelSlug },
         });
         capturedMsg.citations = citations;
 
@@ -643,7 +644,15 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     updatedAt: normalizeTimestamp(conv.update_time, null, warnings),
     sourceUrl: input.sourceUrl ?? null,
     sourceFilename: input.filename ?? null,
-    rawSource: Array.isArray(parsedJson) && parsedJson.length > 1 ? JSON.stringify(conv) : input.rawContent,
+    // Retain a visible-source projection rather than the original export bytes.
+    // Hidden node payloads and arbitrary provider metadata must not survive in
+    // CIR JSON simply because the normalized transcript excluded them.
+    rawSource: JSON.stringify({
+      kind: 'contextos-retained-chatgpt-source-v1',
+      conversationId,
+      title: conv.title ?? null,
+      messages,
+    }),
     messages,
     completeness: buildCompletenessReport({
       sourceType: 'chatgpt-export',

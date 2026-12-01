@@ -18,3 +18,8 @@ Application source integration has been prepared but not executed against the co
 ## Core correctness follow-up
 
 The new batch is source-prepared with 16 regression cases, not yet fully verified. Explicitly associated text revisions depend on stable turn positions. Local legacy derived IDs may change when recomputed. History replay is bounded and uses current captured active revisions, not restorable historical snapshots. Branch previews are attribution-aware but do not apply or reconstruct full ancestry. Session-wide transfers still use CRP v1.0 and numeric base-version compatibility. Automatic verified prompt registration, record removals/error-resolution deltas, strict branch isolation, robust non-English extraction, reversible protocol boundaries and broader acceptance testing remain open.
+
+
+## Batch 3 follow-up
+
+Automatic third-party DOM capture remains disabled pending provider permission. Selected text can omit role labels, formatting, attachments and earlier turns. The ChatGPT projection excludes recognized internal nodes but cannot guarantee all sensitive content is absent; historical backups/sessions are not retrospectively cleaned. Session-memory handoffs now serialize claims in the background worker, but expired abandoned records may persist until later cleanup or browser restart. Security and accessibility certification, true historical snapshots, CRP 2.0, branch-local reconstruction, authenticated transfer identity, large-bundle optimization and actual native menu verification remain open.

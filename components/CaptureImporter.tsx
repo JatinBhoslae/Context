@@ -14,7 +14,7 @@ interface Props {
 export function CaptureImporter({ source, onChange, disabled, onReadingChange }: Props): ReactElement {
   const [error, setError] = useState<string | null>(null);
   const reading = useRef(false);
-  const choices = useMemo(() => getConversationChoices(source.rawContent), [source.rawContent]);
+  const choices = useMemo(() => source.captureMethod === 'user-selection' ? [] : getConversationChoices(source.rawContent), [source.rawContent, source.captureMethod]);
   async function importFile(file: File): Promise<void> {
     if (disabled || reading.current) return;
     reading.current = true;
@@ -40,6 +40,7 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
             if (file) void importFile(file);
           }} />
       </label>
+      {source.captureMethod === 'user-selection' ? <p role="status" className="text-amber-300">Selected text only. Review speaker labels and missing content before compiling; full conversation completeness is not verified.</p> : null}
       {source.filename ? <p className="break-all">Local file: {source.filename}</p> : null}
       {source.rawContent.length > MAX_SOURCE_BYTES ? <p role="alert">Source exceeds the import limit.</p> : null}
       {choices.length > 0 ? (

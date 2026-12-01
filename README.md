@@ -17,8 +17,9 @@
 - Markdown transcripts (`.md`) and plain text (`.txt`)
 - ChatGPT `conversations.json` export
 - Generic structured JSON
+- Explicitly selected text, using Chrome's **Send selected text to ContextOS** context menu on pages where this use is permitted.
 
-> Live DOM extraction for third-party AI web apps is disabled (`supportsLiveDomExtraction: false`) to respect platform policies and minimal permissions (`["storage"]` only).
+> Automatic live DOM extraction remains disabled (`supportsLiveDomExtraction: false`). The selection workflow passes only browser-provided user-selected text into Workspace for review; it does not read a page's DOM, use site APIs, or retrieve a complete conversation. Manifest permissions are `storage` and `contextMenus`, with no host permissions. Use official provider export/copy facilities when selection is unavailable or not permitted. See [capture policy](docs/CAPTURE_POLICY.md).
 
 ## Installation & Usage
 
@@ -33,9 +34,11 @@ npm run build
 4. For multi-conversation JSON, choose one conversation explicitly. Only that conversation is retained in the compiled CIR; source JSON is reserialized for selection. Import accepts UTF-8 JSON, Markdown and text up to 8 MiB.
 5. Open Settings to save defaults (mode, output format, token budget, privacy and appearance). Reopen Popup or Workspace to load the saved defaults; page-level overrides do not change saved settings.
 6. Use Workspace or Popup's **Manage saved sessions** panel to create, rename, import a compiled conversation, generate a transfer, and manage local backups. A redacted session report is not a restorable backup. Raw backups and unredacted transfers require review and confirmation.
-7. **Send source to Workspace** is an explicit raw-source handoff via temporary Chrome session storage (1 MiB, five-minute logical expiry; unconsumed records may remain until browser restart). No source content is placed in the URL.
+7. **Send source to Workspace** is an explicit raw-source handoff via temporary Chrome session storage (1 MiB, five-minute logical expiry; expired records are purged on a later handoff or cleared on browser restart). No source content is placed in the URL.
 
-**Verification note:** Milestone 8B–8G integration batch requires fresh local typecheck, lint, unit/integration and installed-browser E2E verification. Live DOM capture remains disabled. Branch-scoped historical reconstruction and the broader corrective roadmap remain incomplete.
+8. Select only conversation text you are allowed to transfer, right-click **Send selected text to ContextOS**, review the resulting Workspace input and speaker labels, then choose **Compile Context**. No automatic compilation or clipboard write occurs. Plain-text selections may be incomplete. The official ChatGPT export importer now retains a visible-message source projection rather than original export bytes, omitting recognized hidden/internal nodes and arbitrary provider metadata.
+
+**Verification note:** At commit `a97cbf3`, the developer reported 399/399 unit/integration tests, 33 test files, a successful build and Playwright 1/1. The security and selection batch requires fresh verification. Automatic DOM capture remains disabled. Branch-scoped historical reconstruction and the broader corrective roadmap remain incomplete.
 
 ## Development & Verification Commands
 

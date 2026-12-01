@@ -1,6 +1,7 @@
 import { handoffToken, takeWorkspaceSource } from '../../utils/workspaceHandoff';
 import { CaptureImporter } from '../../components/CaptureImporter';
-import { CompilationControls, createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../components/CompilationControls';
+import { CompilationControls } from '../../components/CompilationControls';
+import { createBudgetDraft, validateBudgetDraft, type BudgetDraft } from '../../utils/budgetDraft';
 import { useCompilationPreferences } from '../../utils/useCompilationPreferences';
 import { buildPipelineOptions } from '../../utils/compilationSettings';
 import type { CaptureInput } from '../../types/capture';
@@ -75,7 +76,7 @@ export function App() {
     useState<PipelineExecutionResult | null>(null);
 
   const [error, setError] =
-    useState<string | null>(null);
+    useState<string | null>(() => window.location.hash === '#selection-error' ? 'Unable to import selected text. Select nonempty text on a permitted page, or paste or import it manually.' : null);
 
   const [isCompiling, setIsCompiling] =
     useState(false);
@@ -415,7 +416,7 @@ export function App() {
             disabled={busy}
             onChange={(e) => {
               if (operationInProgress.current) return;
-              setSource({ rawContent: e.target.value, captureMethod: 'text-paste' });
+              setSource({ rawContent: e.target.value, captureMethod: source.captureMethod === 'user-selection' ? 'user-selection' : 'text-paste' });
               invalidateResult();
             }}
             rows={10}

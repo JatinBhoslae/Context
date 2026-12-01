@@ -10,7 +10,9 @@ ContextOS is a local-first conversational context reconstruction and transfer en
 
 ## 2. Permission Justification
 
-- `storage`: Required to persist user preferences (`chrome.storage.local`) and local conversation sessions (IndexedDB) on the user's device. No host permissions (`<all_urls>`) are requested.
+- `storage`: Required to persist user preferences and transient explicit source handoffs; local conversation sessions use IndexedDB.
+- `contextMenus`: Required for the explicit **Send selected text to ContextOS** action. Receives only browser-supplied user selection; no automatic DOM extraction.
+- No host permissions, `activeTab`, `scripting`, cookies or network observation permissions are requested. Before publication, verify the generated manifest and disclose the new permission in the listing.
 
 ## 3. Privacy Disclosures
 

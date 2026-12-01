@@ -62,3 +62,11 @@
 - CRP-looking headings alone must never authorize removal of a message. The pure dedup helper can exclude a whole exact locally known prompt supplied by the caller; production session imports do not yet maintain a trusted registry. A prompt plus a new user request is retained.
 - A branch merge preview compares attributed source and target histories without applying a merge. Unknown legacy attribution is flagged for review. Session-wide reconstruction remains distinct from branch-local ancestry and version history.
 - Preserve full captured style examples with acceptance/correction labels and explicit working task status. Metadata references do not imply attachment bytes are available; token budgets remain enforced through the existing compiler selection/finalization policy.
+
+
+## Batch 3 security and capture decisions
+
+- Use a browser-native selected-text menu (`contextMenus`) instead of adding `activeTab`, `scripting` or host permissions. Require manual selection and review; retain no page URL or title. Automatic live DOM capture stays disabled pending explicit provider permission, not a user-overridable checkbox.
+- Retain a projected ChatGPT source from the captured visible-message records, not original JSON bytes; omit recognized internal/hidden payloads and opaque provider message metadata. This changes raw-source fidelity by design. Existing persisted sessions and backups are not rewritten.
+- One service-worker queue serializes handoff claims; only a trusted Workspace runtime sender may claim. Strict UUIDs, size checks and a finite expiration protect the temporary handoff. Later creation cleans expired records; no background timer is promised.
+- Preserve independent saved strict-privacy and redaction preferences. Mandatory local-only and capture restrictions apply regardless; raw export confirmations remain independent.

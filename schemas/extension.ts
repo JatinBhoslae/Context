@@ -1,3 +1,4 @@
+import { CaptureInputSchema } from './capture';
 
 import { z } from 'zod';
 
@@ -405,6 +406,10 @@ export const RuntimeRequestSchema =
         type:
           z.literal('RESET_SETTINGS'),
       }),
+      z.object({
+        type: z.literal('TAKE_WORKSPACE_SOURCE'),
+        token: z.string().regex(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/),
+      }).strict(),
     ],
   );
 
@@ -449,6 +454,11 @@ export const RuntimeResponseSchema =
         ExtensionSettingsSchema,
     }),
 
+    z.object({
+      ok: z.literal(true),
+      type: z.literal('WORKSPACE_SOURCE'),
+      data: CaptureInputSchema,
+    }),
     z.object({
       ok:
         z.literal(false),

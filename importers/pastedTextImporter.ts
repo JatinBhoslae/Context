@@ -156,6 +156,15 @@ export function importPastedText(input: CaptureInput): CaptureResult {
     });
   }
 
+  if (input.captureMethod === 'user-selection') {
+    warnings.push({
+      code: 'PARTIAL_PARSE',
+      severity: 'warning',
+      message: 'Only user-selected text was supplied. Verify speaker labels, formatting and missing turns against the original conversation.',
+      messageId: null,
+    });
+  }
+
   warnings.push({
     code: 'UNVERIFIABLE_COMPLETENESS',
     severity: 'info',
