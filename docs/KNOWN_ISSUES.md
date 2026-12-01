@@ -18,3 +18,8 @@ Batch 4 adds integrity gates and acceptance coverage. It is not a claim that eve
 ## Batch 5 study limitations
 
 No empirical continuity advantage has been established. Synthetic and curated-summary benchmarks can favor specific methods; the long fixture is intentionally repetitive. Budget exclusions and missing answers can reduce matched sample size. Human scoring is not independently verified; model identities/settings are manually recorded. Exact prompt hashes are mismatch detection, not authentication. Local generation times are not runtime/latency benchmarks. Incremental evaluation assumes a base in the destination and is measured separately, with acknowledgment costs excluded from local probe. The large chunk and the previously documented core, capture and accessibility limitations remain open.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

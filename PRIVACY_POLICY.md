@@ -19,3 +19,8 @@ ContextOS is a **local-first** Chrome Manifest V3 browser extension. It is desig
 ## Data Deletion
 
 You can delete saved sessions using Workspace or reset settings using Options. Browser-session handoffs are cleared on browser restart. Uninstalling removes extension-local data; downloaded backups remain wherever you saved them.
+
+
+### Observed revision snapshots and copied-prompt registry
+
+Local saved sessions can retain up to twelve prior observed session versions within an aggregate eight MiB snapshot budget. These snapshots may contain prior unredacted conversation text and are included in raw backups. They are removed when the session is reset or deleted; retained copies of exported backups remain under your control. An explicitly copied request-free full session prompt may be remembered as its SHA-256 hash, scoped to that local session/branch and capped at 100 entries. The registry contains hashes and metadata, not the copied prompt, is excluded from backups, and is cleared on reset, deletion or restore. Omission on import is optional and exact-match only. Experimental CRP 2.0 transfer and profiling are local; manual model testing requires your explicit sharing.

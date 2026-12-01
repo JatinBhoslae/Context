@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { ContextDecision, Conversation, Message } from '../../types/cir';
 import type { ConflictRecord, DecisionLedgerEntry } from '../../types/contextDna';
 import { deriveLogicalIdSync } from '../identity/deterministicId';
@@ -50,6 +51,7 @@ function splitCompoundOptions(option: string): Array<{ option: string; subject: 
 }
 
 export function extractDecisionsAndConflicts(conversation: Conversation): DecisionExtractionOutput {
+  conversation = projectActiveConversation(conversation);
   const ledger: DecisionLedgerEntry[] = [];
   const decisions: ContextDecision[] = [];
   const conflicts: ConflictRecord[] = [];

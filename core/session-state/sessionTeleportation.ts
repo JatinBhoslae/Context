@@ -1,3 +1,5 @@
+import { computeContentHash } from '../integrity/contentHash';
+import { retainPreviousSnapshot } from './sessionSnapshots';
 import type { Conversation } from '../../types/cir';
 import type { CompilerFormat } from '../../types/compiler';
 import type {
@@ -7,12 +9,14 @@ import type {
   TransferMode,
   TransferResult,
 } from '../../types/session';
+import { projectActiveConversation } from '../conversation/activeProjection';
+import { buildSessionCir } from './sessionConversation';
 import { sessionDeltaSchema } from '../../schemas/session';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
 import { computeTokenSimilarity } from '../context-dna/textAnalysis';
-import { collectSessionTasks, computeSessionDelta, deduplicateMessagesForSession } from '../delta/deltaEngine';
+import { collectSessionTasks, computeSessionDelta, deduplicateMessagesForSession, getCanonicalMessageKey } from '../delta/deltaEngine';
 import {
   exportRedactedCIRJson,
   PRIVACY_DETECTION_DISCLAIMER,
@@ -26,21 +30,60 @@ export async function importConversationIntoSession(
   sessionId: string,
   incomingCir: Conversation,
   branchId = 'main',
+  suppressKnownTransfers = false,
 ): Promise<LogicalSession> {
   const snapshot = structuredClone(incomingCir);
   const integrity = await validateConversationIntegrity(snapshot);
   if (!integrity.report.valid) throw new Error('Conversation failed integrity validation. No session was changed.');
-  return sessionDb.transaction('rw', sessionDb.sessions, () => importConversationRecord(sessionId, snapshot, branchId));
+  const candidateHashes = new Map<string, string>();
+  if (suppressKnownTransfers) {
+    for (const message of snapshot.messages) {
+      if (message.role !== 'user') continue;
+      const revision = message.versions.find((version) => version.versionId === message.activeVersionId);
+      if (revision) candidateHashes.set(message.id, await computeContentHash(revision.normalizedText));
+    }
+  }
+  return sessionDb.transaction('rw', sessionDb.sessions, sessionDb.knownTransfers, () => importConversationRecord(sessionId, snapshot, branchId, candidateHashes));
 }
 
-async function importConversationRecord(sessionId: string, incomingCir: Conversation, branchId: string): Promise<LogicalSession> {
+async function importConversationRecord(sessionId: string, incomingCir: Conversation, branchId: string, candidateHashes: ReadonlyMap<string, string>): Promise<LogicalSession> {
   const session = await getSession(sessionId);
   if (!session) {
     throw new Error(`Session ${sessionId} not found.`);
   }
 
-  const { added, updated } = deduplicateMessagesForSession(session.messages, incomingCir.messages);
-  if (added.length === 0 && updated.length === 0) {
+  // Same source in another logical branch must not mutate that branch's history.
+  const sourceKeys = new Set(incomingCir.messages.map(getCanonicalMessageKey));
+  if (session.messages.some((message) => typeof message.metadata['sessionBranchId'] === 'string' &&
+      message.metadata['sessionBranchId'] !== branchId && sourceKeys.has(getCanonicalMessageKey(message)))) {
+    throw new Error('Source is already associated with another logical branch. Import to that branch instead.');
+  }
+  if (incomingCir.sourceConversationId !== null && (incomingCir.captureMetadata.platform === 'pasted-text' || incomingCir.captureMetadata.platform === 'markdown')) {
+    const existingSource = session.messages.filter((message) => message.sourceRef.platform === incomingCir.captureMetadata.platform &&
+      message.sourceRef.conversationId === incomingCir.sourceConversationId);
+    if (existingSource.length > 0 && incomingCir.messages.length !== existingSource.length) {
+      const incomingByKey = new Map(incomingCir.messages.map((message) => [getCanonicalMessageKey(message), message]));
+      if (incomingCir.messages.length < existingSource.length || existingSource.some((message) => {
+        const next = incomingByKey.get(getCanonicalMessageKey(message));
+        return !next || next.activeVersionId !== message.activeVersionId;
+      })) throw new Error('Linked transcript is shorter or has changed turn positions. Use a separate association ID or review the complete source.');
+    }
+  }
+  const knownPrompts: string[] = [];
+  if (candidateHashes.size > 0) {
+    const known = await sessionDb.knownTransfers.where('sessionId').equals(sessionId).toArray();
+    const hashes = new Set(known.filter((record) => record.branchId === branchId && record.sessionVersion <= session.version).map((record) => record.hash));
+    const existingKeys = new Set(session.messages.map(getCanonicalMessageKey));
+    for (const message of incomingCir.messages) {
+      const hash = candidateHashes.get(message.id);
+      if (hash !== undefined && hashes.has(hash) && !existingKeys.has(getCanonicalMessageKey(message))) {
+        const revision = message.versions.find((version) => version.versionId === message.activeVersionId);
+        if (revision) knownPrompts.push(revision.normalizedText);
+      }
+    }
+  }
+  const { added, updated, skippedRecursivePrompts } = deduplicateMessagesForSession(session.messages, incomingCir.messages, knownPrompts);
+  if (added.length === 0 && updated.length === 0 && session.activeBranchId === branchId) {
     return session;
   }
 
@@ -67,9 +110,15 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
   const dna = extractContextDNA(mergedCir);
   const behavior = analyzeBehaviorAndNegativeMemory(mergedCir);
   const sessionState = buildSessionStateAndCheckpoint(mergedCir, dna, behavior.negativeMemory);
+  const previousCir = buildSessionCir(session, session.messages);
+  const previousDna = extractContextDNA(previousCir);
+  const previousBehavior = analyzeBehaviorAndNegativeMemory(previousCir);
+  const previousState = buildSessionStateAndCheckpoint(previousCir, previousDna, previousBehavior.negativeMemory);
   const delta = computeSessionDelta({
-    session,
-    incomingCir,
+    session: { ...session, contextDna: previousDna, decisions: previousDna.decisionLedger,
+      negativeMemory: previousBehavior.negativeMemory.records, tasks: collectSessionTasks(previousState.state) },
+    incomingCir: mergedCir,
+    previousCir,
     incomingDna: dna,
     incomingNegativeMemory: behavior.negativeMemory,
     incomingSessionState: sessionState,
@@ -88,6 +137,7 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
 
   const updatedSession: LogicalSession = {
     ...session,
+    retainedSnapshots: retainPreviousSnapshot(session),
     version: nextVersion,
     updatedAt: now,
     activeBranchId: branchId,
@@ -110,7 +160,7 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
       {
         version: nextVersion,
         createdAt: now,
-        summary: `Imported ${String(added.length)} added, ${String(updated.length)} updated message(s) from ${incomingCir.captureMetadata.platform}`,
+        summary: `Imported ${String(added.length)} added, ${String(updated.length)} updated message(s) from ${incomingCir.captureMetadata.platform}; ${String(skippedRecursivePrompts)} exact copied package(s) omitted by request`,
         branchId,
         messageCount: allMessages.length,
       },
@@ -151,8 +201,8 @@ export function previewBranchMerge(
   if (sourceBranchId === targetBranchId || sourceMessages.length === 0 || targetMessages.length === 0) {
     warnings.push('Distinct branch histories could not be established. Review the source attribution.');
   } else {
-    const sourceCir = buildSessionCir(session, sourceMessages);
-    const targetCir = buildSessionCir(session, targetMessages);
+    const sourceCir = buildSessionCir({ ...session, activeBranchId: sourceBranchId }, sourceMessages);
+    const targetCir = buildSessionCir({ ...session, activeBranchId: targetBranchId }, targetMessages);
     const sourceDna = extractContextDNA(sourceCir);
     const targetDna = extractContextDNA(targetCir);
     const activeDecisions = (dna: ReturnType<typeof extractContextDNA>) => dna.decisionLedger.filter((decision) => decision.status === 'confirmed' || decision.status === 'conflicted');
@@ -202,69 +252,6 @@ export interface GenerateTransferOptions {
   destinationLimitTokens?: number | undefined;
   reservedOutputTokens?: number | undefined;
   overheadAllowanceTokens?: number | undefined;
-}
-
-/** Builds a synthetic conversation from stored session messages.
- * Reconstruction is not proof of the original source's completeness.
- */
-function buildSessionCir(
-  session: LogicalSession,
-  messages: LogicalSession['messages'],
-): Conversation {
-  const byBranch = new Map<string, string[]>();
-  for (const message of messages) {
-    const branchId = message.metadata['sessionBranchId'];
-    if (typeof branchId !== 'string' || branchId.length === 0) continue;
-    const ids = byBranch.get(branchId) ?? [];
-    ids.push(message.id);
-    byBranch.set(branchId, ids);
-  }
-  return {
-    schemaVersion: 1,
-    id: session.sessionId,
-    sourceConversationId: session.sourceConnections[0]?.sourceConversationId ?? null,
-    title: session.title,
-    createdAt: session.createdAt,
-    updatedAt: session.updatedAt,
-    rawSource: '',
-    captureMetadata: {
-      captureId: session.sessionId,
-      capturedAt: session.updatedAt,
-      platform: (session.sourceConnections[0]?.platform ?? 'pasted-text') as Conversation['captureMetadata']['platform'],
-      sourceType: 'pasted-text',
-      captureMethod: 'text-paste',
-      sourceUrl: null,
-      sourceFilename: null,
-      capturedMessageCount: messages.length,
-      completenessVerified: false,
-      verificationReason:
-        session.sourceConnections.length > 0
-          ? 'Reconstructed session history. Original source completeness has not been independently verified.'
-          : 'No imported source conversations.',
-      missingOrUnsupportedContent: [],
-      duplicateRecords: [],
-      warnings: [],
-    },
-    branches: [...byBranch].map(([branchId, messageIds]) => ({
-      branchId, parentMessageId: null, messageIds, messageCount: messageIds.length,
-      isActive: branchId === session.activeBranchId,
-    })),
-    messages,
-    contextDna: {
-      conversationId: session.sessionId,
-      generatedAt: session.updatedAt,
-      preferences: [],
-      facts: [],
-      decisions: [],
-      corrections: [],
-      rejectedApproaches: [],
-      tasks: [],
-      checkpoints: [],
-      references: [],
-    },
-    deltas: [],
-    integrityReport: null,
-  };
 }
 
 /**
@@ -352,6 +339,7 @@ export async function generateTransferPackage(
   });
   const redactSecrets = options.redactSecrets ?? true;
   const warnings: string[] = [];
+  warnings.push('Transfers use the selected logical branch and active source paths; archived alternatives remain local.');
 
   const isDelta = mode === 'incremental-delta';
   const isCheckpoint = mode === 'checkpoint';
@@ -409,7 +397,7 @@ export async function generateTransferPackage(
   }
 
   const fullCir = buildSessionCir(session, session.messages);
-  const dna = session.contextDna ?? extractContextDNA(fullCir);
+  const dna = extractContextDNA(fullCir);
   const behavior = analyzeBehaviorAndNegativeMemory(fullCir, {
     excludeBehavioralContext: options.excludeBehavioralContext,
   });
@@ -421,9 +409,12 @@ export async function generateTransferPackage(
     ...(latestDelta?.addedMessageIds ?? []),
     ...(latestDelta?.updatedMessageIds ?? []),
   ]);
-  const transferCir = isDelta
-    ? buildSessionCir(session, session.messages.filter((message) => changedIds.has(message.id)))
-    : fullCir;
+  const activeCir = projectActiveConversation(fullCir);
+  const changedMessages = activeCir.messages.filter((message) => changedIds.has(message.id));
+  const changedActiveIds = new Set(changedMessages.map((message) => message.id));
+  const transferCir = isDelta ? { ...activeCir, messages: changedMessages.map((message) => ({ ...message,
+    parentMessageId: message.parentMessageId !== null && changedActiveIds.has(message.parentMessageId) ? message.parentMessageId : null,
+  })) } : activeCir;
 
   const compiledRaw = await compileContextPrompt({
     conversation: transferCir,

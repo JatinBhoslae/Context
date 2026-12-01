@@ -170,3 +170,8 @@ No new permissions or dependencies. The npm cache was incomplete in the preparat
 Baseline commit `0ebbb5179dde6bcd691a1dfe59ce4d21780bbc96`: developer reported 422/422 tests in 35 files, zero TypeScript/ESLint errors and warnings, successful production build, Chrome E2E 2/2 and static manifest inspection passed. Bundle 1,788,242 bytes, largest chunk 1,087,463 bytes.
 
 Added a matched study runner, expanded synthetic dataset, local input measurements, human-reviewed scoring and strict validation, separate incremental probe, and reproducible local reports. See `docs/BENCHMARK_STUDY.md`. Eight new regression tests are intended (430 tests/36 files); full developer verification and study generation remain pending. Cross-model evaluation is **unevaluated** until actual model responses are reviewed. Completion of the five delivery batches is not completion of every requirement.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

@@ -184,3 +184,8 @@ These counts track requirement status, not estimated project effort or product r
 ## Batch 5 checkpoint — Milestone 10.1
 
 Baseline `0ebbb5179dde6bcd691a1dfe59ce4d21780bbc96`: developer-reported 422/35 Vitest, 2/2 browser E2E, typecheck/lint/build and static release inspection passed. The new study runner uses production Full, Focused and Checkpoint with Fresh, curated Summary and Transcript controls, actual prompt token counts and shared budgets, separate response tokens, and an independent base/delta/full probe. Study input validation and matched human scoring are implemented in source; actual full project verification, study execution and real cross-model review remain pending. Status 10.1 remains **Partial**; empirical effectiveness is unevaluated. Earlier open matrix requirements are not promoted by this batch.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

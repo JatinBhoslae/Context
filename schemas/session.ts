@@ -52,6 +52,12 @@ export const sessionDeltaSchema = z.object({
   evidence: z.array(contextEvidenceSchema),
 });
 
+export const sessionRevisionSnapshotSchema = z.object({
+  version: z.number().int().positive(), createdAt: z.iso.datetime(), title: z.string(),
+  activeBranchId: z.string().min(1), messages: z.array(messageSchema),
+  sourceConnections: z.array(sourceConversationConnectionSchema),
+});
+
 export const logicalSessionSchema = z.object({
   schemaVersion: z.literal(SESSION_PACKAGE_VERSION),
   sessionId: z.string().min(1),
@@ -68,6 +74,7 @@ export const logicalSessionSchema = z.object({
   decisions: z.array(decisionLedgerEntrySchema),
   negativeMemory: z.array(negativeMemoryRecordSchema),
   tasks: z.array(stateTaskItemSchema),
+  retainedSnapshots: z.array(sessionRevisionSnapshotSchema).max(12).optional(),
   compilationRecords: z.array(compilationRecordSchema),
   deltas: z.array(sessionDeltaSchema),
 });

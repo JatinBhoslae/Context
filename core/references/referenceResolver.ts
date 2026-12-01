@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
 import type {
@@ -19,6 +20,7 @@ export function resolveConversationalReferences(
   dna: ContextDNAExtractionResult,
   _state: ConversationState,
 ): ConversationalReferenceIndex {
+  conversation = projectActiveConversation(conversation);
   const entries: ReferenceResolutionEntry[] = [];
   // Prefix replay is conservative but can be expensive on long source histories.
   // Exhausted replay leaves references unresolved, never falls back to future state.

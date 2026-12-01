@@ -190,6 +190,15 @@ export async function runContextOSPipeline(
       captured,
     );
 
+  // Validate the original normalized
+  // conversation before compilation.
+  const integrity =
+    await validateConversationIntegrity(
+      cir,
+    );
+
+  if (!integrity.report.valid) throw new Error('Conversation failed integrity validation. No context was generated.');
+
   // Extract structured contextual knowledge.
   const dna =
     extractContextDNA(cir);
@@ -212,13 +221,6 @@ export async function runContextOSPipeline(
       cir,
       dna,
       behavior.negativeMemory,
-    );
-
-  // Validate the original normalized
-  // conversation before compilation.
-  const integrity =
-    await validateConversationIntegrity(
-      cir,
     );
 
   // Compile using the requested mode,

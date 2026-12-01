@@ -61,3 +61,8 @@ The legacy report's `meanEstimatedTokens` is a response-only measure. Its lexica
 ## Remaining project gates
 
 Benchmark tools being implemented does not complete empirical cross-model evaluation. CRP 2.0, authenticated destination compatibility, complete branch isolation/merge, restorable historical revisions, removal/error-resolution delta semantics, complete extraction and serializations, automatic provider capture authorization, real accessibility tests, performance profiling and store release remain open. The 1.09 MB build chunk is measured but not reduced by this batch. Do not claim identical answers or seamless transfer across every model.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

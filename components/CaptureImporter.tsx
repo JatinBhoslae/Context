@@ -41,6 +41,11 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
           }} />
       </label>
       {source.captureMethod === 'user-selection' ? <p role="status" className="text-amber-300">Selected text only. Review speaker labels and missing content before compiling; full conversation completeness is not verified.</p> : null}
+      {source.captureMethod !== 'user-selection' && choices.length === 0 ? <label className="block space-y-1">Transcript association ID (optional)
+        <input aria-label="Transcript association ID" className="block w-full rounded border border-zinc-700 bg-zinc-900 p-2" disabled={disabled}
+          maxLength={128} value={source.conversationId ?? ''} onChange={(event) => { onChange({ ...source, conversationId: event.target.value || undefined }); }} />
+        <span className="text-zinc-400">Use the same ID only for complete pasted or Markdown transcripts from the same conversation, with unchanged turn positions. Do not reuse for excerpts, inserted or deleted turns. Provider IDs take precedence.</span>
+      </label> : null}
       {source.filename ? <p className="break-all">Local file: {source.filename}</p> : null}
       {source.rawContent.length > MAX_SOURCE_BYTES ? <p role="alert">Source exceeds the import limit.</p> : null}
       {choices.length > 0 ? (

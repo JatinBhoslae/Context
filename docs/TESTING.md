@@ -54,3 +54,8 @@ After the production build, run `python3 scripts/check_release.py`. This static 
 ## Batch 5 study verification
 
 `tests/unit/studyBenchmark.test.ts` adds eight tests for dataset coverage, configuration, missing review accounting, zero scores/token separation, budget exclusions, invalid responses, production prompt generation/hash verification, and base-aware incremental transfer. Normal `npm test` does not execute experiment generation. Opt-in `npm run benchmark:prepare` and `npm run benchmark:report` use separate Vitest configuration; selection by test name intentionally excludes the other experiment task. Expected baseline after local verification: 430/430 tests in 36 files; two Chrome E2E tests unchanged. See `docs/BENCHMARK_STUDY.md`. No destination model performance is measured by unit tests.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

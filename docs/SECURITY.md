@@ -38,3 +38,8 @@ Historical limitations: logical session identity/version checks do not establish
 ## Acceptance candidate integrity gates
 
 Before session restore, verify the schema and known message/block hashes, message order, parent/revision relationships, and delta session/version bounds. Incoming CIR is checked before a session import, and compatible transfer generation checks stored message integrity. These checks detect supported accidental corruption, not adversarially recomputed hashes, and do not authenticate derived state, arbitrary metadata or destination identity. A rejected backup does not overwrite the existing session. `scripts/check_release.py` checks the built manifest and reports file sizes; it is not a penetration test.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

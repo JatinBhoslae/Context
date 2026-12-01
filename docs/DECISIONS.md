@@ -84,3 +84,8 @@
 - Use production pipeline full/focused and real session checkpoint transfers. Incremental has a separate base-aware probe; never compare only delta tokens against a standalone full prompt.
 - Score human-reviewed semantic answers, not keyword presence. Missing/unreviewed rows remain missing. Report matched question/model/trial groups and separate input/output tokens.
 - Keep exact prompts, hashes, dataset version and responses in an ignored local directory. Seeded job order does not imply byte-for-byte prompt reproducibility; metadata timestamps/session IDs can vary.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

@@ -416,7 +416,7 @@ export function App() {
             disabled={busy}
             onChange={(e) => {
               if (operationInProgress.current) return;
-              setSource({ rawContent: e.target.value, captureMethod: source.captureMethod === 'user-selection' ? 'user-selection' : 'text-paste' });
+              setSource({ rawContent: e.target.value, captureMethod: source.captureMethod === 'user-selection' ? 'user-selection' : 'text-paste', conversationId: source.captureMethod === 'text-paste' ? source.conversationId : undefined });
               invalidateResult();
             }}
             rows={10}

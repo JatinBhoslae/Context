@@ -76,6 +76,17 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         continue;
       }
 
+      // Deliberately narrow: declarative project facts explicitly stated by the user.
+      // No factual inference from assistant guesses, questions or proposed future choices.
+      if (message.role === 'user') {
+        const fact = /^(?:our|my|the) (project name|database|repository|programming language|framework|operating system|version|deadline|team size) is (.{1,300})[.!]?$/iu.exec(sentence);
+        if (fact?.[1] && fact[2] && !/\b(?:maybe|might|could|should|not|probably|if)\b/iu.test(sentence)) {
+          facts.push({ id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'fact', sentence }),
+            subject: fact[1], predicate: 'user-stated-is', object: fact[2], statement: sentence, confidence: 0.85,
+            evidence: [createEvidence({ conversationId: conversation.id, message, supportingText: sentence, extractionMethod: 'pattern-match', assertionStatus: 'explicitly-stated' })] });
+        }
+      }
+
       if (isExplicitRejection(sentence)) {
         rejectedApproaches.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'rejection', sentence }),

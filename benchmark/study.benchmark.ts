@@ -66,3 +66,25 @@ it('score study', async () => {
   console.log(`Study ${report.status}: ${String(report.scoredJobs)}/${String(report.expectedEligibleJobs)} eligible jobs scored; ${String(report.completeMatchedGroups)} complete matched groups.`);
   expect(report.scoredJobs).toBeLessThanOrEqual(report.expectedEligibleJobs);
 });
+
+it('profile local pipeline', async () => {
+  const { runContextOSPipeline } = await import('../core/compiler/pipelineOrchestrator');
+  const samples: Array<{ turns: number; mode: 'full-continuity' | 'focused-continuity'; trial: number; elapsedMs: number; promptTokens: number; oversized: boolean; heapDeltaBytes: number }> = [];
+  for (const turns of [50, 200, 800]) {
+    const rawContent = ['User: We will use React. We must remain offline.', ...Array.from({ length: turns - 1 }, (_, index) => `${index % 2 === 0 ? 'Assistant' : 'User'}: Synthetic discussion ${String(index + 1)}. ${'Local processing and validation. '.repeat(12)}`)].join('\n');
+    for (const mode of ['full-continuity', 'focused-continuity'] as const) {
+      for (let trial = 1; trial <= 2; trial += 1) {
+        const before = process.memoryUsage().heapUsed;
+        const start = performance.now();
+        const result = await runContextOSPipeline({ rawContent }, { mode, destinationLimitTokens: 8192, reservedOutputTokens: 1024 });
+        samples.push({ turns, mode, trial, elapsedMs: Number((performance.now() - start).toFixed(2)), promptTokens: result.tokenReport.estimatedTokenCount,
+          oversized: result.tokenReport.oversized, heapDeltaBytes: process.memoryUsage().heapUsed - before });
+      }
+    }
+  }
+  const destination = path.resolve('profile-results');
+  await mkdir(destination);
+  await writeFile(path.join(destination, 'pipeline-profile.json'), json({ measuredAt: new Date().toISOString(), node: process.version,
+    scope: 'Synthetic local Node process only; heap delta is not peak memory; includes warm-up and GC effects; no AI calls.', samples }), { flag: 'wx' });
+  expect(samples).toHaveLength(12);
+});

@@ -2,7 +2,7 @@
   "name": "contextos",
   "version": "0.1.0",
   "private": true,
-  "description": "ContextOS — Universal AI conversation continuity engine browser extension",
+  "description": "ContextOS \u2014 Universal AI conversation continuity engine browser extension",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "benchmark:prepare": "vitest run --config benchmark/vitest.config.ts -t 'prepare study'",
-    "benchmark:report": "vitest run --config benchmark/vitest.config.ts -t 'score study'"
+    "benchmark:report": "vitest run --config benchmark/vitest.config.ts -t 'score study'",
+    "benchmark:profile": "vitest run --config benchmark/vitest.config.ts -t 'profile local pipeline'"
   },
   "dependencies": {
     "dexie": "^4.4.7",

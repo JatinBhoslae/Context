@@ -80,6 +80,16 @@ export interface SessionDelta {
   evidence: ContextEvidence[];
 }
 
+/** Observed local session state, not a claim about unseen provider edit history. */
+export interface SessionRevisionSnapshot {
+  version: number;
+  createdAt: string;
+  title: string;
+  activeBranchId: string;
+  messages: Message[];
+  sourceConnections: SourceConversationConnection[];
+}
+
 export interface LogicalSession {
   schemaVersion: typeof SESSION_PACKAGE_VERSION;
 
@@ -103,6 +113,7 @@ export interface LogicalSession {
   negativeMemory: NegativeMemoryRecord[];
   tasks: StateTaskItem[];
 
+  retainedSnapshots?: SessionRevisionSnapshot[] | undefined;
   compilationRecords: CompilationRecord[];
   deltas: SessionDelta[];
 }

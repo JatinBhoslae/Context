@@ -1,3 +1,8 @@
+import { findExplicitErrorResolutions } from '../context-dna/errorResolution';
+import { projectActiveConversation } from '../conversation/activeProjection';
+import { extractContextDNA } from '../context-dna/contextDnaEngine';
+import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
+import { buildSessionStateAndCheckpoint } from '../session-state/sessionStateEngine';
 import type { ContextEvidence, Message } from '../../types/cir';
 import {
   CRP_PROTOCOL_VERSION,
@@ -97,6 +102,18 @@ function formatSectionHeader(id: CRPSectionId, title: string, format: CompilerFo
 export async function compileContextPrompt(
   input: ContextCompilerInput,
 ): Promise<CompiledContextOutput> {
+  if (input.integrityReport?.valid === false) throw new Error('Invalid conversation integrity report. No context was generated.');
+  const archivedMessages = input.conversation.messages;
+  const activeConversation = projectActiveConversation(input.conversation);
+  if (activeConversation !== input.conversation) {
+    const dna = extractContextDNA(activeConversation);
+    const behavior = analyzeBehaviorAndNegativeMemory(activeConversation, { excludeBehavioralContext: input.privacyOptions?.excludeBehavioralContext });
+    const sessionState = buildSessionStateAndCheckpoint(activeConversation, dna, behavior.negativeMemory);
+    input = { ...input, conversation: activeConversation, contextDna: dna, decisionLedger: dna.decisionLedger,
+      technicalIndex: dna.technicalIndex, behavioralFingerprint: behavior.fingerprint, styleBlueprint: behavior.styleBlueprint,
+      negativeMemory: behavior.negativeMemory, timeline: sessionState.timeline, referenceIndex: sessionState.referenceIndex,
+      checkpoint: sessionState.checkpoint, workingState: sessionState.state };
+  }
   const mode = input.mode ?? 'full-continuity';
   const format = input.format ?? 'markdown';
   const requestedSections = resolveSections(input, mode);
@@ -142,7 +159,7 @@ export async function compileContextPrompt(
     const includedMessages = sections.includes('L')
       ? messages.filter((message) => ids.has(message.id)) : [];
     const includedIds = new Set(includedMessages.map((message) => message.id));
-    const omittedMessages = messages.filter((message) => !includedIds.has(message.id));
+    const omittedMessages = archivedMessages.filter((message) => !includedIds.has(message.id));
     const omittedSections = ALL_SECTIONS.filter((section) => !sectionSet.has(section));
     const prompt = renderContextPrompt(
       input, sections, includedMessages, omittedMessages, omittedSections,
@@ -233,6 +250,7 @@ export async function compileContextPrompt(
   }
 
   const warnings: string[] = [];
+  if (archivedMessages.length !== messages.length) warnings.push('Inactive branch messages are archived locally and excluded from portable working state.');
   if (candidate.omittedMessages.length > 0) {
     warnings.push(`${String(candidate.omittedMessages.length)} transcript message(s) intentionally excluded.`);
   }
@@ -344,7 +362,13 @@ function renderContextPrompt(
       case 'F': {
         const reqs = input.contextDna.requirements.map((r) => `- Requirement: ${r.statement} (${r.assertionStatus})${evidenceMarker(input, r.evidence)}`);
         const cons = input.contextDna.constraints.map((c) => `- Constraint: ${c.statement} (${c.assertionStatus})${evidenceMarker(input, c.evidence)}`);
-        const combined = [...reqs, ...cons].join('\n');
+        const additional = [
+          ...input.contextDna.objectives.map((item) => `- Objective: ${item.statement} (${item.assertionStatus})${evidenceMarker(input, item.evidence)}`),
+          ...input.contextDna.instructions.map((item) => `- Historical instruction: ${item.statement} (${item.assertionStatus})${evidenceMarker(input, item.evidence)}`),
+          ...input.contextDna.contextDna.facts.map((item) => `- Stated fact: ${item.statement}${evidenceMarker(input, item.evidence)}`),
+          ...input.contextDna.contextDna.corrections.map((item) => `- Correction: ${item.correctedClaim}${evidenceMarker(input, item.evidence)}`),
+        ];
+        const combined = [...new Set([...reqs, ...cons, ...additional])].join('\n');
         parts.push(
           `${formatSectionHeader('F', 'Project & Knowledge Context', format)}\n${combined || '- None recorded.'}`,
         );
@@ -354,7 +378,7 @@ function renderContextPrompt(
         const decs = input.decisionLedger
           .map(
             (d) =>
-              `- [${d.status.toUpperCase()}] ${d.subject}: ${d.selectedOption ?? d.proposedOption}${evidenceMarker(input, d.evidence)}`,
+              `- [${d.status.toUpperCase()}] ${d.subject}: ${d.selectedOption ?? d.proposedOption}${d.rationale ? ` (Reason: ${d.rationale})` : ''}${evidenceMarker(input, d.evidence)}`,
           )
           .join('\n');
         parts.push(
@@ -386,7 +410,8 @@ function renderContextPrompt(
           input.technicalIndex.commands.length > 0
             ? `- Commands: ${input.technicalIndex.commands.join(', ')}`
             : '',
-          ...input.technicalIndex.items.filter((item) => item.category === 'error-message' || item.category === 'troubleshooting-attempt').map((item) => `- ${item.category}: ${item.value}${evidenceMarker(input, [item.evidence])}`),
+          ...findExplicitErrorResolutions(input.conversation, input.technicalIndex).map((item) => `- User-reported error resolution: ${item.evidence.supportingText}${evidenceMarker(input, [item.evidence])}`),
+          ...input.technicalIndex.items.filter((item) => item.category === 'error-message' || item.category === 'troubleshooting-attempt' || item.category === 'code-block' || item.category === 'config-snippet').map((item) => `- ${item.category}${item.language ? ` (${item.language})` : ''}: ${item.value}${evidenceMarker(input, [item.evidence])}`),
         ]
           .filter(Boolean)
           .join('\n');
@@ -434,7 +459,7 @@ function renderContextPrompt(
             } : {};
             const detail = Object.keys(metadata).length > 0
               ? `\nSource metadata (captured references, not proof of content availability):\n${wrapImportedContentSafely(JSON.stringify(metadata), format)}` : '';
-            const entry = `[${msg.role.toUpperCase()} | ${msg.id}]\n${body}${detail}`;
+            const entry = `[${msg.role.toUpperCase()} | ${msg.id.replace(/[\r\n\u2028\u2029]/gu, ' ')}]\n${body}${detail}`;
             transcriptCache.set(msg.id, entry);
             return entry;
           })
@@ -474,7 +499,14 @@ function renderContextPrompt(
         break;
       }
     }
-    const rendered = parts[parts.length - 1];
+    let rendered = parts[parts.length - 1];
+    if (rendered !== undefined && sec !== 'A' && sec !== 'E' && sec !== 'L' && sec !== 'N') {
+      const newline = rendered.indexOf('\n');
+      if (newline >= 0) {
+        rendered = `${rendered.slice(0, newline)}\n${wrapImportedContentSafely(rendered.slice(newline + 1), format)}`;
+        parts[parts.length - 1] = rendered;
+      }
+    }
     if (cacheable && rendered !== undefined) sectionCache.set(sec, rendered);
   }
   return parts.join('\n\n');

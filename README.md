@@ -59,3 +59,8 @@ After building, run `python3 scripts/check_release.py` for local manifest and ar
 ## Reproducible continuity evaluation (offline)
 
 See [Benchmark Study](docs/BENCHMARK_STUDY.md). `CCB_MODELS='your-model-version' npm run benchmark:prepare` generates six matched prompt conditions, response templates, and a separate base/delta transfer probe in ignored `benchmark-results/`. `npm run benchmark:report` reports actual reviewed responses only. No destination-model results are bundled or claimed.
+
+
+### Consolidated A–F corrective update
+
+See [the current implementation and release ledger](docs/CONSOLIDATED_CORRECTIVE_RELEASE.md). CRP v1.0 remains supported; Workspace includes experimental CRP 2.0 full and fingerprint-matched delta transfer. Prior observed session versions may be retained locally (bounded 12 snapshots / 8 MiB). Archive branches do not participate in active inference. Exact locally recorded full request-free prompts are omitted only by explicit opt-in. No external model evaluation or universal capture is claimed.

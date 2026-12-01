@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import {
   CONTEXT_DNA_VERSION,
@@ -14,6 +15,7 @@ import { extractTechnicalContext } from './technicalExtractor';
  * using local rule-based analysis without any external AI model.
  */
 export function extractContextDNA(conversation: Conversation): ContextDNAExtractionResult {
+  conversation = projectActiveConversation(conversation);
   const extractedAt = new Date().toISOString();
   const dimensions = extractDimensions(conversation);
   const { decisions, decisionLedger, conflicts } = extractDecisionsAndConflicts(conversation);

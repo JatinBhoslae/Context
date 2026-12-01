@@ -316,7 +316,7 @@ export function App() {
               return;
             }
 
-            setSource({ rawContent: e.target.value, captureMethod: 'text-paste' });
+            setSource({ rawContent: e.target.value, captureMethod: 'text-paste', conversationId: source.captureMethod === 'text-paste' ? source.conversationId : undefined });
 
             invalidateResult();
           }}

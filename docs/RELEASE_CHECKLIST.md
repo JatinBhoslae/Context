@@ -59,3 +59,8 @@ A passed static manifest check is not a security certification. A successful tes
 - [ ] Verify manual selected-text capture, accessibility, runtime performance and provider authorization before release claims.
 
 See `docs/BENCHMARK_STUDY.md`. Automated benchmark tooling does not constitute a store-release approval or empirical cross-model evaluation.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

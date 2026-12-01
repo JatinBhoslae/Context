@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import { BEHAVIOR_ENGINE_VERSION, type BehavioralAnalysisResult } from '../../types/behavior';
 import { extractNegativeMemory } from '../negative-memory/negativeMemoryEngine';
@@ -16,6 +17,7 @@ export function analyzeBehaviorAndNegativeMemory(
   conversation: Conversation,
   options: BehaviorAnalysisOptions = {},
 ): BehavioralAnalysisResult {
+  conversation = projectActiveConversation(conversation);
   const now = new Date().toISOString();
   const excludedByUser = options.excludeBehavioralContext === true;
 

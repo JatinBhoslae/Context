@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { NegativeMemoryCollection } from '../../types/behavior';
 import type { Conversation } from '../../types/cir';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
@@ -15,10 +16,12 @@ export function buildSessionStateAndCheckpoint(
   dna: ContextDNAExtractionResult,
   negativeMemory?: NegativeMemoryCollection,
 ): SessionStateResult {
+  conversation = projectActiveConversation(conversation);
   const { state, timeline } = buildConversationStateAndTimeline(conversation, dna);
   const referenceIndex = resolveConversationalReferences(conversation, dna, state);
 
-  const activeBranch = conversation.branches.find((b) => b.isActive) ?? conversation.branches[0];
+  const lastMessage = conversation.messages.at(-1);
+  const activeBranch = conversation.branches.find((branch) => branch.isActive && lastMessage && branch.messageIds.includes(lastMessage.id)) ?? conversation.branches.find((branch) => branch.isActive);
   const latestRelevantMessageIds = conversation.messages.slice(-5).map((m) => m.id);
 
   const checkpoint: DetailedSessionCheckpoint = {

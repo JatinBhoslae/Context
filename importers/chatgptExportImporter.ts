@@ -464,13 +464,14 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     (node) => !node.parent || mapping[node.parent] === undefined,
   );
 
+  const hasSourceFork = roots.length > 1 || Object.values(mapping).some((entry) => (entry.children?.length ?? 0) > 1);
   const messages: CapturedMessage[] = [];
   const branchCounts = new Map<
     string,
     { parentMessageId: string | null; count: number; isActive: boolean }
   >();
   const visitedNodes = new Set<string>();
-  let altBranchCounter = 0;
+
 
   function traverse(
     nodeId: string,
@@ -478,6 +479,7 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     parentBranchPointMessageId: string | null,
     isEditedSibling: boolean,
     isRegeneratedSibling: boolean,
+    visibleParentId: string | null,
   ): void {
     if (visitedNodes.has(nodeId)) {
       return;
@@ -494,7 +496,8 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     }
 
     const msg = node.message;
-    const isActiveNode = activeNodeIds.has(nodeId) || activeNodeIds.size === 0;
+    const isActiveNode = !cursor && (activeNodeIds.has(nodeId) || (activeNodeIds.size === 0 && !hasSourceFork));
+    let nextVisibleParentId = visibleParentId;
     let currentMessageId: string | null = parentBranchPointMessageId;
 
     if (msg) {
@@ -514,6 +517,7 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
       } else {
         const messageId = msg.id ?? node.id;
         currentMessageId = messageId;
+        nextVisibleParentId = messageId;
         const role = normalizeRole(msg.author?.role);
         const timestamp = normalizeTimestamp(
           msg.create_time ?? msg.update_time,
@@ -544,7 +548,7 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
           rawContentFormat: extracted.rawContentFormat,
           platform: 'chatgpt',
           conversationId,
-          parentMessageId: node.parent ?? null,
+          parentMessageId: visibleParentId,
           nodeId: node.id,
           sourceUrl: input.sourceUrl ?? null,
           attachments: allAttachments,
@@ -585,15 +589,10 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     });
 
     const hasFork = orderedChildren.length > 1;
-    for (const [idx, childId] of orderedChildren.entries()) {
+    for (const childId of orderedChildren) {
       const childNode = mapping[childId];
       const childRole = normalizeRole(childNode?.message?.author?.role);
-      const isAlt = hasFork && idx > 0;
-      let childBranchId = branchId;
-      if (isAlt) {
-        altBranchCounter += 1;
-        childBranchId = `branch-${String(altBranchCounter)}`;
-      }
+      const childBranchId = hasFork ? `branch-${childId}` : branchId;
       const childEdited = hasFork && childRole === 'user';
       const childRegenerated = hasFork && childRole === 'assistant';
       traverse(
@@ -602,12 +601,13 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
         hasFork ? currentMessageId : parentBranchPointMessageId,
         childEdited,
         childRegenerated,
+        nextVisibleParentId,
       );
     }
   }
 
   for (const root of roots) {
-    traverse(root.id, 'main', null, false, false);
+    traverse(root.id, 'main', null, false, false, null);
   }
 
   const detectedBranches: BranchSummary[] = [];
@@ -628,6 +628,10 @@ export function importChatGptExport(input: CaptureInput): CaptureResult {
     });
   }
 
+  if (cursor || (hasSourceFork && activeNodeIds.size === 0)) {
+    integrityIssue = true;
+    missingOrUnsupportedContent.push('The current branch could not be established from the source.');
+  }
   const completenessVerified = !integrityIssue && missingOrUnsupportedContent.length === 0;
   const verificationReason = completenessVerified
     ? 'All reachable nodes in the ChatGPT mapping tree were traversed without missing node pointers or unsupported content types.'

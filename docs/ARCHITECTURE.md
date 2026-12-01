@@ -45,3 +45,8 @@
 ## Batch 3 selection and handoff architecture
 
 Browser native selection menu → `utils/selectionCapture.ts` (validate browser-provided selected text) → `utils/workspaceHandoff.ts` / `utils/handoffStore.ts` (bounded session-memory record, opaque UUID) → Workspace → typed `TAKE_WORKSPACE_SOURCE` → `utils/backgroundHandler.ts` (sender/path/frame checks) → serialized `claimHandoff` (remove before returning) → editable source review → existing production compilation pipeline. No provider DOM adapter is enabled. `user-selection` is a distinct capture method and always routes to the text importer, not inferred structured JSON or provider identity.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

@@ -31,3 +31,8 @@ ContextOS is a universal AI conversation continuity engine that transfers an ong
   - Core continuity engines (`capture`, `context-dna`, `behavior`, `negative-memory`, `decisions`, `session-state`, `references`, `delta`, `integrity`, `privacy`, `tokenization`, `storage`, `export`).
   - Context Compiler & Context Rehydration Protocol (`core/compiler/`, `core/protocol/`, `templates/`).
   - Conversation Continuity Benchmark & end-to-end continuity verification.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

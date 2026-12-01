@@ -36,3 +36,8 @@ Future phases will define and implement:
 The rendered protocol remains **CRP v1.0**, with the existing A–N section layout. Evidence markers may include the original revision ID. Included transcript messages carry represented attachment, citation, artifact, branch and revision metadata when available; the checkpoint section may include explicit task statuses. Imported content neutralizes role-like markers and more section delimiter variants. This remains defensive formatting, not a security boundary against all prompt injection, and the escaped text is not a lossless reconstruction format (CIR remains the source for original text).
 
 A future versioned envelope must authenticate/validate a locally recognized package and distinguish the original package from appended user requests. Marker-only recursive suppression was removed because it could discard legitimate user text. The exact-known-prompt helper is available but automatic registry/envelope integration and destination base fingerprint validation remain open. Numeric base versions alone do not establish identity.
+
+
+## Consolidated A–F corrective update
+
+See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, implementation evidence, remaining gates and verification procedure. This update is prepared against `89bf910`; full dependency-backed verification is pending. Active-path projection, observed bounded local snapshots, experimental CRP 2.0, opt-in copied prompt registry, narrow error resolution and serialization expansion, and pilot/profile tooling are delivered. This supersedes earlier status summaries, not the original requirements. No real destination scores or release approval are claimed.

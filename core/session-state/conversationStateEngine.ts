@@ -1,3 +1,4 @@
+import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
 import type {
@@ -75,6 +76,7 @@ export function buildConversationStateAndTimeline(
   conversation: Conversation,
   dna: ContextDNAExtractionResult,
 ): { state: ConversationState; timeline: ContextTimeline } {
+  conversation = projectActiveConversation(conversation);
   const allTasks: StateTaskItem[] = [];
   const timelineEntries: ContextTimelineEntry[] = [];
   let timelineOrder = 0;
@@ -289,6 +291,7 @@ export function getHistoricalStateBeforeMessage(conversation: Conversation, mess
   timeline: ContextTimeline;
   dna: ContextDNAExtractionResult;
 } {
+  conversation = projectActiveConversation(conversation);
   const target = conversation.messages.find((message) => message.id === messageId);
   if (!target) throw new Error('Historical state target message not found.');
   const messages = conversation.messages.filter((message) => message.orderIndex < target.orderIndex);

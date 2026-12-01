@@ -119,9 +119,10 @@ describe('Conversation importers and edge cases', () => {
       true,
     );
 
-    // 4 visible nodes: user-1, assistant-b (active), user-2 (active), assistant-a (alt branch)
+    // Four archived visible nodes; current_node stops at assistant-b. The shared root and both fork segments have stable IDs.
     expect(conv.messages).toHaveLength(4);
-    expect(conv.completeness.detectedBranches).toHaveLength(2);
+    expect(conv.completeness.detectedBranches).toHaveLength(3);
+    expect(conv.messages.find((message) => message.id === 'msg-user-2')?.isActiveBranch).toBe(false);
     expect(conv.messages.some((m) => m.isRegenerated && !m.isActiveBranch)).toBe(true);
 
     // Attachment metadata & asset_pointer preserved as unavailable
