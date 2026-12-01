@@ -1,15 +1,21 @@
 import type { Conversation } from '../../types/cir';
 import type {
   LogicalSession,
+  SessionDelta,
   SessionMergePreview,
   TransferMode,
   TransferResult,
 } from '../../types/session';
+import { sessionDeltaSchema } from '../../schemas/session';
 import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
 import { computeTokenSimilarity } from '../context-dna/textAnalysis';
 import { computeSessionDelta, deduplicateMessagesForSession } from '../delta/deltaEngine';
+import {
+  exportRedactedCIRJson,
+  PRIVACY_DETECTION_DISCLAIMER,
+} from '../privacy/privacyEngine';
 import { getSession, saveSession } from '../storage/sessionStore';
 import { resolveTokenBudget } from '../tokenization/tokenManager';
 import { buildSessionStateAndCheckpoint } from './sessionStateEngine';
@@ -222,10 +228,76 @@ function buildSessionCir(
 }
 
 /**
+ * Evidence text may change during privacy filtering, but identifiers,
+ * versions, references and source locations must remain intact.
+ * Source locations continue to describe the original local evidence.
+ */
+function deltaIdentitySnapshot(delta: SessionDelta) {
+  return {
+    ...delta,
+    evidence: delta.evidence.map((item) => ({
+      ...item,
+      supportingText: '',
+    })),
+  };
+}
+
+/**
+ * Prepare a detached, schema-validated structured delta for transfer.
+ * Use the same recursive privacy engine as the redacted JSON export.
+ * Never fall back to returning the original delta when filtering fails.
+ */
+function prepareTransferDelta(
+  delta: SessionDelta,
+  redactSecrets: boolean,
+): { delta: SessionDelta; redactionCount: number } {
+  const validated = sessionDeltaSchema.safeParse(delta);
+
+  if (!validated.success) {
+    throw new Error('Session delta failed transfer schema validation.');
+  }
+
+  if (!redactSecrets) {
+    return { delta: validated.data, redactionCount: 0 };
+  }
+
+  try {
+    const exported = exportRedactedCIRJson(validated.data);
+    const jsonValue: unknown = JSON.parse(exported.json);
+    const redacted = sessionDeltaSchema.safeParse(jsonValue);
+
+    if (!redacted.success) {
+      throw new Error('Invalid redacted delta.');
+    }
+
+    // A detected secret in an identity/reference field cannot be
+    // replaced safely without potentially breaking delta application.
+    // Refuse the transfer instead of returning corrupted identifiers.
+    if (
+      JSON.stringify(deltaIdentitySnapshot(validated.data)) !==
+      JSON.stringify(deltaIdentitySnapshot(redacted.data))
+    ) {
+      throw new Error('Redaction changed delta identity metadata.');
+    }
+
+    return {
+      delta: redacted.data,
+      redactionCount: exported.redactionCount,
+    };
+  } catch {
+    // Do not disclose validation or serialization details that could
+    // contain credentials. Fail closed rather than return raw data.
+    throw new Error('Structured delta privacy filtering failed. No transfer was generated.');
+  }
+}
+
+/**
  * Compiles all session transfer modes through one canonical budget and
  * privacy-aware output pipeline. Full and delta transfers retain all
  * requested transcript messages, reporting oversized output rather than
  * silently truncating it. Checkpoint mode intentionally omits the transcript.
+ * The compilation hash, token budget and redaction count describe only
+ * the final prompt, not the separate structured delta payload.
  */
 export async function generateTransferPackage(
   session: LogicalSession,
@@ -247,6 +319,7 @@ export async function generateTransferPackage(
   const baseMismatch = isDelta && (
     knownDestinationBaseVersion === undefined ||
     latestDelta === null ||
+    latestDelta.sessionId !== session.sessionId ||
     latestDelta.baseSessionVersion !== knownDestinationBaseVersion ||
     latestDelta.targetSessionVersion !== session.version
   );
@@ -255,16 +328,39 @@ export async function generateTransferPackage(
     warnings.push(
       'Destination base session version is unknown or mismatched, or the delta is stale; use a full-session transfer instead.',
     );
-    // An unverified or stale delta must not be presented as a usable prompt.
+    // An incompatible delta must not be exposed as a usable payload,
+    // even if the caller explicitly disabled redaction.
     return {
       mode,
       recommendedFallback: 'full-session',
       requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
       sessionVersion: session.version,
       prompt: '',
-      delta: latestDelta,
+      delta: null,
       warnings,
     };
+  }
+
+  const preparedDelta = latestDelta === null
+    ? null
+    : prepareTransferDelta(latestDelta, redactSecrets);
+
+  if (redactSecrets) {
+    warnings.push(PRIVACY_DETECTION_DISCLAIMER);
+
+    if (preparedDelta !== null) {
+      warnings.push(
+        `Structured delta redactions: ${String(preparedDelta.redactionCount)}. Compilation integrity and token metadata describe the prompt only.`,
+      );
+    }
+  } else {
+    warnings.push(
+      'Unredacted transfer: may contain sensitive credentials or private conversation data. Review before sharing.',
+    );
+
+    if (preparedDelta !== null) {
+      warnings.push('Structured delta is unredacted. Compilation integrity and token metadata describe the prompt only.');
+    }
   }
 
   const fullCir = buildSessionCir(session, session.messages);
@@ -274,6 +370,8 @@ export async function generateTransferPackage(
   });
   const sessionState = buildSessionStateAndCheckpoint(fullCir, dna, behavior.negativeMemory);
 
+  // Use the original local identifiers for message selection. The
+  // detached transfer delta is only used at the output boundary.
   const changedIds = new Set([
     ...(latestDelta?.addedMessageIds ?? []),
     ...(latestDelta?.updatedMessageIds ?? []),
@@ -320,7 +418,7 @@ export async function generateTransferPackage(
     requiredBaseVersion: latestDelta?.baseSessionVersion ?? null,
     sessionVersion: session.version,
     prompt: compiled.prompt,
-    delta: latestDelta,
+    delta: preparedDelta?.delta ?? null,
     warnings: [...new Set([...warnings, ...compiled.warnings, ...finalized.tokenReport.warnings])],
     compilation: {
       tokenEstimate: compiled.estimatedTokenCount,
