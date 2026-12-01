@@ -125,6 +125,7 @@ export interface SessionMergePreview {
   }>;
 
   requiresUserReview: boolean;
+  warnings?: string[] | undefined;
 }
 
 /**

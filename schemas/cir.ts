@@ -41,6 +41,7 @@ export const contextEvidenceSchema = z.object({
   evidenceId: z.string().min(1),
   conversationId: z.string().min(1),
   sourceMessageId: z.string().min(1),
+  sourceVersionId: z.string().min(1).optional(),
   supportingText: z.string(),
   sourceRole: MessageRoleSchema,
   evidenceLocation: evidenceLocationSchema.nullable(),

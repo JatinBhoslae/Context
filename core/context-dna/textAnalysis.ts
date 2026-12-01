@@ -44,7 +44,27 @@ const STOPWORDS = new Set([
  * so code comments or statements are not misclassified as user decisions.
  */
 export function stripFencedCodeBlocks(text: string): string {
-  return text.replace(/```[\s\S]*?```/g, ' ');
+  // Preserve prose outside CommonMark-style fences, including unclosed fences.
+  let fence: { char: string; length: number } | null = null;
+  const prose: string[] = [];
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    const match = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
+    const run = match?.[1];
+    const suffix = match?.[2] ?? '';
+    if (fence) {
+      if (run && run[0] === fence.char && run.length >= fence.length && !suffix.trim()) {
+        fence = null;
+      }
+      continue;
+    }
+    if (run && !(run.startsWith('`') && suffix.includes('`'))) {
+      fence = { char: run.charAt(0), length: run.length };
+      prose.push('');
+    } else {
+      prose.push(line);
+    }
+  }
+  return prose.join('\n');
 }
 
 /**
@@ -91,7 +111,7 @@ export function computeTokenSimilarity(a: string, b: string): number {
 }
 
 const CONFIRMATION_PATTERN =
-  /^(yes|yep|yeah|correct|confirmed|agreed|sounds good|let'?s do (that|it)|go with|approved|ok(ay)?,?\s*(let'?s|we'?ll|use|go))/i;
+  /^(yes|yep|yeah|correct|confirmed|agreed|sounds good|let'?s do (that|it)|go with|approved|ok(ay)?,?\s*(let'?s|we'?ll|use|go))\b/i;
 
 const REJECTION_PATTERN =
   /\b(do not use|don't use|never use|avoid|reject|rejected|won't use|no longer use|instead of|stop using|drop)\b/i;
@@ -116,11 +136,15 @@ export function createEvidence(params: {
     evidenceId: deriveLogicalIdSync('evi', {
       conversationId: params.conversationId,
       sourceMessageId: params.message.id,
+      sourceVersionId: params.message.activeVersionId,
       supportingText: params.supportingText,
       extractionMethod: params.extractionMethod,
+      assertionStatus: params.assertionStatus,
+      conflictStatus: params.conflictStatus ?? 'none',
     }),
     conversationId: params.conversationId,
     sourceMessageId: params.message.id,
+    sourceVersionId: params.message.activeVersionId,
     supportingText: params.supportingText,
     sourceRole: params.message.role,
     evidenceLocation: null,

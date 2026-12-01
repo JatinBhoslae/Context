@@ -133,7 +133,12 @@ async function convertMessage(msg: CapturedMessage, conversationScope: string): 
   const versionId = await deriveRevisionId(
     messageId,
     contentHash,
-    `${String(msg.isEdited)}:${String(msg.isRegenerated)}`,
+    await computeCanonicalHash({
+      isEdited: msg.isEdited, isRegenerated: msg.isRegenerated,
+      contentAvailability: msg.contentAvailability, rawContentFormat: msg.rawContentFormat,
+      modelSlug: msg.modelSlug, codeBlocks: msg.codeBlocks, attachments: msg.attachments,
+      artifacts: msg.artifacts, citations: msg.citations,
+    }),
   );
 
   const blocks = await buildContentBlocks(msg, versionId);

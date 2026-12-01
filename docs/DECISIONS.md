@@ -52,3 +52,13 @@
 - Explicit raw handoff uses Chrome session storage, a random token, 1 MiB limit and five-minute logical expiry. No raw data in URL; remove when consumed. Unconsumed entries may remain in memory until browser restart.
 - Evidence markers are optional source-message references; assertion and decision status labels remain visible. Referenced messages may not be included in a budget-limited prompt.
 - Dark/light/system are rendered using shared CSS. Lazy load compilation and session code; measure actual chunk size and runtime before claiming optimization.
+
+## Core correctness batch — conservative identity and temporal evidence
+
+- Retain stored canonical message IDs on source-key matches. Separate active revision from revision history, compare represented payloads, remap added-message parents and reject conflicting version IDs. Derived revision qualifiers now include attachment/artifact/citation metadata. Stored previous revisions are not rewritten in place.
+- `CaptureInput.conversationId` may explicitly associate a pasted transcript or a Markdown transcript without its own source ID. Positional turn IDs are not a reliable identity when turns are inserted, deleted, or reordered. Do not infer association from a similar title or conversation content.
+- Add optional `sourceVersionId` for evidence; legacy records remain readable. Category-qualified derived IDs avoid collisions between dimensions and technical categories. Existing IDs may change on recomputation, so old delta history is not presented as fully migrated.
+- Prefix replay uses earlier captured active revisions, not historical revision snapshots. Replay is limited to 100,000 cumulative message-visits and 32 MiB of cumulative character-work for stateful references; over-limit candidates remain unresolved with a reason.
+- CRP-looking headings alone must never authorize removal of a message. The pure dedup helper can exclude a whole exact locally known prompt supplied by the caller; production session imports do not yet maintain a trusted registry. A prompt plus a new user request is retained.
+- A branch merge preview compares attributed source and target histories without applying a merge. Unknown legacy attribution is flagged for review. Session-wide reconstruction remains distinct from branch-local ancestry and version history.
+- Preserve full captured style examples with acceptance/correction labels and explicit working task status. Metadata references do not imply attachment bytes are available; token budgets remain enforced through the existing compiler selection/finalization policy.

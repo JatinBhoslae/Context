@@ -252,6 +252,7 @@ export async function runContextOSPipeline(
 
       checkpoint:
         sessionState.checkpoint,
+      workingState: sessionState.state,
 
       integrityReport:
         integrity.report,

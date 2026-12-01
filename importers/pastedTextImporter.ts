@@ -186,7 +186,7 @@ export function importPastedText(input: CaptureInput): CaptureResult {
       rawContent: null,
       rawContentFormat: 'text',
       platform: 'pasted-text',
-      conversationId: null,
+      conversationId: input.conversationId?.trim() || null,
       sourceUrl: input.sourceUrl ?? null,
     });
   });
@@ -196,7 +196,7 @@ export function importPastedText(input: CaptureInput): CaptureResult {
     captureId: createCaptureId(),
     capturedAt: new Date().toISOString(),
     platform: 'pasted-text' as const,
-    conversationId: null,
+    conversationId: input.conversationId?.trim() || null,
     title: null,
     createdAt: null,
     updatedAt: null,

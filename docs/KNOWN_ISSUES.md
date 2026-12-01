@@ -14,3 +14,7 @@
 ## Milestone 8B–8G follow-up
 
 Application source integration has been prepared but not executed against the complete dependency tree. True branch-scoped conflict resolution, historical reconstruction, destination-base identity, raw import metadata boundaries, CRP envelope correctness and performance/accessibility measurement remain open. Source handoffs have a logical expiry, not guaranteed immediate memory cleanup. The older Phase 13 observations above are historical and may not reflect all corrective work since that audit.
+
+## Core correctness follow-up
+
+The new batch is source-prepared with 16 regression cases, not yet fully verified. Explicitly associated text revisions depend on stable turn positions. Local legacy derived IDs may change when recomputed. History replay is bounded and uses current captured active revisions, not restorable historical snapshots. Branch previews are attribution-aware but do not apply or reconstruct full ancestry. Session-wide transfers still use CRP v1.0 and numeric base-version compatibility. Automatic verified prompt registration, record removals/error-resolution deltas, strict branch isolation, robust non-English extraction, reversible protocol boundaries and broader acceptance testing remain open.

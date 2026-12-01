@@ -20,8 +20,9 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
       continue;
     }
 
-    for (const sentence of segmentSentences(activeVersion.normalizedText)) {
-      if (POSTPONE_PATTERN.test(sentence)) {
+    for (const sentence of new Set(segmentSentences(activeVersion.normalizedText))) {
+      if (sentence.endsWith('?')) continue;
+      if (POSTPONE_PATTERN.test(sentence) && message.role === 'user') {
         records.push({
           id: deriveLogicalIdSync('neg', {
             conversationId: conversation.id,
@@ -42,8 +43,7 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
               message,
               supportingText: sentence,
               extractionMethod: 'pattern-match',
-              assertionStatus:
-                message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+              assertionStatus: 'explicitly-stated',
             }),
           ],
         });

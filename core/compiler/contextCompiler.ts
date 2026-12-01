@@ -28,7 +28,7 @@ import {
 /** Optional provenance annotations; decision/negative-memory status is never suppressed. */
 function evidenceMarker(input: ContextCompilerInput, evidence: readonly ContextEvidence[]): string {
   if (input.includeEvidenceMarkers !== true || evidence.length === 0) return '';
-  const references = [...new Set(evidence.map((entry) => `${entry.sourceMessageId}: ${entry.assertionStatus}`))];
+  const references = [...new Set(evidence.map((entry) => `${entry.sourceMessageId}${entry.sourceVersionId ? `/${entry.sourceVersionId}` : ''}: ${entry.assertionStatus}`))];
   return ` [Evidence: ${references.join('; ')}]`;
 }
 
@@ -328,12 +328,13 @@ function renderContextPrompt(
         break;
       }
       case 'E': {
-        const sourceExamples =
-          input.styleBlueprint.acceptedExamples.length > 0
-            ? input.styleBlueprint.acceptedExamples
-            : input.styleBlueprint.representativePairs;
+        const sourceExamples = [...new Map([
+          ...input.styleBlueprint.acceptedExamples,
+          ...input.styleBlueprint.correctedExamples,
+          ...input.styleBlueprint.representativePairs,
+        ].map((example) => [example.id, example])).values()];
         const examples = sourceExamples
-          .map((ex) => `- User: ${ex.userText}\n  Assistant: ${ex.assistantText}${evidenceMarker(input, ex.evidence)}`)
+          .map((ex) => `- Example (${ex.correctionInstruction ? 'corrected' : ex.acceptanceEvidenced ? 'accepted' : 'unconfirmed'}):\n${wrapImportedContentSafely(`User: ${ex.userText}\nAssistant: ${ex.assistantText}${ex.correctionInstruction ? `\nCorrection: ${ex.correctionInstruction}` : ''}`, format)}${evidenceMarker(input, ex.evidence)}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('E', 'Response Style Examples', format)}\n${examples || '- No explicitly accepted examples.'}`,
@@ -375,12 +376,17 @@ function renderContextPrompt(
           input.technicalIndex.languages.length > 0
             ? `- Languages: ${input.technicalIndex.languages.join(', ')}`
             : '',
+          input.technicalIndex.frameworks.length > 0 ? `- Frameworks: ${input.technicalIndex.frameworks.join(', ')}` : '',
+          input.technicalIndex.libraries.length > 0 ? `- Libraries: ${input.technicalIndex.libraries.join(', ')}` : '',
+          input.technicalIndex.functionNames.length > 0 ? `- Functions: ${input.technicalIndex.functionNames.join(', ')}` : '',
+          input.technicalIndex.apiEndpoints.length > 0 ? `- API endpoints: ${input.technicalIndex.apiEndpoints.join(', ')}` : '',
           input.technicalIndex.filePaths.length > 0
             ? `- Files: ${input.technicalIndex.filePaths.join(', ')}`
             : '',
           input.technicalIndex.commands.length > 0
             ? `- Commands: ${input.technicalIndex.commands.join(', ')}`
             : '',
+          ...input.technicalIndex.items.filter((item) => item.category === 'error-message' || item.category === 'troubleshooting-attempt').map((item) => `- ${item.category}: ${item.value}${evidenceMarker(input, [item.evidence])}`),
         ]
           .filter(Boolean)
           .join('\n');
@@ -402,7 +408,7 @@ function renderContextPrompt(
         const refs = input.referenceIndex.entries
           .map(
             (r) =>
-              `- "${r.phrase}" -> ${r.candidates.map((c) => c.label).join(' | ') || 'unresolved'}${r.ambiguous ? ' (ambiguous)' : ''}${evidenceMarker(input, [r.evidence])}`,
+              `- "${r.phrase}" -> ${r.candidates.map((c) => c.label).join(' | ') || 'unresolved'}${r.ambiguous ? ' (ambiguous)' : ''}${r.resolutionReason ? ` — ${r.resolutionReason}` : ''}${evidenceMarker(input, [r.evidence])}`,
           )
           .join('\n');
         parts.push(
@@ -416,7 +422,19 @@ function renderContextPrompt(
             const cached = transcriptCache.get(msg.id);
             if (cached !== undefined) return cached;
             const body = wrapImportedContentSafely(getActiveMessageText(msg), format);
-            const entry = `[${msg.role.toUpperCase()} | ${msg.id}]\n${body}`;
+            const version = msg.versions.find((candidate) => candidate.versionId === msg.activeVersionId);
+            const metadata = version ? {
+              ...(version.attachments.length > 0 ? { attachments: version.attachments } : {}),
+              ...(version.citations.length > 0 ? { citations: version.citations } : {}),
+              ...(version.blocks.some((block) => block.type === 'artifact' || block.type === 'image-ref' || block.type === 'doc-ref')
+                ? { referencedBlocks: version.blocks.filter((block) => block.type === 'artifact' || block.type === 'image-ref' || block.type === 'doc-ref') } : {}),
+              ...(msg.branchId !== null || msg.parentMessageId !== null ? { branchId: msg.branchId, parentMessageId: msg.parentMessageId, isActiveBranch: msg.isActiveBranch } : {}),
+              ...(typeof msg.metadata['sessionBranchId'] === 'string' ? { sessionBranchId: msg.metadata['sessionBranchId'] } : {}),
+              ...(msg.versions.length > 1 ? { activeVersionId: msg.activeVersionId, revisionCount: msg.versions.length } : {}),
+            } : {};
+            const detail = Object.keys(metadata).length > 0
+              ? `\nSource metadata (captured references, not proof of content availability):\n${wrapImportedContentSafely(JSON.stringify(metadata), format)}` : '';
+            const entry = `[${msg.role.toUpperCase()} | ${msg.id}]\n${body}${detail}`;
             transcriptCache.set(msg.id, entry);
             return entry;
           })
@@ -434,6 +452,11 @@ function renderContextPrompt(
           [
             formatSectionHeader('M', 'Continuation Checkpoint', format),
             `- Suggested Continuation: ${input.checkpoint.suggestedContinuationPoint ?? 'Await user instruction'}`,
+            ...(input.workingState ? [...new Map([
+              ...(input.workingState.activeTask ? [input.workingState.activeTask] : []),
+              ...input.workingState.pendingTasks, ...input.workingState.completedTasks,
+              ...input.workingState.deferredTasks, ...input.workingState.blockedTasks,
+            ].map((task) => [task.id, task])).values()].map((task) => `- Task [${task.status}]: ${task.title}`) : []),
             questions || '- No open questions.',
           ].join('\n'),
         );

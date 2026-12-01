@@ -56,10 +56,10 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
     const assertionStatus =
       message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant';
 
-    for (const sentence of segmentSentences(activeVersion.normalizedText)) {
+    for (const sentence of new Set(segmentSentences(activeVersion.normalizedText))) {
       if (sentence.endsWith('?')) {
         unresolvedQuestions.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'question', sentence }),
           question: sentence,
           askedByRole: message.role,
           status: 'open',
@@ -78,7 +78,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (isExplicitRejection(sentence)) {
         rejectedApproaches.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'rejection', sentence }),
           approach: sentence,
           reason: null,
           evidence: [
@@ -95,7 +95,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && PREFERENCE_PATTERN.test(sentence)) {
         preferences.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'preference', sentence }),
           category: 'user-preference',
           key: 'stated-preference',
           value: sentence,
@@ -114,7 +114,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && CORRECTION_PATTERN.test(sentence)) {
         corrections.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'correction', sentence }),
           targetDescription: 'User correction',
           previousClaim: '',
           correctedClaim: sentence,
@@ -132,7 +132,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (CONSTRAINT_PATTERN.test(sentence)) {
         constraints.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'constraint', sentence }),
           dimension: 'constraint',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -151,7 +151,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (REQUIREMENT_PATTERN.test(sentence)) {
         requirements.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'requirement', sentence }),
           dimension: 'requirement',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -170,7 +170,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (OBJECTIVE_PATTERN.test(sentence)) {
         objectives.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'objective', sentence }),
           dimension: 'objective',
           statement: sentence,
           confidence: message.role === 'user' ? 0.85 : 0.6,
@@ -189,7 +189,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (message.role === 'user' && /^(please|always|never|make sure|ensure)\b/i.test(sentence)) {
         instructions.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'instruction', sentence }),
           dimension: 'instruction',
           statement: sentence,
           confidence: 0.85,
@@ -208,7 +208,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
 
       if (TASK_PATTERN.test(sentence)) {
         tasks.push({
-          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, sentence }),
+          id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'task', sentence }),
           title: sentence.slice(0, 120),
           status: 'pending',
           details: null,

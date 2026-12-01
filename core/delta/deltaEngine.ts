@@ -1,71 +1,132 @@
-import type { Conversation, Message } from '../../types/cir';
+import type { Conversation, Message, MessageVersion } from '../../types/cir';
 import type { NegativeMemoryCollection } from '../../types/behavior';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
 import type { SessionStateResult } from '../../types/sessionState';
 import type { LogicalSession, SessionDelta } from '../../types/session';
+import { canonicalStringify } from '../integrity/contentHash';
 
 /**
- * Checks whether a message is a previously generated ContextOS CRP v1.0 prompt
- * to avoid recursively expanding previously imported history.
+ * Only exact locally known complete prompts can be suppressed. A header,
+ * checksum-looking string or prompt prefix is not proof of package origin.
+ * Appended user instructions are always retained.
  */
-export function isVerifiedCRPPromptMessage(text: string): boolean {
-  return (
-    text.includes('Context Rehydration Protocol (CRP v1.0)') &&
-    text.includes('## [A] Initialization Instructions') &&
-    text.includes('## [L] Original Conversation Transcript')
-  );
+export function isVerifiedCRPPromptMessage(text: string, knownPrompts: readonly string[] = []): boolean {
+  return text.length > 0 && knownPrompts.includes(text);
 }
 
-function getCanonicalMessageKey(msg: Message): string {
-  if (msg.sourceRef.conversationId && msg.sourceRef.messageId) {
-    return `${msg.sourceRef.platform}::${msg.sourceRef.conversationId}::${msg.sourceRef.messageId}`;
+export function getCanonicalMessageKey(msg: Message): string {
+  return canonicalStringify(msg.sourceRef.conversationId && msg.sourceRef.messageId
+    ? ['source', msg.sourceRef.platform, msg.sourceRef.conversationId, msg.sourceRef.messageId]
+    : ['cir', msg.id]);
+}
+
+/** Compare revision payloads independently of source-local derived IDs. */
+function revisionPayload(version: MessageVersion): string {
+  return canonicalStringify({
+    contentHash: version.contentHash,
+    normalizedText: version.normalizedText,
+    rawContent: version.rawContent,
+    rawContentFormat: version.rawContentFormat,
+    availability: version.contentAvailability,
+    isEdited: version.isEdited,
+    isRegenerated: version.isRegenerated,
+    modelSlug: version.modelSlug,
+    blocks: version.blocks.map(({ id: _id, ...block }) => block),
+    attachments: version.attachments.map(({ id: _id, ...attachment }) => attachment),
+    citations: version.citations.map(({ id: _id, ...citation }) => citation),
+  });
+}
+
+function mergeMessageRevisions(existing: Message, incoming: Message): Message {
+  if (existing.role !== incoming.role) throw new Error('Conflicting role for the same source message.');
+  const versions = existing.versions.map((version) => ({ ...version }));
+  const incomingToCanonical = new Map<string, string>();
+  const newlyAdded: Array<{ version: MessageVersion; source: MessageVersion }> = [];
+  for (const incomingVersion of incoming.versions) {
+    const byId = versions.find((version) => version.versionId === incomingVersion.versionId);
+    const payload = revisionPayload(incomingVersion);
+    if (byId && revisionPayload(byId) !== payload) {
+      throw new Error('Conflicting revision payload for the same version identifier.');
+    }
+    const prior = byId ?? versions.find((version) => revisionPayload(version) === payload);
+    if (prior) {
+      incomingToCanonical.set(incomingVersion.versionId, prior.versionId);
+      continue;
+    }
+    const version = { ...incomingVersion, versionIndex: versions.length };
+    versions.push(version);
+    newlyAdded.push({ version, source: incomingVersion });
+    incomingToCanonical.set(incomingVersion.versionId, version.versionId);
   }
-  return msg.id;
+  const activeVersionId = incomingToCanonical.get(incoming.activeVersionId);
+  if (!activeVersionId) throw new Error('Incoming active revision is missing.');
+  for (const { version, source } of newlyAdded) {
+    const parent = source.supersedesVersionId;
+    version.supersedesVersionId = parent !== null
+      ? incomingToCanonical.get(parent) ?? (versions.some((candidate) => candidate.versionId === parent) ? parent : null)
+      : existing.activeVersionId;
+  }
+  return { ...existing, activeVersionId, versions };
 }
 
-/**
- * Deduplicates incoming messages against existing session messages.
- * Uses canonical message identity (platform + source conversation + source message ID,
- * or deterministic CIR message ID for pasted transcripts) so unrelated conversations never collide.
- */
+/** Return canonical, merged messages rather than source-local replacements. */
 export function deduplicateMessagesForSession(
   existingMessages: Message[],
   incomingMessages: Message[],
+  knownPrompts: readonly string[] = [],
 ): { added: Message[]; updated: Message[]; skippedRecursivePrompts: number } {
-  const existingBySourceKey = new Map<string, Message>();
-  for (const msg of existingMessages) {
-    existingBySourceKey.set(getCanonicalMessageKey(msg), msg);
+  const bySourceKey = new Map(existingMessages.map((message) => [getCanonicalMessageKey(message), message]));
+  const originalIds = new Set(existingMessages.map((message) => message.id));
+  const idOwners = new Map(existingMessages.map((message) => [message.id, getCanonicalMessageKey(message)]));
+  const incomingIds = new Map<string, string>();
+  const changed = new Map<string, Message>();
+  let skippedRecursivePrompts = 0;
+
+  for (const message of incomingMessages) {
+    const active = message.versions.find((version) => version.versionId === message.activeVersionId);
+    if (!active) throw new Error('Incoming active revision is missing.');
+    if (message.role === 'user' && isVerifiedCRPPromptMessage(active.normalizedText, knownPrompts)) {
+      skippedRecursivePrompts += 1;
+      continue;
+    }
+    const key = getCanonicalMessageKey(message);
+    const existing = bySourceKey.get(key);
+    const merged = existing ? mergeMessageRevisions(existing, message) : structuredClone(message);
+    const owner = idOwners.get(merged.id);
+    if (owner !== undefined && owner !== key) throw new Error('Conflicting canonical message identifier.');
+    idOwners.set(merged.id, key);
+    incomingIds.set(message.id, merged.id);
+    bySourceKey.set(key, merged);
+    if (!existing || merged.activeVersionId !== existing.activeVersionId || merged.versions.length !== existing.versions.length) {
+      changed.set(merged.id, merged);
+    }
   }
 
   const added: Message[] = [];
   const updated: Message[] = [];
-  let skippedRecursivePrompts = 0;
-
-  for (const msg of incomingMessages) {
-    const activeVersion =
-      msg.versions.find((v) => v.versionId === msg.activeVersionId) ?? msg.versions[0];
-    const text = activeVersion?.normalizedText ?? '';
-
-    if (isVerifiedCRPPromptMessage(text)) {
-      skippedRecursivePrompts += 1;
-      continue;
+  for (const message of changed.values()) {
+    if (originalIds.has(message.id)) {
+      updated.push(message);
+    } else {
+      const parent = message.parentMessageId;
+      added.push({ ...message, parentMessageId: parent === null ? null : incomingIds.get(parent) ?? (originalIds.has(parent) ? parent : null) });
     }
-
-    const key = getCanonicalMessageKey(msg);
-    const existing = existingBySourceKey.get(key);
-    if (existing) {
-      const existingHash = existing.versions[existing.versions.length - 1]?.contentHash;
-      const incomingHash = activeVersion?.contentHash;
-      if (existingHash !== incomingHash) {
-        updated.push(msg);
-      }
-      continue;
-    }
-
-    added.push(msg);
   }
-
   return { added, updated, skippedRecursivePrompts };
+}
+
+/** Include state changes to existing records, not just newly allocated IDs. */
+function changedIds<T extends { id: string }>(previous: readonly T[], next: readonly T[]): string[] {
+  const before = new Map(previous.map((record) => [record.id, canonicalStringify(record)]));
+  return [...new Set(next.filter((record) => before.get(record.id) !== canonicalStringify(record)).map((record) => record.id))];
+}
+
+export function collectSessionTasks(state: SessionStateResult['state']): LogicalSession['tasks'] {
+  const tasks = [
+    ...(state.activeTask ? [state.activeTask] : []),
+    ...state.pendingTasks, ...state.completedTasks, ...state.deferredTasks, ...state.blockedTasks,
+  ];
+  return [...new Map(tasks.map((task) => [task.id, task])).values()];
 }
 
 export function computeSessionDelta(params: {
@@ -80,13 +141,14 @@ export function computeSessionDelta(params: {
   const { session, incomingDna, incomingNegativeMemory, incomingSessionState } = params;
   const existingDecisionIds = new Set(session.decisions.map((d) => d.id));
   const existingNegIds = new Set(session.negativeMemory.map((n) => n.id));
-  const existingTaskIds = new Set(session.tasks.map((t) => t.id));
+  const previousDna = session.contextDna;
+  const priorDecisions = new Map(session.decisions.map((decision) => [decision.id, decision.status]));
 
   const newDecisionIds = incomingDna.decisionLedger
     .filter((d) => !existingDecisionIds.has(d.id))
     .map((d) => d.id);
   const supersededDecisionIds = incomingDna.decisionLedger
-    .filter((d) => d.status === 'superseded')
+    .filter((d) => d.status === 'superseded' && priorDecisions.get(d.id) !== 'superseded')
     .map((d) => d.id);
 
   return {
@@ -102,13 +164,11 @@ export function computeSessionDelta(params: {
     rejectedApproachIds: incomingNegativeMemory.records
       .filter((n) => !existingNegIds.has(n.id))
       .map((n) => n.id),
-    newCorrectionIds: incomingDna.contextDna.corrections.map((c) => c.id),
-    updatedPreferenceIds: incomingDna.contextDna.preferences.map((p) => p.id),
-    newTechnicalArtifacts: incomingDna.technicalIndex.items.map((i) => i.id),
+    newCorrectionIds: changedIds(previousDna?.contextDna.corrections ?? [], incomingDna.contextDna.corrections),
+    updatedPreferenceIds: changedIds(previousDna?.contextDna.preferences ?? [], incomingDna.contextDna.preferences),
+    newTechnicalArtifacts: changedIds(previousDna?.technicalIndex.items ?? [], incomingDna.technicalIndex.items),
     resolvedErrorIds: [],
-    changedTaskIds: incomingSessionState.state.pendingTasks
-      .filter((t) => !existingTaskIds.has(t.id))
-      .map((t) => t.id),
+    changedTaskIds: changedIds(session.tasks, collectSessionTasks(incomingSessionState.state)),
     updatedCheckpointId: incomingSessionState.checkpoint.id,
     evidence: incomingSessionState.checkpoint.evidence,
   };

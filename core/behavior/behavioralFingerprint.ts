@@ -151,10 +151,12 @@ function detectPreferences(
   sentence: string,
   prefMap: Map<string, BehavioralPreference>,
 ): void {
-  const isGeneral = ALWAYS_SCOPE_PATTERN.test(sentence);
+  if (sentence.trim().endsWith('?')) return;
+  const temporary = /\b(for now|this time|this answer|this response|only today|for this question)\b/i.test(sentence);
+  const isGeneral = !temporary && ALWAYS_SCOPE_PATTERN.test(sentence);
 
   for (const rule of PREFERENCE_RULES) {
-    if (!rule.pattern.test(sentence)) {
+    if (!rule.pattern.test(sentence) || /\b(?:not|never|avoid|don't|do not)\s+(?:\w+\s+){0,2}(?:concise|detailed|tables|bullet points|formal tone|casual tone)\b/i.test(sentence)) {
       continue;
     }
 
@@ -171,7 +173,10 @@ function detectPreferences(
     if (existing) {
       existing.frequency += 1;
       existing.evidence.push(evidence);
-      existing.scope = 'reusable-candidate';
+      if (!temporary) existing.scope = 'reusable-candidate';
+      // Map order represents the latest occurrence, not first insertion.
+      prefMap.delete(key);
+      prefMap.set(key, existing);
       existing.confidence = Math.min(0.95, existing.confidence + 0.1);
     } else {
       prefMap.set(key, {

@@ -30,3 +30,9 @@ Future phases will define and implement:
   - Behavioral Fingerprint & User Preferences
   - Active Task State, Unresolved References, and Exact Continuation Point
   - Inferred Candidates vs. Explicit Unknowns (never fabricated)
+
+## Core correctness batch compatibility notes
+
+The rendered protocol remains **CRP v1.0**, with the existing A–N section layout. Evidence markers may include the original revision ID. Included transcript messages carry represented attachment, citation, artifact, branch and revision metadata when available; the checkpoint section may include explicit task statuses. Imported content neutralizes role-like markers and more section delimiter variants. This remains defensive formatting, not a security boundary against all prompt injection, and the escaped text is not a lossless reconstruction format (CIR remains the source for original text).
+
+A future versioned envelope must authenticate/validate a locally recognized package and distinguish the original package from appended user requests. Marker-only recursive suppression was removed because it could discard legitimate user text. The exact-known-prompt helper is available but automatic registry/envelope integration and destination base fingerprint validation remain open. Numeric base versions alone do not establish identity.

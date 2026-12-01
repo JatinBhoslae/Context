@@ -75,6 +75,7 @@ export interface ReferenceResolutionEntry {
   phrase: string;
   sourceMessageId: string;
   ambiguous: boolean;
+  resolutionReason?: string | undefined;
   candidates: ReferenceCandidateTarget[];
   evidence: ContextEvidence;
 }

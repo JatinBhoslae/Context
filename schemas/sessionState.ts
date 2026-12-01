@@ -80,6 +80,7 @@ export const referenceResolutionEntrySchema = z.object({
   phrase: z.string().min(1),
   sourceMessageId: z.string().min(1),
   ambiguous: z.boolean(),
+  resolutionReason: z.string().optional(),
   candidates: z.array(referenceCandidateTargetSchema),
   evidence: contextEvidenceSchema,
 });

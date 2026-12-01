@@ -25,7 +25,7 @@ export function wrapImportedContentSafely(
   content: string,
   format: 'markdown' | 'plain-text',
 ): string {
-  const sanitized = content.replace(/^(#{1,3}\s+\[[A-N]\]|={3}\s+\[[A-N]\]|--- (?:BEGIN|END) IMPORTED DATA ---)/gm, '> $1');
+  const sanitized = content.replace(/^([ \t]*(?:#{1,6}\s+\[[A-N]\]|={3,}\s+\[[A-N]\]|--- (?:BEGIN|END) IMPORTED DATA ---|\[(?:USER|ASSISTANT|SYSTEM|TOOL|UNKNOWN)\s*\||(?:User|Assistant|System|Tool):))/gim, '> $1');
   if (format === 'plain-text') {
     return `--- BEGIN IMPORTED DATA ---\n${sanitized}\n--- END IMPORTED DATA ---`;
   }

@@ -38,6 +38,7 @@ export interface ContextEvidence {
   evidenceId: string;
   conversationId: string;
   sourceMessageId: string;
+  sourceVersionId?: string | undefined;
   supportingText: string;
   sourceRole: MessageRole;
   evidenceLocation: EvidenceLocation | null;

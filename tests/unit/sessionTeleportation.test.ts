@@ -225,7 +225,7 @@ describe(
         );
       });
 
-      it('skips recursive CRP v1.0 prompt messages during deduplication', async () => {
+      it('preserves unverified CRP-looking messages during deduplication', async () => {
         const cir = await buildCir(
           'User: Context Rehydration Protocol (CRP v1.0)\n## [A] Initialization Instructions\n## [L] Original Conversation Transcript',
           'c-crp',
@@ -239,9 +239,9 @@ describe(
 
         expect(
           deduped.skippedRecursivePrompts,
-        ).toBe(1);
+        ).toBe(0);
 
-        expect(deduped.added).toHaveLength(0);
+        expect(deduped.added).toHaveLength(1);
       });
 
       it('detects conflicting confirmed decisions in branch merge preview', async () => {

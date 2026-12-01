@@ -25,69 +25,49 @@ export async function validateConversationIntegrity(
   }
 
   const seenIds = new Set<string>();
+  const knownIds = new Set(conversation.messages.map((message) => message.id));
   let verifiedHashes = 0;
   let lastOrderIndex = -1;
+  function error(code: string, message: string, targetId: string): void {
+    issues.push({ code, severity: 'error', message, targetId });
+  }
 
   for (const msg of conversation.messages) {
-    if (seenIds.has(msg.id)) {
-      issues.push({
-        code: 'DUPLICATE_MESSAGE_ID',
-        severity: 'error',
-        message: `Duplicate message ID detected: ${msg.id}`,
-        targetId: msg.id,
-      });
-    }
+    if (seenIds.has(msg.id)) error('DUPLICATE_MESSAGE_ID', 'Duplicate message identifier.', msg.id);
     seenIds.add(msg.id);
-
     if (msg.orderIndex <= lastOrderIndex) {
-      issues.push({
-        code: 'INVALID_MESSAGE_ORDER',
-        severity: 'warning',
-        message: `Message ${msg.id} orderIndex (${String(msg.orderIndex)}) is not strictly increasing.`,
-        targetId: msg.id,
-      });
+      issues.push({ code: 'INVALID_MESSAGE_ORDER', severity: 'warning', message: 'Message order is not strictly increasing.', targetId: msg.id });
     }
     lastOrderIndex = msg.orderIndex;
-
-    const activeVersion =
-      msg.versions.find((v) => v.versionId === msg.activeVersionId) ?? msg.versions[0];
-    if (!activeVersion) {
-      issues.push({
-        code: 'MISSING_MESSAGE_VERSION',
-        severity: 'error',
-        message: `Message ${msg.id} has no versions.`,
-        targetId: msg.id,
-      });
-      continue;
+    if (msg.parentMessageId !== null && (msg.parentMessageId === msg.id || !knownIds.has(msg.parentMessageId))) {
+      error('INVALID_PARENT_REFERENCE', 'Message parent is missing or self-referential.', msg.id);
     }
-
-    const expectedHash = await computeCanonicalHash({
-      role: msg.role,
-      content: activeVersion.normalizedText,
-      rawContent: activeVersion.rawContent,
-    });
-
-    if (expectedHash === activeVersion.contentHash) {
-      verifiedHashes += 1;
-    } else {
-      issues.push({
-        code: 'CONTENT_HASH_MISMATCH',
-        severity: 'error',
-        message: `Content hash mismatch for message ${msg.id}.`,
-        targetId: msg.id,
-      });
-    }
-
-    for (const att of activeVersion.attachments) {
-      if (att.availability === 'unavailable') {
-        issues.push({
-          code: 'UNAVAILABLE_ATTACHMENT',
-          severity: 'info',
-          message: `Attachment ${att.name ?? att.id} is unavailable.`,
-          targetId: att.id,
-        });
+    const versionIds = new Set(msg.versions.map((version) => version.versionId));
+    const active = msg.versions.find((version) => version.versionId === msg.activeVersionId);
+    if (!active) error('MISSING_MESSAGE_VERSION', 'Active message revision is missing.', msg.id);
+    if (versionIds.size !== msg.versions.length) error('DUPLICATE_VERSION_ID', 'Duplicate message revision identifier.', msg.id);
+    const seenVersionIndices = new Set<number>();
+    for (const version of msg.versions) {
+      if (seenVersionIndices.has(version.versionIndex)) error('DUPLICATE_VERSION_INDEX', 'Duplicate message revision index.', msg.id);
+      seenVersionIndices.add(version.versionIndex);
+      if (version.supersedesVersionId !== null && (version.supersedesVersionId === version.versionId || !versionIds.has(version.supersedesVersionId))) {
+        error('INVALID_VERSION_REFERENCE', 'Superseded revision is missing or self-referential.', msg.id);
+      }
+      const expectedHash = await computeCanonicalHash({ role: msg.role, content: version.normalizedText, rawContent: version.rawContent });
+      if (expectedHash !== version.contentHash) {
+        error('CONTENT_HASH_MISMATCH', 'Message revision content hash mismatch.', msg.id);
+      } else if (version.versionId === msg.activeVersionId) {
+        verifiedHashes += 1;
+      }
+      for (const att of version.attachments) {
+        if (att.availability === 'unavailable') {
+          issues.push({ code: 'UNAVAILABLE_ATTACHMENT', severity: 'info', message: 'Attachment is unavailable.', targetId: att.id });
+        }
       }
     }
+  }
+  for (const branch of conversation.branches) {
+    if (branch.messageIds.some((id) => !knownIds.has(id))) error('INVALID_BRANCH_REFERENCE', 'Branch references an unknown message.', branch.branchId);
   }
 
   const historicallyComplete =

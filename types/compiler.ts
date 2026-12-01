@@ -18,6 +18,7 @@ import type {
 
 import type {
   ContextTimeline,
+  ConversationState,
   ConversationalReferenceIndex,
   DetailedSessionCheckpoint,
 } from './sessionState';
@@ -74,6 +75,7 @@ export interface ContextCompilerInput {
   timeline: ContextTimeline;
   referenceIndex: ConversationalReferenceIndex;
   checkpoint: DetailedSessionCheckpoint;
+  workingState?: ConversationState | undefined;
 
   integrityReport: IntegrityReport | null;
 

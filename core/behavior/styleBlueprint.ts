@@ -51,7 +51,8 @@ export function buildResponseStyleBlueprint(conversation: Conversation): Respons
     const acceptanceEvidenced =
       followUp?.role === 'user' &&
       followUpVersion !== undefined &&
-      isExplicitConfirmation(followUpVersion.normalizedText);
+      isExplicitConfirmation(followUpVersion.normalizedText) &&
+      !CORRECTION_FOLLOWUP_PATTERN.test(followUpVersion.normalizedText);
 
     const isCorrected =
       followUp?.role === 'user' &&
@@ -81,9 +82,7 @@ export function buildResponseStyleBlueprint(conversation: Conversation): Respons
       ],
     };
 
-    if (representativePairs.length < 5) {
-      representativePairs.push(pair);
-    }
+    representativePairs.push(pair);
     if (acceptanceEvidenced) {
       acceptedExamples.push(pair);
     }

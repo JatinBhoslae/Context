@@ -12,7 +12,7 @@ import { analyzeBehaviorAndNegativeMemory } from '../behavior/behaviorEngine';
 import { compileContextPrompt, finalizeCompiledOutput } from '../compiler/contextCompiler';
 import { extractContextDNA } from '../context-dna/contextDnaEngine';
 import { computeTokenSimilarity } from '../context-dna/textAnalysis';
-import { computeSessionDelta, deduplicateMessagesForSession } from '../delta/deltaEngine';
+import { collectSessionTasks, computeSessionDelta, deduplicateMessagesForSession } from '../delta/deltaEngine';
 import {
   exportRedactedCIRJson,
   PRIVACY_DETECTION_DISCLAIMER,
@@ -41,33 +41,24 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
   }
 
   const updatedMap = new Map(updated.map((m) => [m.id, m]));
-  const mergedMessages = session.messages.map((existing) => {
-    const incoming = updatedMap.get(existing.id);
-    if (!incoming) return existing;
-    const newVersion = incoming.versions[0];
-    if (!newVersion) return existing;
-    return {
-      ...existing,
-      activeVersionId: newVersion.versionId,
-      versions: [...existing.versions, { ...newVersion, versionIndex: existing.versions.length }],
-    };
-  });
+  const mergedMessages = session.messages.map((existing) => updatedMap.get(existing.id) ?? existing);
+  const addedIds = new Set(added.map((message) => message.id));
   const allMessages = [...mergedMessages, ...added].map((msg, idx) => ({
     ...msg,
     orderIndex: idx,
     metadata: {
       ...msg.metadata,
+      ...(addedIds.has(msg.id) ? { sessionBranchId: branchId } : {}),
       sourceLocalOrderIndex:
         typeof msg.metadata['sourceLocalOrderIndex'] === 'number'
           ? msg.metadata['sourceLocalOrderIndex']
           : msg.orderIndex,
     },
   }));
-  const mergedCir: Conversation = {
-    ...incomingCir,
-    id: session.sessionId,
-    messages: allMessages,
-  };
+  const mergedCir = buildSessionCir({ ...session, activeBranchId: branchId }, allMessages);
+  if (session.sourceConnections.length === 0) {
+    mergedCir.captureMetadata.platform = incomingCir.captureMetadata.platform;
+  }
 
   const dna = extractContextDNA(mergedCir);
   const behavior = analyzeBehaviorAndNegativeMemory(mergedCir);
@@ -83,6 +74,12 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
   });
 
   const now = new Date().toISOString();
+  const sourceConnection = session.sourceConnections.find((connection) =>
+    incomingCir.sourceConversationId !== null &&
+    connection.platform === incomingCir.captureMetadata.platform &&
+    connection.sourceConversationId === incomingCir.sourceConversationId &&
+    connection.branchId === branchId,
+  );
   const nextVersion = session.version + 1;
 
   const updatedSession: LogicalSession = {
@@ -90,17 +87,18 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
     version: nextVersion,
     updatedAt: now,
     activeBranchId: branchId,
-    sourceConnections: [
-      ...session.sourceConnections,
-      {
-        connectionId: crypto.randomUUID(),
-        platform: incomingCir.captureMetadata.platform,
-        sourceConversationId: incomingCir.sourceConversationId,
-        branchId,
-        importedAt: now,
-        messageCount: added.length,
-      },
-    ],
+    sourceConnections: sourceConnection
+      ? session.sourceConnections.map((connection) => connection.connectionId === sourceConnection.connectionId
+        ? { ...connection, importedAt: now, messageCount: connection.messageCount + added.length }
+        : connection)
+      : [...session.sourceConnections, {
+          connectionId: crypto.randomUUID(),
+          platform: incomingCir.captureMetadata.platform,
+          sourceConversationId: incomingCir.sourceConversationId,
+          branchId,
+          importedAt: now,
+          messageCount: added.length,
+        }],
     messages: allMessages,
     checkpoints: [...session.checkpoints, sessionState.checkpoint],
     versionHistory: [
@@ -116,13 +114,7 @@ async function importConversationRecord(sessionId: string, incomingCir: Conversa
     contextDna: dna,
     decisions: dna.decisionLedger,
     negativeMemory: behavior.negativeMemory.records,
-    tasks: [
-      ...(sessionState.state.activeTask ? [sessionState.state.activeTask] : []),
-      ...sessionState.state.pendingTasks,
-      ...sessionState.state.completedTasks,
-      ...sessionState.state.deferredTasks,
-      ...sessionState.state.blockedTasks,
-    ],
+    tasks: collectSessionTasks(sessionState.state),
     deltas: [...session.deltas, delta],
   };
 
@@ -138,28 +130,48 @@ export function previewBranchMerge(
   const conflictingDecisions: SessionMergePreview['conflictingDecisions'] = [];
   const conflictingTasks: SessionMergePreview['conflictingTasks'] = [];
 
-  for (let i = 0; i < session.decisions.length; i++) {
-    const d1 = session.decisions[i];
-    if (!d1 || (d1.status !== 'confirmed' && d1.status !== 'conflicted')) {
-      continue;
-    }
-    for (let j = i + 1; j < session.decisions.length; j++) {
-      const d2 = session.decisions[j];
-      if (!d2 || (d2.status !== 'confirmed' && d2.status !== 'conflicted')) {
-        continue;
+  const warnings: string[] = [];
+  function branchMessages(branchId: string): LogicalSession['messages'] {
+    return session.messages.filter((message) => {
+      if (typeof message.metadata['sessionBranchId'] === 'string') return message.metadata['sessionBranchId'] === branchId;
+      // Infer legacy branch ownership only from a unique matching connection, never from position or title.
+      if (message.sourceRef.conversationId === null) return false;
+      const matching = new Set(session.sourceConnections.filter((connection) =>
+        connection.platform === message.sourceRef.platform && connection.sourceConversationId === message.sourceRef.conversationId,
+      ).map((connection) => connection.branchId));
+      return matching.size === 1 && matching.has(branchId);
+    });
+  }
+  const sourceMessages = branchMessages(sourceBranchId);
+  const targetMessages = branchMessages(targetBranchId);
+  if (sourceBranchId === targetBranchId || sourceMessages.length === 0 || targetMessages.length === 0) {
+    warnings.push('Distinct branch histories could not be established. Review the source attribution.');
+  } else {
+    const sourceCir = buildSessionCir(session, sourceMessages);
+    const targetCir = buildSessionCir(session, targetMessages);
+    const sourceDna = extractContextDNA(sourceCir);
+    const targetDna = extractContextDNA(targetCir);
+    const activeDecisions = (dna: ReturnType<typeof extractContextDNA>) => dna.decisionLedger.filter((decision) => decision.status === 'confirmed' || decision.status === 'conflicted');
+    for (const source of activeDecisions(sourceDna)) {
+      for (const target of activeDecisions(targetDna)) {
+        if (computeTokenSimilarity(source.subject, target.subject) >= 0.3 &&
+            (source.selectedOption ?? source.proposedOption).toLowerCase() !== (target.selectedOption ?? target.proposedOption).toLowerCase()) {
+          conflictingDecisions.push({ subject: source.subject, sourceDecision: source, targetDecision: target });
+        }
       }
-      if (
-        computeTokenSimilarity(d1.subject, d2.subject) >= 0.3 &&
-        (d1.selectedOption ?? d1.proposedOption).toLowerCase() !==
-        (d2.selectedOption ?? d2.proposedOption).toLowerCase()
-      ) {
-        conflictingDecisions.push({
-          subject: d1.subject,
-          sourceDecision: d1,
-          targetDecision: d2,
-        });
+    }
+    const sourceTasks = collectSessionTasks(buildSessionStateAndCheckpoint(sourceCir, sourceDna).state);
+    const targetTasks = collectSessionTasks(buildSessionStateAndCheckpoint(targetCir, targetDna).state);
+    for (const source of sourceTasks) {
+      for (const target of targetTasks) {
+        if (source.title.trim().toLowerCase() === target.title.trim().toLowerCase() && source.status !== target.status) {
+          conflictingTasks.push({ title: source.title, sourceTask: source, targetTask: target });
+        }
       }
     }
+  }
+  if (session.messages.some((message) => typeof message.metadata['sessionBranchId'] !== 'string')) {
+    warnings.push('Legacy records may have incomplete branch attribution; this preview is not a merge operation.');
   }
 
   return {
@@ -168,7 +180,8 @@ export function previewBranchMerge(
     targetBranchId,
     conflictingDecisions,
     conflictingTasks,
-    requiresUserReview: conflictingDecisions.length > 0 || conflictingTasks.length > 0,
+    requiresUserReview: warnings.length > 0 || conflictingDecisions.length > 0 || conflictingTasks.length > 0,
+    warnings,
   };
 }
 
@@ -194,6 +207,14 @@ function buildSessionCir(
   session: LogicalSession,
   messages: LogicalSession['messages'],
 ): Conversation {
+  const byBranch = new Map<string, string[]>();
+  for (const message of messages) {
+    const branchId = message.metadata['sessionBranchId'];
+    if (typeof branchId !== 'string' || branchId.length === 0) continue;
+    const ids = byBranch.get(branchId) ?? [];
+    ids.push(message.id);
+    byBranch.set(branchId, ids);
+  }
   return {
     schemaVersion: 1,
     id: session.sessionId,
@@ -220,7 +241,10 @@ function buildSessionCir(
       duplicateRecords: [],
       warnings: [],
     },
-    branches: [],
+    branches: [...byBranch].map(([branchId, messageIds]) => ({
+      branchId, parentMessageId: null, messageIds, messageCount: messageIds.length,
+      isActive: branchId === session.activeBranchId,
+    })),
     messages,
     contextDna: {
       conversationId: session.sessionId,
@@ -402,7 +426,8 @@ export async function generateTransferPackage(
     negativeMemory: behavior.negativeMemory,
     timeline: sessionState.timeline,
     referenceIndex: sessionState.referenceIndex,
-    checkpoint: session.checkpoints[session.checkpoints.length - 1] ?? sessionState.checkpoint,
+    checkpoint: sessionState.checkpoint,
+    workingState: sessionState.state,
     integrityReport: null,
     privacyOptions: {
       excludeBehavioralContext: options.excludeBehavioralContext,

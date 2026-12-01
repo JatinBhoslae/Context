@@ -248,7 +248,7 @@ export function importMarkdownConversation(input: CaptureInput): CaptureResult {
       rawContent: null,
       rawContentFormat: 'markdown',
       platform: 'markdown',
-      conversationId: frontmatter.conversationId,
+      conversationId: frontmatter.conversationId ?? (input.conversationId?.trim() || null),
       sourceUrl: input.sourceUrl ?? null,
     });
   });
@@ -266,7 +266,7 @@ export function importMarkdownConversation(input: CaptureInput): CaptureResult {
     captureId: createCaptureId(),
     capturedAt: new Date().toISOString(),
     platform: 'markdown' as const,
-    conversationId: frontmatter.conversationId,
+    conversationId: frontmatter.conversationId ?? (input.conversationId?.trim() || null),
     title,
     createdAt: normalizeTimestamp(frontmatter.createdAt, null, warnings),
     updatedAt: null,

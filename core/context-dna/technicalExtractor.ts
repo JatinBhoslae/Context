@@ -56,6 +56,7 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
   const apiEndpoints = new Set<string>();
   const commands = new Set<string>();
   const items: TechnicalArtifactItem[] = [];
+  const seenOccurrences = new Set<string>();
 
   for (const message of conversation.messages) {
     const activeVersion =
@@ -65,31 +66,33 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
     }
 
     const text = activeVersion.normalizedText;
+    function addOccurrence(category: TechnicalArtifactItem['category'], value: string, language: string | null = null): void {
+      const id = deriveLogicalIdSync('tech', {
+        conversationId: conversation.id, messageId: message.id, category, value, language,
+      });
+      if (seenOccurrences.has(id)) return;
+      seenOccurrences.add(id);
+      items.push({
+        id, category, value, language, sourceMessageId: message.id,
+        evidence: createEvidence({
+          conversationId: conversation.id, message, supportingText: value,
+          extractionMethod: category === 'code-block' ? 'direct-capture' : 'pattern-match',
+          assertionStatus: message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
+        }),
+      });
+    }
 
     for (const block of activeVersion.blocks) {
       if (block.type === 'code') {
         if (block.language) {
           addUnique(languages, block.language);
         }
-        items.push({
-          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: block.code }),
-          category: 'code-block',
-          value: block.code,
-          language: block.language,
-          sourceMessageId: message.id,
-          evidence: createEvidence({
-            conversationId: conversation.id,
-            message,
-            supportingText: block.code.slice(0, 200),
-            extractionMethod: 'direct-capture',
-            assertionStatus:
-              message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
-          }),
-        });
+        addOccurrence('code-block', block.code, block.language);
 
         for (const match of block.code.matchAll(FUNCTION_NAME_REGEX)) {
           if (match[1]) {
             addUnique(functionNames, match[1]);
+            addOccurrence('function-name', match[1]);
           }
         }
       }
@@ -102,55 +105,31 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
     for (const match of text.matchAll(FILE_PATH_REGEX)) {
       if (match[1]) {
         addUnique(filePaths, match[1]);
+        addOccurrence('file-path', match[1]);
       }
     }
 
     for (const match of text.matchAll(API_ENDPOINT_REGEX)) {
       const endpoint = match[1] ?? match[2];
       if (endpoint) {
-        addUnique(apiEndpoints, endpoint.replace(/[.,;:!?]+$/, ''));
+        const clean = endpoint.replace(/[.,;:!?]+$/, '');
+        addUnique(apiEndpoints, clean);
+        addOccurrence('api-endpoint', clean);
       }
     }
 
     for (const match of text.matchAll(COMMAND_REGEX)) {
       if (match[1]) {
         addUnique(commands, match[1]);
+        addOccurrence('command', match[1].trim());
       }
     }
 
     for (const sentence of segmentSentences(text)) {
       if (ERROR_PATTERN.test(sentence)) {
-        items.push({
-          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: sentence }),
-          category: 'error-message',
-          value: sentence,
-          language: null,
-          sourceMessageId: message.id,
-          evidence: createEvidence({
-            conversationId: conversation.id,
-            message,
-            supportingText: sentence,
-            extractionMethod: 'pattern-match',
-            assertionStatus:
-              message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
-          }),
-        });
+        addOccurrence('error-message', sentence);
       } else if (TROUBLESHOOT_PATTERN.test(sentence)) {
-        items.push({
-          id: deriveLogicalIdSync('tech', { conversationId: conversation.id, value: sentence }),
-          category: 'troubleshooting-attempt',
-          value: sentence,
-          language: null,
-          sourceMessageId: message.id,
-          evidence: createEvidence({
-            conversationId: conversation.id,
-            message,
-            supportingText: sentence,
-            extractionMethod: 'pattern-match',
-            assertionStatus:
-              message.role === 'user' ? 'explicitly-stated' : 'suggested-by-assistant',
-          }),
-        });
+        addOccurrence('troubleshooting-attempt', sentence);
       }
     }
   }

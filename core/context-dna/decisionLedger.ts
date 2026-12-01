@@ -10,7 +10,7 @@ import {
 } from './textAnalysis';
 
 const USER_DECISION_PATTERN =
-  /\b(we will use|we'll use|let's use|use|decided to|going with|choose|chose|switched to|switch to)\s+([^.!?\n]+)/i;
+  /\b(we will use|we'll use|let's use|use|decided to|going with|go with|choose|chose|switched to|switch to)\s+([^.!?\n]+)/i;
 
 const ASSISTANT_PROPOSAL_PATTERN =
   /\b(i recommend|i suggest|you could use|we could use|consider using|try using|how about)\s+([^.!?\n]+)/i;
@@ -54,7 +54,7 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
   const decisions: ContextDecision[] = [];
   const conflicts: ConflictRecord[] = [];
 
-  let lastAssistantProposal: DecisionLedgerEntry | null = null;
+  let lastAssistantProposals: DecisionLedgerEntry[] = [];
   let lastProposalOrderIndex = -1;
 
   for (const message of conversation.messages) {
@@ -66,7 +66,7 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
 
     const sentences = segmentSentences(activeVersion.normalizedText);
 
-    for (const sentence of sentences) {
+    for (const sentence of new Set(sentences)) {
       const trimmedSentence = sentence.trim();
       if (
         trimmedSentence.endsWith('?') ||
@@ -76,46 +76,38 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
       }
 
       if (message.role === 'user') {
-        if (isExplicitRejection(sentence)) {
-          continue;
-        }
-        if (
-          isExplicitConfirmation(sentence) &&
-          lastAssistantProposal &&
-          message.orderIndex <= lastProposalOrderIndex + 1
-        ) {
-          lastAssistantProposal.status = 'confirmed';
-          lastAssistantProposal.selectedOption = lastAssistantProposal.proposedOption;
-          lastAssistantProposal.supportingMessageIds.push(message.id);
-          lastAssistantProposal.evidence.push(
-            createEvidence({
-              conversationId: conversation.id,
-              message,
-              supportingText: sentence,
-              extractionMethod: 'user-confirmation',
-              assertionStatus: 'confirmed-by-user',
-            }),
-          );
-          lastAssistantProposal = null;
-          continue;
-        }
-
+        const explicitSwitch = /\b(switched to|switch to|use .+ instead of)\b/i.test(sentence);
         const match = USER_DECISION_PATTERN.exec(sentence);
+        const previousProposal = lastAssistantProposals.length === 1 && message.orderIndex === lastProposalOrderIndex + 1 && lastAssistantProposals[0]?.status === 'proposed'
+          ? lastAssistantProposals[0] : undefined;
+        if (isExplicitRejection(sentence) && !explicitSwitch) {
+          if (previousProposal && computeTokenSimilarity(previousProposal.proposedOption, sentence) >= 0.3) {
+            previousProposal.status = 'rejected';
+            previousProposal.supportingMessageIds.push(message.id);
+            previousProposal.evidence.push(createEvidence({ conversationId: conversation.id, message,
+              supportingText: sentence, extractionMethod: 'user-confirmation', assertionStatus: 'rejected' }));
+          }
+          continue;
+        }
         if (match?.[2]) {
-          const rawOption = match[2].trim();
-          const compoundParts = splitCompoundOptions(rawOption);
-
-          for (const part of compoundParts) {
-            const entry = createUserConfirmedEntry(
-              conversation.id,
-              message,
-              part.subject,
-              part.option,
-              sentence,
-            );
+          const rawOption = match[2].split(/\s+(?:instead of|because)\s+/i)[0]?.trim();
+          if (!rawOption) continue;
+          for (const part of splitCompoundOptions(rawOption)) {
+            const entry = createUserConfirmedEntry(conversation.id, message, part.subject, part.option, sentence);
             handlePotentialSupersedeOrConflict(ledger, conflicts, entry, message, conversation.id);
             ledger.push(entry);
           }
+          lastAssistantProposals = [];
+        } else if (previousProposal && isExplicitConfirmation(sentence) &&
+          !/\b(but|however|actually|instead|not|no|maybe|might|if)\b/i.test(sentence) &&
+          !/\b(or|either)\b/i.test(previousProposal.proposedOption)) {
+          previousProposal.status = 'confirmed';
+          previousProposal.selectedOption = previousProposal.proposedOption;
+          previousProposal.supportingMessageIds.push(message.id);
+          previousProposal.evidence.push(createEvidence({ conversationId: conversation.id, message,
+            supportingText: sentence, extractionMethod: 'user-confirmation', assertionStatus: 'confirmed-by-user' }));
+          handlePotentialSupersedeOrConflict(ledger, conflicts, previousProposal, message, conversation.id);
+          lastAssistantProposals = [];
         }
       } else if (message.role === 'assistant') {
         const match = ASSISTANT_PROPOSAL_PATTERN.exec(sentence);
@@ -161,7 +153,8 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
           }
 
           ledger.push(proposal);
-          lastAssistantProposal = proposal;
+          if (lastProposalOrderIndex !== message.orderIndex) lastAssistantProposals = [];
+          lastAssistantProposals.push(proposal);
           lastProposalOrderIndex = message.orderIndex;
         }
       }
@@ -189,9 +182,9 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
   return { decisions, decisionLedger: ledger, conflicts };
 }
 
-const HYPOTHETICAL_PATTERN = /\b(might|could|maybe|perhaps|possibly|considering|what if)\b/i;
+const HYPOTHETICAL_PATTERN = /\b(might|could|maybe|perhaps|possibly|considering|what if|if|unless|would|temporarily|for now)\b/i;
 const NEGATIVE_CONSTRAINT_PATTERN =
-  /\b(should not|must not|do not use|don't use|avoid|never use|not use)\b/i;
+  /\b(should not|must not|do not use|don't use|avoid|never use|not use|will not use|won't use)\b/i;
 
 function createUserConfirmedEntry(
   conversationId: string,
@@ -214,7 +207,7 @@ function createUserConfirmedEntry(
     proposedOption: option,
     selectedOption: status === 'confirmed' ? option : null,
     alternativeOptions: [],
-    rationale: null,
+    rationale: /\bbecause\s+(.+)$/i.exec(sentence)?.[1]?.trim() ?? null,
     status,
     supportingMessageIds: [message.id],
     supersededDecisionIds: [],
@@ -247,7 +240,7 @@ function handlePotentialSupersedeOrConflict(
   );
 
   for (const existing of ledger) {
-    if (existing.status !== 'confirmed') {
+    if (existing.id === incoming.id || (existing.status !== 'confirmed' && existing.status !== 'conflicted')) {
       continue;
     }
     const similarity = computeTokenSimilarity(existing.proposedOption, incoming.proposedOption);
@@ -258,9 +251,11 @@ function handlePotentialSupersedeOrConflict(
       continue;
     }
 
+    if (existing.proposedOption.toLowerCase() === incoming.proposedOption.toLowerCase()) continue;
     if (isExplicitSwitch) {
       existing.status = 'superseded';
       incoming.supersededDecisionIds.push(existing.id);
+      existing.evidence.push(createEvidence({ conversationId, message, supportingText: incoming.evidence[0]?.supportingText ?? incoming.proposedOption, extractionMethod: 'pattern-match', assertionStatus: 'superseded' }));
     } else if (existing.proposedOption.toLowerCase() !== incoming.proposedOption.toLowerCase()) {
       existing.status = 'conflicted';
       incoming.status = 'conflicted';
@@ -301,6 +296,7 @@ function inferSubject(option: string): string {
   if (/\b(rest|graphql|grpc|trpc)\b/.test(lower)) {
     return 'api-protocol';
   }
+  if (/\b(zod|yup|valibot|joi)\b/.test(lower)) return 'schema-validation';
   if (/\b(vitest|jest|playwright|cypress)\b/.test(lower)) {
     return 'testing-framework';
   }

@@ -20,51 +20,41 @@ export function extractContextDNA(conversation: Conversation): ContextDNAExtract
   const technicalIndex = extractTechnicalContext(conversation);
 
   const chronologicalEvents: ChronologicalEvent[] = [];
-  let eventOrder = 0;
-
+  const messageOrder = new Map(conversation.messages.map((message) => [message.id, message.orderIndex]));
+  function addEvent(eventType: ChronologicalEvent['eventType'], summary: string, evidence: ChronologicalEvent['evidence'], recordId: string): void {
+    chronologicalEvents.push({
+      id: deriveLogicalIdSync('evt', { conversationId: conversation.id, recordId, eventType, evidenceId: evidence.evidenceId }),
+      orderIndex: messageOrder.get(evidence.sourceMessageId) ?? 0,
+      timestamp: evidence.timestamp, eventType, summary, sourceMessageId: evidence.sourceMessageId, evidence,
+    });
+  }
   for (const entry of decisionLedger) {
     const firstEvidence = entry.evidence[0];
-    if (!firstEvidence) {
-      continue;
-    }
-    chronologicalEvents.push({
-      id: deriveLogicalIdSync('evt', {
-        conversationId: conversation.id,
-        entryId: entry.id,
-        status: entry.status,
-      }),
-      orderIndex: eventOrder++,
-      timestamp: firstEvidence.timestamp,
-      eventType:
-        entry.status === 'confirmed'
-          ? 'decision-confirmed'
-          : entry.status === 'superseded'
-            ? 'decision-superseded'
-            : 'decision-proposed',
-      summary: `${entry.subject}: ${entry.selectedOption ?? entry.proposedOption}`,
-      sourceMessageId: firstEvidence.sourceMessageId,
-      evidence: firstEvidence,
-    });
+    if (!firstEvidence) continue;
+    const summary = `${entry.subject}: ${entry.selectedOption ?? entry.proposedOption}`;
+    const confirmed = entry.evidence.find((evidence) => evidence.assertionStatus === 'confirmed-by-user');
+    const directDecision = firstEvidence.sourceRole === 'user' && entry.status !== 'proposed' && entry.status !== 'rejected';
+    addEvent(directDecision ? 'decision-confirmed' : 'decision-proposed', summary, firstEvidence, entry.id);
+    if (!directDecision && confirmed) addEvent('decision-confirmed', summary, confirmed, entry.id);
+    const superseded = entry.evidence.find((evidence) => evidence.assertionStatus === 'superseded');
+    if (superseded) addEvent('decision-superseded', summary, superseded, entry.id);
   }
-
   for (const correction of dimensions.corrections) {
-    const firstEvidence = correction.evidence[0];
-    if (!firstEvidence) {
-      continue;
-    }
-    chronologicalEvents.push({
-      id: deriveLogicalIdSync('evt', {
-        conversationId: conversation.id,
-        correctionId: correction.id,
-      }),
-      orderIndex: eventOrder++,
-      timestamp: firstEvidence.timestamp,
-      eventType: 'correction',
-      summary: correction.correctedClaim,
-      sourceMessageId: firstEvidence.sourceMessageId,
-      evidence: firstEvidence,
-    });
+    const evidence = correction.evidence[0];
+    if (evidence) addEvent('correction', correction.correctedClaim, evidence, correction.id);
   }
+  for (const requirement of dimensions.requirements) {
+    const evidence = requirement.evidence[0];
+    if (evidence) addEvent('requirement-added', requirement.statement, evidence, requirement.id);
+  }
+  for (const constraint of dimensions.constraints) {
+    const evidence = constraint.evidence[0];
+    if (evidence) addEvent('constraint-added', constraint.statement, evidence, constraint.id);
+  }
+  for (const item of technicalIndex.items) {
+    if (item.category === 'error-message') addEvent('error-reported', item.value, item.evidence, item.id);
+  }
+  chronologicalEvents.sort((a, b) => a.orderIndex - b.orderIndex);
 
   const contextDna = {
     conversationId: conversation.id,

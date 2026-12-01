@@ -6,17 +6,18 @@ import type {
   ConversationState,
   StateTaskItem,
 } from '../../types/sessionState';
+import { extractContextDNA } from '../context-dna/contextDnaEngine';
 import { deriveLogicalIdSync } from '../identity/deterministicId';
 import {
   computeTokenSimilarity,
   createEvidence,
   segmentSentences,
+  stripFencedCodeBlocks,
 } from '../context-dna/textAnalysis';
 
 const NEGATED_COMPLETION_PATTERN =
   /\b(not|haven't|have not|hasn't|has not|didn't|did not|never|incomplete|unfinished)\b/i;
-const PLAN_CONTEXT_PATTERN =
-  /\b(plan|steps|tasks|todo|roadmap|phases|implement|build|complete|let's|we will)\b/i;
+const PLAN_CONTEXT_PATTERN = /\b(plan|tasks|todo|roadmap|phases|implementation steps|next steps|steps to (?:implement|build|complete))\b/i;
 
 const ORDERED_ITEM_REGEX = /^\s*(\d+)\.\s+(.+)$/gm;
 const USER_DONE_PATTERN = /\b(completed|done with|finished|verified|works now|passed)\b/i;
@@ -37,8 +38,9 @@ function findBestMatchingTask(
   const stepMatch = /\bstep\s+(\d+)\b/i.exec(sentence);
   if (stepMatch?.[1]) {
     const stepNum = Number(stepMatch[1]);
-    const target = candidates.find((c) => c.orderInPlan === stepNum);
-    if (target) return target;
+    const targets = candidates.filter((c) => c.orderInPlan === stepNum);
+    if (targets.length === 1) return targets[0];
+    if (targets.length > 1) return undefined;
   }
 
   // Try keyword match for specific task references
@@ -46,6 +48,7 @@ function findBestMatchingTask(
   const sentenceWords = taskKeywords.split(/\W+/).filter((w) => w.length >= 4);
   let bestSim = 0;
   let bestTarget: StateTaskItem | undefined;
+  let tied = false;
   for (const candidate of candidates) {
     let sim = computeTokenSimilarity(candidate.title, taskKeywords);
     if (sim === 0) {
@@ -60,9 +63,12 @@ function findBestMatchingTask(
     if (sim >= 0.2 && sim > bestSim) {
       bestSim = sim;
       bestTarget = candidate;
+      tied = false;
+    } else if (sim >= 0.2 && Math.abs(sim - bestSim) < 0.000001) {
+      tied = true;
     }
   }
-  return bestTarget;
+  return tied ? undefined : bestTarget;
 }
 
 export function buildConversationStateAndTimeline(
@@ -84,6 +90,13 @@ export function buildConversationStateAndTimeline(
     }
 
     const text = activeVersion.normalizedText;
+    const prose = stripFencedCodeBlocks(text);
+    function transition(task: StateTaskItem, status: StateTaskItem['status'], sentence: string): void {
+      task.status = status;
+      task.assertionStatus = message.role === 'user' ? 'confirmed-by-user' : 'suggested-by-assistant';
+      task.evidence.push(createEvidence({ conversationId: conversation.id, message, supportingText: sentence,
+        extractionMethod: 'pattern-match', assertionStatus: task.assertionStatus }));
+    }
 
     if (message.role === 'user') {
       mostRecentUserInstruction = text;
@@ -94,8 +107,8 @@ export function buildConversationStateAndTimeline(
     }
 
     // Parse ordered lists only when the message indicates a task plan
-    if (PLAN_CONTEXT_PATTERN.test(text)) {
-      for (const match of text.matchAll(ORDERED_ITEM_REGEX)) {
+    if ((message.role === 'user' || message.role === 'assistant') && PLAN_CONTEXT_PATTERN.test(prose)) {
+      for (const match of prose.matchAll(ORDERED_ITEM_REGEX)) {
         const orderNum = Number(match[1]);
         const title = match[2]?.trim();
         if (title && !Number.isNaN(orderNum)) {
@@ -128,32 +141,32 @@ export function buildConversationStateAndTimeline(
     }
 
     for (const sentence of segmentSentences(text)) {
-      if (DEFERRED_PATTERN.test(sentence)) {
+      if (sentence.endsWith('?')) continue;
+      if (message.role === 'user' && DEFERRED_PATTERN.test(sentence) && !NEGATED_COMPLETION_PATTERN.test(sentence)) {
         const activeCandidates = allTasks.filter(
           (t) => t.status === 'active' || t.status === 'pending',
         );
         const target = findBestMatchingTask(sentence, activeCandidates);
         if (target) {
-          target.status = 'deferred';
+          transition(target, 'deferred', sentence);
         }
-      } else if (BLOCKED_PATTERN.test(sentence)) {
+      } else if (message.role === 'user' && BLOCKED_PATTERN.test(sentence) && !NEGATED_COMPLETION_PATTERN.test(sentence)) {
         const activeCandidates = allTasks.filter(
           (t) => t.status === 'active' || t.status === 'pending',
         );
         const target = findBestMatchingTask(sentence, activeCandidates);
         if (target) {
-          target.status = 'blocked';
+          transition(target, 'blocked', sentence);
         }
       } else if (
         message.role === 'user' &&
         USER_DONE_PATTERN.test(sentence) &&
         !NEGATED_COMPLETION_PATTERN.test(sentence)
       ) {
-        const candidates = allTasks.filter((t) => t.status === 'active' || t.status === 'pending');
+        const candidates = allTasks.filter((t) => t.status !== 'completed');
         const target = findBestMatchingTask(sentence, candidates);
-        if (target) {
-          target.status = 'completed';
-        }
+        if (!target) continue;
+        transition(target, 'completed', sentence);
         timelineEntries.push({
           id: deriveLogicalIdSync('tl', {
             conversationId: conversation.id,
@@ -175,16 +188,21 @@ export function buildConversationStateAndTimeline(
             assertionStatus: 'confirmed-by-user',
           }),
         });
-      } else if (message.role === 'assistant' && ASSISTANT_DONE_PATTERN.test(sentence)) {
-        const target = allTasks.find((t) => t.status === 'active' || t.status === 'pending');
+      } else if (message.role === 'user' && /\b(resume|unblock|start working on|work on|begin)\b/i.test(sentence) && !NEGATED_COMPLETION_PATTERN.test(sentence)) {
+        const target = findBestMatchingTask(sentence, allTasks.filter((task) => task.status !== 'completed'));
         if (target) {
-          target.status = 'claimed-complete-by-assistant';
+          for (const task of allTasks) if (task !== target && task.status === 'active') task.status = 'pending';
+          transition(target, 'active', sentence);
         }
+      } else if (message.role === 'assistant' && ASSISTANT_DONE_PATTERN.test(sentence) && !NEGATED_COMPLETION_PATTERN.test(sentence)) {
+        const target = findBestMatchingTask(sentence, allTasks.filter((t) => t.status === 'active' || t.status === 'pending'));
+        if (target) transition(target, 'claimed-complete-by-assistant', sentence);
       }
     }
   }
 
   // Merge chronological events from ContextDNA into timeline preserving message order
+  const orderByMessageId = new Map(conversation.messages.map((message) => [message.id, message.orderIndex]));
   for (const ev of dna.chronologicalEvents) {
     timelineEntries.push({
       id: deriveLogicalIdSync('tl', {
@@ -194,7 +212,7 @@ export function buildConversationStateAndTimeline(
         summary: ev.summary,
       }),
       orderIndex: timelineOrder++,
-      messageOrderIndex: ev.orderIndex,
+      messageOrderIndex: orderByMessageId.get(ev.sourceMessageId) ?? ev.orderIndex,
       timestamp: ev.timestamp,
       eventType:
         ev.eventType === 'decision-confirmed'
@@ -203,26 +221,32 @@ export function buildConversationStateAndTimeline(
             ? 'decision-superseded'
             : ev.eventType === 'correction'
               ? 'correction-made'
-              : 'decision-proposed',
+              : ev.eventType === 'requirement-added' ? 'requirement-introduced'
+                : ev.eventType === 'constraint-added' ? 'constraint-added'
+                  : ev.eventType === 'error-reported' ? 'error-encountered' : 'decision-proposed',
       summary: ev.summary,
       sourceMessageId: ev.sourceMessageId,
       evidence: ev.evidence,
     });
   }
 
+  timelineEntries.sort((a, b) => a.messageOrderIndex - b.messageOrderIndex || a.orderIndex - b.orderIndex);
+  timelineEntries.forEach((entry, index) => { entry.orderIndex = index; });
+
   const completedTasks = allTasks.filter((t) => t.status === 'completed');
   const deferredTasks = allTasks.filter((t) => t.status === 'deferred');
   const blockedTasks = allTasks.filter((t) => t.status === 'blocked');
   const pendingTasks = allTasks.filter(
-    (t) => t.status === 'pending' || t.status === 'claimed-complete-by-assistant',
+    (t) => t.status === 'pending' || t.status === 'active' || t.status === 'claimed-complete-by-assistant',
   );
-  const activeTask = pendingTasks[0] ?? null;
+  const activeTask = pendingTasks.find((task) => task.status === 'active') ?? pendingTasks.find((task) => task.status === 'pending') ?? null;
   if (activeTask && activeTask.status === 'pending') {
     activeTask.status = 'active';
   }
 
-  const primaryObjective = dna.objectives[0]?.statement ?? null;
-  const currentObjective = dna.objectives[dna.objectives.length - 1]?.statement ?? primaryObjective;
+  const statedObjectives = dna.objectives.filter((objective) => objective.assertionStatus === 'explicitly-stated' || objective.assertionStatus === 'confirmed-by-user');
+  const primaryObjective = statedObjectives[0]?.statement ?? null;
+  const currentObjective = statedObjectives[statedObjectives.length - 1]?.statement ?? primaryObjective;
 
   const state: ConversationState = {
     conversationId: conversation.id,
@@ -256,4 +280,29 @@ export function buildConversationStateAndTimeline(
       entries: timelineEntries,
     },
   };
+}
+
+/** Reconstruct the known state strictly before a specific message. This is a
+ * replay of the captured active revisions, not a version-history snapshot. */
+export function getHistoricalStateBeforeMessage(conversation: Conversation, messageId: string): {
+  state: ConversationState;
+  timeline: ContextTimeline;
+  dna: ContextDNAExtractionResult;
+} {
+  const target = conversation.messages.find((message) => message.id === messageId);
+  if (!target) throw new Error('Historical state target message not found.');
+  const messages = conversation.messages.filter((message) => message.orderIndex < target.orderIndex);
+  const ids = new Set(messages.map((message) => message.id));
+  const prefix: Conversation = {
+    ...conversation, messages, rawSource: '', integrityReport: null,
+    captureMetadata: { ...conversation.captureMetadata, capturedMessageCount: messages.length, completenessVerified: false },
+    branches: conversation.branches.map((branch) => {
+      const messageIds = branch.messageIds.filter((id) => ids.has(id));
+      return { ...branch, messageIds, messageCount: messageIds.length };
+    }),
+    contextDna: { ...conversation.contextDna, checkpoints: [], references: [] },
+    deltas: [],
+  };
+  const dna = extractContextDNA(prefix);
+  return { ...buildConversationStateAndTimeline(prefix, dna), dna };
 }
