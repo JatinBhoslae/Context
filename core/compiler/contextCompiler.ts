@@ -1,3 +1,4 @@
+import { findContextContradictions } from './contextConsistency';
 import { planMessageExcerpts, rankExcerpts, type ExcerptSelection } from './messageExcerpts';
 import { findExplicitErrorResolutions } from '../context-dna/errorResolution';
 import { projectActiveConversation } from '../conversation/activeProjection';
@@ -326,6 +327,7 @@ export async function compileContextPrompt(
   }
 
   const warnings: string[] = [];
+  if (mode !== 'raw') warnings.push(...findContextContradictions(input));
   if (archivedMessages.length !== messages.length) warnings.push('Inactive branch messages are archived locally and excluded from portable working state.');
   if (candidate.omittedMessages.length > 0) {
     warnings.push(`${String(candidate.omittedMessages.length)} transcript message(s) intentionally excluded.`);
@@ -416,6 +418,7 @@ function renderContextPrompt(
             `- Current Objective: ${input.checkpoint.currentObjective ?? 'Not specified'}`,
             `- Active Task Status: ${input.checkpoint.currentTaskStatus}`,
             `- Continuation Point: ${input.checkpoint.suggestedContinuationPoint ?? 'Await user instruction'}`,
+            ...findContextContradictions(input).map((warning) => `- Review required: ${warning}`),
           ].join('\n'),
         );
         break;
@@ -432,9 +435,11 @@ function renderContextPrompt(
         const sourceExamples = [...new Map([
           ...input.styleBlueprint.acceptedExamples,
           ...input.styleBlueprint.correctedExamples,
-          ...input.styleBlueprint.representativePairs,
         ].map((example) => [example.id, example])).values()];
         const examples = sourceExamples
+          .filter((example) => example.userText.length + example.assistantText.length <= 1200 &&
+            !/(?:^|\n)[ \t]*(?:`{3,}|~{3,})/m.test(example.assistantText) &&
+            (example.acceptanceEvidenced || (example.correctionInstruction !== null && /\b(?:shorter|longer|simpler|concise|format|table|bullet|style|too long|too short)\b/i.test(example.correctionInstruction))))
           .map((ex) => `- Example (${ex.correctionInstruction ? 'corrected' : ex.acceptanceEvidenced ? 'accepted' : 'unconfirmed'}):\n${wrapImportedContentSafely(`User: ${ex.userText}\nAssistant: ${ex.assistantText}${ex.correctionInstruction ? `\nCorrection: ${ex.correctionInstruction}` : ''}`, format)}${evidenceMarker(input, ex.evidence)}`)
           .join('\n');
         parts.push(
@@ -470,7 +475,7 @@ function renderContextPrompt(
       }
       case 'H': {
         const negs = input.negativeMemory.records
-          .map((n) => `- [${n.status.toUpperCase()}] ${n.originalApproach}${evidenceMarker(input, n.evidence)}`)
+          .map((n) => `- [${n.status.toUpperCase()}] ${n.originalApproach}${n.status === 'superseded' && n.replacementApproach ? ` (Superseded by: ${n.replacementApproach})` : ''}${evidenceMarker(input, n.evidence)}`)
           .join('\n');
         parts.push(
           `${formatSectionHeader('H', 'Negative Memory', format)}\n${negs || '- None recorded.'}`,
@@ -478,16 +483,23 @@ function renderContextPrompt(
         break;
       }
       case 'I': {
+        const technologySubjects = new Set(['frontend-framework', 'backend-framework', 'runtime', 'database', 'database-client', 'authentication-mechanism', 'programming-language', 'api-protocol', 'schema-validation', 'testing-framework', 'css-framework', 'deployment-platform']);
+        const technologyDecisions = input.decisionLedger.filter((decision) => technologySubjects.has(decision.subject));
+        const known = new Set(technologyDecisions.map((decision) => (decision.selectedOption ?? decision.proposedOption).toLowerCase()));
+        const remainingFrameworks = input.technicalIndex.frameworks.filter((term) => !known.has(term.toLowerCase()));
+        const remainingLibraries = input.technicalIndex.libraries.filter((term) => !known.has(term.toLowerCase()));
         const tech = [
+          ...technologyDecisions.filter((decision) => decision.status === 'confirmed').map((decision) => `- Current ${decision.subject}: ${decision.selectedOption ?? decision.proposedOption}${evidenceMarker(input, decision.evidence)}`),
+          ...technologyDecisions.filter((decision) => decision.status === 'superseded' || decision.status === 'rejected').map((decision) => `- Historical technology [${decision.status.toUpperCase()}]: ${decision.selectedOption ?? decision.proposedOption}${evidenceMarker(input, decision.evidence)}`),
           input.technicalIndex.languages.length > 0
             ? `- Languages: ${input.technicalIndex.languages.join(', ')}`
             : '',
-          input.technicalIndex.frameworks.length > 0 ? `- Frameworks: ${input.technicalIndex.frameworks.join(', ')}` : '',
-          input.technicalIndex.libraries.length > 0 ? `- Libraries: ${input.technicalIndex.libraries.join(', ')}` : '',
+          remainingFrameworks.length > 0 ? `- Framework mentions (not confirmed choices): ${remainingFrameworks.join(', ')}` : '',
+          remainingLibraries.length > 0 ? `- Library mentions (not confirmed choices): ${remainingLibraries.join(', ')}` : '',
           input.technicalIndex.functionNames.length > 0 ? `- Functions: ${input.technicalIndex.functionNames.join(', ')}` : '',
           input.technicalIndex.apiEndpoints.length > 0 ? `- API endpoints: ${input.technicalIndex.apiEndpoints.join(', ')}` : '',
           input.technicalIndex.filePaths.length > 0
-            ? `- Files: ${input.technicalIndex.filePaths.join(', ')}`
+            ? `- File references (existence not verified): ${input.technicalIndex.filePaths.join(', ')}`
             : '',
           input.technicalIndex.commands.length > 0
             ? `- Commands: ${input.technicalIndex.commands.join(', ')}`

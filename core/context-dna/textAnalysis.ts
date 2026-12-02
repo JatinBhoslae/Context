@@ -114,14 +114,21 @@ const CONFIRMATION_PATTERN =
   /^(yes|yep|yeah|correct|confirmed|agreed|sounds good|let'?s do (that|it)|go with|approved|ok(ay)?,?\s*(let'?s|we'?ll|use|go))\b/i;
 
 const REJECTION_PATTERN =
-  /\b(do not use|don't use|never use|avoid|reject|rejected|won't use|no longer use|instead of|stop using|drop)\b/i;
+  /\b(do not use|don't use|never use|avoid|reject|rejected|will not use|won't use|no longer use|instead of|stop using|drop)\b/i;
 
 export function isExplicitConfirmation(sentence: string): boolean {
   return CONFIRMATION_PATTERN.test(sentence.trim());
 }
 
+/** Only a direct affirmative replacement, not a negated or hypothetical switch. */
+export function acceptedReplacement(sentence: string): { replacement: string; previous: string } | null {
+  const match = /^(?:(?:we will|we'll|we|i will|let's)\s+)?(?:switch(?:ed)? to|use)\s+(.+?)\s+instead of\s+(.+?)(?:\s+because\s+.+)?[.!]?$/i.exec(sentence.trim());
+  if (!match?.[1] || !match[2] || /\b(?:not|never|maybe|might|could|if|unless|should)\b/i.test(sentence) || sentence.endsWith('?')) return null;
+  return { replacement: match[1].trim(), previous: match[2].trim().replace(/[.!]+$/, '') };
+}
+
 export function isExplicitRejection(sentence: string): boolean {
-  return REJECTION_PATTERN.test(sentence.trim());
+  return REJECTION_PATTERN.test(sentence.trim()) && !acceptedReplacement(sentence);
 }
 
 export function createEvidence(params: {

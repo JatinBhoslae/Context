@@ -16,6 +16,8 @@ const KNOWN_LANGUAGES = [
 
 const KNOWN_FRAMEWORKS = [
   'React',
+  'Vue',
+  'Fastify',
   'Next.js',
   'WXT',
   'Tailwind',
@@ -26,7 +28,7 @@ const KNOWN_FRAMEWORKS = [
   'Vitest',
 ];
 
-const KNOWN_LIBRARIES = ['Zod', 'Dexie', 'Turndown', 'ESLint', 'Prettier', 'Pydantic', 'Prisma'];
+const KNOWN_LIBRARIES = ['Zod', 'Dexie', 'Turndown', 'ESLint', 'Prettier', 'Pydantic', 'Prisma', 'Drizzle', 'Auth.js', 'Lucia', 'cookie-parser'];
 
 const FILE_PATH_REGEX =
   /(?:^|[\s(`'"])([a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)+\.[a-zA-Z0-9]{1,8})(?=[\s)`'",.:;]|$)/g;
@@ -34,7 +36,7 @@ const API_ENDPOINT_REGEX =
   /\b(?:GET|POST|PUT|PATCH|DELETE)\s+(\/[a-zA-Z0-9_./:-]+)|\b(\/api\/[a-zA-Z0-9_./:-]+)/g;
 const COMMAND_REGEX =
   /(?:^|\$\s*|`)((?:npm|pnpm|yarn|npx|git|python|pytest|cargo|go|docker|kubectl)\s+[^`\n]+)/gm;
-const FUNCTION_NAME_REGEX = /\b(?:function|def|fn|const)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*(?:=|\()/g;
+const FUNCTION_NAME_REGEX = /\b(?:function|def|fn)\s+([a-zA-Z_$][\w$]*)\s*\(|\b(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:async\s+)?(?:function\b|(?:\([^\n]*?\)|[a-zA-Z_$][\w$]*)\s*(?::[^=\n]+)?=>)/g;
 const ERROR_PATTERN =
   /(?:\b(?:TypeError|SyntaxError|ReferenceError|RangeError|ValueError|RuntimeError|ModuleNotFoundError|ImportError|AssertionError|ENOENT|EACCES|ECONNREFUSED|ETIMEDOUT|EADDRINUSE)\b|^\s*(?:error|exception|fatal|npm (?:ERR!|error))\s*:|\b(?:command|build|test suite|compilation|installation|request|connection|migration|authentication|deployment)\s+(?:has\s+)?failed\b|\b(?:HTTP|status(?: code)?)\s+[45]\d{2}\b|\b(?:stack trace|traceback \(most recent call last\))\b)/iu;
 const TROUBLESHOOT_PATTERN =
@@ -90,9 +92,10 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
         addOccurrence('code-block', block.code, block.language);
 
         for (const match of block.code.matchAll(FUNCTION_NAME_REGEX)) {
-          if (match[1]) {
-            addUnique(functionNames, match[1]);
-            addOccurrence('function-name', match[1]);
+          const name = match[1] ?? match[2];
+          if (name) {
+            addUnique(functionNames, name);
+            addOccurrence('function-name', name);
           }
         }
       }
@@ -102,9 +105,10 @@ export function extractTechnicalContext(conversation: Conversation): TechnicalAr
     if (/\b(?:Golang|Go programming(?: language)?|Go language|go\s+(?:build|test|run|mod|fmt|get|install|vet)\b|go\.mod)\b/u.test(text)) addUnique(languages, 'Go');
     extractKnownTerms(text, KNOWN_FRAMEWORKS, frameworks);
     extractKnownTerms(text, KNOWN_LIBRARIES, libraries);
+    if (/\bpg\s+(?:database\s+)?client\b|\bfrom\s+['"]pg['"]|\brequire\(['"]pg['"]\)/i.test(text)) addUnique(libraries, 'pg');
 
     for (const match of text.matchAll(FILE_PATH_REGEX)) {
-      if (match[1]) {
+      if (match[1] && !/^Lucia\/Auth\.js$/i.test(match[1])) {
         addUnique(filePaths, match[1]);
         addOccurrence('file-path', match[1]);
       }

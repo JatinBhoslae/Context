@@ -358,6 +358,8 @@ function redactSecretAssignments(
       prefix: string,
       key: string,
       rawValue: string,
+      offset: number,
+      source: string,
     ): string => {
       const category = SENSITIVE_KEY_MAP.get(
         normalizeSensitiveKey(key),
@@ -395,6 +397,18 @@ function redactSecretAssignments(
         )
       ) {
         return match;
+      }
+
+      // Exempt only narrow unquoted code expressions, never quoted values or
+      // recognized credential formats (standalone rules already ran).
+      const linePrefix = source.slice(source.lastIndexOf('\n', offset - 1) + 1, offset);
+      const after = source.slice(offset + match.length);
+      if (!isQuoted && /^(?:\s*[,;)}]|[ \t]*(?:\r?\n|$))/.test(after)) {
+        if (/^process\.env\.[A-Z_][A-Z0-9_]*$/.test(value) &&
+          (/\b(?:const|let|var)\s+$/.test(linePrefix) || prefix.trimEnd().endsWith(':'))) return match;
+        if (/^req\.cookies(?:\?\.|\.)[a-zA-Z_$][\w$]*$/.test(value) && /\b(?:const|let|var)\s+$/.test(linePrefix)) return match;
+        if (/^(?:string|number|boolean|unknown|never|any)$/.test(value) && prefix.trimEnd().endsWith(':') &&
+          /\bfunction\s+[\w$]+\s*\([^)]*$/.test(linePrefix)) return match;
       }
 
       const replacement =

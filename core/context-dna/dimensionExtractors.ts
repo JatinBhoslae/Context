@@ -14,7 +14,7 @@ const PREFERENCE_PATTERN =
   /\b(i prefer|my preference is|please always|always use|never use|i like)\b/i;
 const REQUIREMENT_PATTERN = /\b(must|required|requirement|needs to|has to|shall)\b/i;
 const CONSTRAINT_PATTERN =
-  /\b(cannot|can't|must not|limit|restricted to|no external|offline|local-first|budget)\b/i;
+  /\b(cannot|can't|must not|do not use|never use|never change|limit|restricted to|no external|offline|local-first|budget)\b/i;
 const OBJECTIVE_PATTERN = /\b(goal is|objective is|we want to|trying to|aim to|purpose is|i am preparing for|i want to learn|i am learning|we are building)\b/i;
 const CORRECTION_PATTERN = /\b(actually|correction|i meant|sorry, i meant|not\s+.+\s+but)\b/i;
 const TASK_PATTERN = /\b(todo|need to|next step|task:|implement|create|add|fix|update)\b/i;
@@ -220,7 +220,7 @@ export function extractDimensions(conversation: Conversation): DimensionExtracti
         });
       }
 
-      if (TASK_PATTERN.test(sentence) && (message.role === 'user' || /^(?:next steps?:|todo:|we should\b|i suggest\b|i recommend\b)/iu.test(sentence))) {
+      if (!/\b(?:did not work|didn't work|failed|completed|finished|postponed|deferred)\b/i.test(sentence) && TASK_PATTERN.test(sentence) && (message.role === 'user' || /^(?:next steps?:|todo:|we should\b|i suggest\b|i recommend\b)/iu.test(sentence))) {
         tasks.push({
           id: deriveLogicalIdSync('dim', { conversationId: conversation.id, messageId: message.id, category: 'task', sentence }),
           title: sentence.slice(0, 120),

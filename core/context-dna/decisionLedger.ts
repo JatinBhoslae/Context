@@ -11,7 +11,7 @@ import {
 } from './textAnalysis';
 
 const USER_DECISION_PATTERN =
-  /\b(we will use|we'll use|let's use|use|decided to|going with|go with|choose|chose|switched to|switch to)\s+([^.!?\n]+)/i;
+  /\b(we will use|we'll use|let's use|use|decided to|going with|go with|choose|chose|switched to|switch to)\s+([^!?\n]+)/i;
 
 const ASSISTANT_PROPOSAL_PATTERN =
   /\b(i recommend|i suggest|you could use|we could use|consider using|try using|how about)\s+([^.!?\n]+)/i;
@@ -31,7 +31,31 @@ export interface DecisionExtractionOutput {
  * Splits compound options like "React and PostgreSQL" into individual options.
  * Only splits when each part maps to a different subject domain.
  */
+function knownTechnicalOptions(option: string): Array<{ option: string; subject: string }> | null {
+  const text = option.trim().replace(/^(?:the|a|an)\s+/i, '').replace(/[.!]+$/, '');
+  if (/^node(?:\.js)? with express(?:\.js)?$/i.test(text)) return [
+    { subject: 'runtime', option: 'Node.js' }, { subject: 'backend-framework', option: 'Express' },
+  ];
+  const patterns: ReadonlyArray<{ pattern: RegExp; subject: string; option: string }> = [
+    { pattern: /^node(?:\.js)?$/i, subject: 'runtime', option: 'Node.js' },
+    { pattern: /^express(?:\.js)?$/i, subject: 'backend-framework', option: 'Express' },
+    { pattern: /^fastify$/i, subject: 'backend-framework', option: 'Fastify' },
+    { pattern: /^http-only session cookies$/i, subject: 'authentication-mechanism', option: 'HTTP-only session cookies' },
+    { pattern: /^jwt$/i, subject: 'authentication-mechanism', option: 'JWT' },
+    { pattern: /^pg(?: database client)?$/i, subject: 'database-client', option: 'pg' },
+    { pattern: /^prisma(?: database client)?$/i, subject: 'database-client', option: 'Prisma' },
+    { pattern: /^drizzle(?: database client)?$/i, subject: 'database-client', option: 'Drizzle' },
+    { pattern: /^react$/i, subject: 'frontend-framework', option: 'React' },
+    { pattern: /^vue(?:\.js)?$/i, subject: 'frontend-framework', option: 'Vue' },
+    { pattern: /^(?:postgres|postgresql)$/i, subject: 'database', option: 'PostgreSQL' },
+  ];
+  const match = patterns.find((entry) => entry.pattern.test(text));
+  return match ? [{ subject: match.subject, option: match.option }] : null;
+}
+
 function splitCompoundOptions(option: string): Array<{ option: string; subject: string }> {
+  const knownParts = option.split(/,\s*(?:and\s+)?|\s+and\s+/i).map(knownTechnicalOptions);
+  if (knownParts.every((part) => part !== null)) return knownParts.flatMap((part) => part);
   const parts = option.split(COMPOUND_SPLIT_PATTERN).map((p) => p.trim()).filter((p) => p.length > 0);
 
   if (parts.length <= 1) {
@@ -78,21 +102,48 @@ export function extractDecisionsAndConflicts(conversation: Conversation): Decisi
       }
 
       if (message.role === 'user') {
-        const explicitSwitch = /\b(switched to|switch to|use .+ instead of)\b/i.test(sentence);
         const match = USER_DECISION_PATTERN.exec(sentence);
         const previousProposal = lastAssistantProposals.length === 1 && message.orderIndex === lastProposalOrderIndex + 1 && lastAssistantProposals[0]?.status === 'proposed'
           ? lastAssistantProposals[0] : undefined;
-        if (isExplicitRejection(sentence) && !explicitSwitch) {
+        if (isExplicitRejection(sentence)) {
           if (previousProposal && computeTokenSimilarity(previousProposal.proposedOption, sentence) >= 0.3) {
             previousProposal.status = 'rejected';
             previousProposal.supportingMessageIds.push(message.id);
             previousProposal.evidence.push(createEvidence({ conversationId: conversation.id, message,
               supportingText: sentence, extractionMethod: 'user-confirmation', assertionStatus: 'rejected' }));
           }
+          const disallowed = /^(?:do not use|don't use|never use|we will not use|we won't use)\s+(.+?)[.!]?$/i.exec(sentence)?.[1];
+          if (disallowed) {
+            for (const term of disallowed.split(/\s+(?:or|and)\s+|,\s*/i)) {
+              for (const part of knownTechnicalOptions(term) ?? []) {
+                const existing = ledger.find((entry) => entry.subject === part.subject && entry.proposedOption.toLowerCase() === part.option.toLowerCase() && entry.status === 'confirmed');
+                const evidence = createEvidence({ conversationId: conversation.id, message, supportingText: sentence,
+                  extractionMethod: 'pattern-match', assertionStatus: 'rejected' });
+                if (existing && !existing.supportingMessageIds.includes(message.id)) {
+                  existing.status = 'rejected';
+                  existing.supportingMessageIds.push(message.id);
+                  existing.evidence.push(evidence);
+                } else {
+                  const entry = createUserConfirmedEntry(conversation.id, message, part.subject, part.option, sentence);
+                  entry.id = deriveLogicalIdSync('dec', {
+                    conversationId: conversation.id,
+                    subject: part.subject,
+                    proposedOption: part.option,
+                    messageId: message.id,
+                    assertionStatus: 'rejected',
+                  });
+                  entry.status = 'rejected';
+                  entry.selectedOption = null;
+                  entry.evidence = [evidence];
+                  ledger.push(entry);
+                }
+              }
+            }
+          }
           continue;
         }
         if (match?.[2]) {
-          const rawOption = match[2].split(/\s+(?:instead of|because)\s+/i)[0]?.trim();
+          const rawOption = match[2].split(/\s+(?:instead of|because)\s+/i)[0]?.trim().replace(/[.!]+$/, '');
           if (!rawOption) continue;
           for (const part of splitCompoundOptions(rawOption)) {
             const entry = createUserConfirmedEntry(conversation.id, message, part.subject, part.option, sentence);
@@ -288,6 +339,8 @@ function handlePotentialSupersedeOrConflict(
 }
 
 function inferSubject(option: string): string {
+  const known = knownTechnicalOptions(option);
+  if (known?.length === 1 && known[0]) return known[0].subject;
   const lower = option.toLowerCase();
   if (/\b(react|vue|angular|svelte|next\.?js)\b/.test(lower)) {
     return 'frontend-framework';

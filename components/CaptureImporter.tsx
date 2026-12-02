@@ -35,14 +35,15 @@ export function CaptureImporter({ source, onChange, disabled, onReadingChange }:
   }
   return (
     <div className="space-y-2 text-xs">
-      <label className="block">
-        Import File
+      <label className="block rounded border border-zinc-700 p-2 space-y-1">
+        <span className="block font-medium text-sm">Import File</span>
         <input aria-label="Import File" type="file" accept=".json,.md,.markdown,.txt,.html,.htm" disabled={disabled}
-          className="block w-full mt-1 text-xs" onChange={(event) => {
+          className="block w-full mt-1 text-xs file:mr-2 file:rounded file:border file:border-zinc-600 file:bg-zinc-800 file:px-3 file:py-2 file:font-medium file:text-zinc-100 hover:file:bg-zinc-700 focus-visible:outline focus-visible:outline-2 disabled:opacity-50" onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = '';
             if (file) void importFile(file);
           }} />
+        <span className="block text-zinc-400">Choose JSON, Markdown, text or role-marked HTML.</span>
       </label>
       <div className="rounded border border-zinc-700 p-2 space-y-2">
         <button type="button" disabled={disabled} aria-expanded={showRichPaste} onClick={() => { setShowRichPaste((value) => !value); }}>Import rich clipboard (optional)</button>

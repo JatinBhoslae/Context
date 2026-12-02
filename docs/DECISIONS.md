@@ -97,3 +97,10 @@ Preserve raw source and unknown speaker attribution rather than inventing turns.
 ## Product validation decisions
 
 Use explicit supplied role markers rather than guessing speaker identity or extracting provider DOM. Review clipboard fragments before replacing source; reject ambiguous markup. Optimize only duplicate rejected candidate evaluations under identical accepted state, retaining exact final token checks. Keep actual model evaluation separate from synthetic migration regression. Ignore benchmark backup folders; previously tracked files require explicit untracking.
+
+## Post-migration corrective decision: preserve source, qualify derived records
+
+- Preserve original normalized turns and evidence; rebuild the active checkpoint using explicit chronological user task changes.
+- Separate recognized current/rejected technology choices from mere artifact mentions and expose narrow contradictory-state warnings rather than silently choosing a winner.
+- Keep redaction enabled by default; only exempt narrowly recognized nonliteral code expressions, never general quoted credential values. The heuristic remains imperfect.
+- Keep the existing schema and local-first capture model. See `CONTEXT_INTELLIGENCE_CORRECTION.md` for verification and limitations.

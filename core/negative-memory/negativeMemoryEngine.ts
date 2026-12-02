@@ -1,6 +1,7 @@
+import { explicitTaskEvents, sameNamedTask } from '../session-state/explicitTaskEvents';
 import type { Conversation } from '../../types/cir';
 import type { NegativeMemoryCollection, NegativeMemoryRecord } from '../../types/behavior';
-import { createEvidence, isExplicitRejection, segmentSentences } from '../context-dna/textAnalysis';
+import { acceptedReplacement, createEvidence, isExplicitRejection, segmentSentences } from '../context-dna/textAnalysis';
 import { deriveLogicalIdSync } from '../identity/deterministicId';
 
 const POSTPONE_PATTERN =
@@ -23,6 +24,35 @@ export function extractNegativeMemory(conversation: Conversation): NegativeMemor
 
     for (const sentence of new Set(segmentSentences(activeVersion.normalizedText))) {
       if (sentence.endsWith('?')) continue;
+      if (message.role === 'user') {
+        const replacement = acceptedReplacement(sentence);
+        if (replacement) {
+          records.push({ id: deriveLogicalIdSync('neg', { conversationId: conversation.id, messageId: message.id, category: 'rejected-idea', sentence }),
+            category: 'rejected-idea', originalApproach: replacement.previous, replacementApproach: replacement.replacement,
+            reason: 'Explicit replacement by user', status: 'superseded', supportingMessageIds: [message.id], scope: 'conversation',
+            evidence: [createEvidence({ conversationId: conversation.id, message, supportingText: sentence, extractionMethod: 'pattern-match', assertionStatus: 'superseded' })] });
+          continue;
+        }
+        const events = explicitTaskEvents(sentence);
+        for (const event of events) {
+          for (const record of records) {
+            if (record.status === 'postponed' && sameNamedTask(record.originalApproach, event.title) && event.status !== 'deferred') {
+              record.status = 'superseded';
+              record.replacementApproach = event.title;
+              record.supportingMessageIds.push(message.id);
+              record.evidence.push(createEvidence({ conversationId: conversation.id, message, supportingText: sentence, extractionMethod: 'pattern-match', assertionStatus: 'superseded' }));
+            }
+          }
+          if (event.status === 'deferred') {
+            if (records.some((record) => record.status === 'postponed' && sameNamedTask(record.originalApproach, event.title))) continue;
+            records.push({ id: deriveLogicalIdSync('neg', { conversationId: conversation.id, messageId: message.id, category: 'unwanted-feature', title: event.title }),
+              category: 'unwanted-feature', originalApproach: event.title, reason: 'Temporarily postponed by user', status: 'postponed',
+              supportingMessageIds: [message.id], scope: 'conversation', replacementApproach: null,
+              evidence: [createEvidence({ conversationId: conversation.id, message, supportingText: sentence, extractionMethod: 'pattern-match', assertionStatus: 'explicitly-stated' })] });
+          }
+        }
+        if (events.length > 0) continue;
+      }
       if (POSTPONE_PATTERN.test(sentence) && message.role === 'user') {
         records.push({
           id: deriveLogicalIdSync('neg', {

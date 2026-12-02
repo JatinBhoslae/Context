@@ -1,0 +1,753 @@
+{
+  "measuredAt": "2026-12-01T22:21:59.653Z",
+  "revision": "25648db4c908afac46962f2b816324883fd878e6",
+  "dirty": true,
+  "node": "v26.8.1",
+  "scope": "Synthetic local Node only. Two warmups and five measurements per case; heap deltas are not peak memory. No external AI calls. Different budget/privacy settings from v1 profiler; not a controlled before/after comparison.",
+  "medians": [
+    {
+      "fixture": "turns-50-full-continuity",
+      "medianMs": 6.425,
+      "minMs": 6.328,
+      "maxMs": 7.084
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "medianMs": 11.552,
+      "minMs": 11.285,
+      "maxMs": 11.625
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "medianMs": 22.185,
+      "minMs": 21.625,
+      "maxMs": 24.49
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "medianMs": 89.382,
+      "minMs": 87.917,
+      "maxMs": 94.56
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "medianMs": 100.824,
+      "minMs": 86.713,
+      "maxMs": 154.607
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "medianMs": 561.626,
+      "minMs": 461.672,
+      "maxMs": 1079.772
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "medianMs": 136.423,
+      "minMs": 120.813,
+      "maxMs": 142.125
+    }
+  ],
+  "samples": [
+    {
+      "fixture": "turns-50-full-continuity",
+      "trial": 1,
+      "elapsedMs": 7.084,
+      "stages": {
+        "capture": 0.291,
+        "normalization": 1.693,
+        "integrity": 1.154,
+        "dna": 0.972,
+        "behavior": 0.561,
+        "state": 0.25,
+        "compilation": 1.331,
+        "finalization": 0.781
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 8874,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -2889808
+    },
+    {
+      "fixture": "turns-50-full-continuity",
+      "trial": 2,
+      "elapsedMs": 6.631,
+      "stages": {
+        "capture": 0.284,
+        "normalization": 1.387,
+        "integrity": 1.09,
+        "dna": 0.916,
+        "behavior": 0.426,
+        "state": 0.293,
+        "compilation": 1.474,
+        "finalization": 0.741
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 8874,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -5871256
+    },
+    {
+      "fixture": "turns-50-full-continuity",
+      "trial": 3,
+      "elapsedMs": 6.328,
+      "stages": {
+        "capture": 0.243,
+        "normalization": 1.476,
+        "integrity": 1.229,
+        "dna": 0.856,
+        "behavior": 0.402,
+        "state": 0.244,
+        "compilation": 1.162,
+        "finalization": 0.704
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 8874,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 10556088
+    },
+    {
+      "fixture": "turns-50-full-continuity",
+      "trial": 4,
+      "elapsedMs": 6.425,
+      "stages": {
+        "capture": 0.219,
+        "normalization": 1.634,
+        "integrity": 1.061,
+        "dna": 0.874,
+        "behavior": 0.42,
+        "state": 0.22,
+        "compilation": 1.243,
+        "finalization": 0.741
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 8874,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -3026016
+    },
+    {
+      "fixture": "turns-50-full-continuity",
+      "trial": 5,
+      "elapsedMs": 6.391,
+      "stages": {
+        "capture": 0.204,
+        "normalization": 1.412,
+        "integrity": 1.064,
+        "dna": 0.87,
+        "behavior": 0.436,
+        "state": 0.203,
+        "compilation": 1.461,
+        "finalization": 0.731
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 8874,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -6009152
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "trial": 1,
+      "elapsedMs": 11.563,
+      "stages": {
+        "capture": 0.255,
+        "normalization": 1.379,
+        "integrity": 1.069,
+        "dna": 0.822,
+        "behavior": 0.378,
+        "state": 0.209,
+        "compilation": 7.019,
+        "finalization": 0.415
+      },
+      "candidateMeasurements": 31,
+      "promptTokens": 5197,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 1542856
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "trial": 2,
+      "elapsedMs": 11.625,
+      "stages": {
+        "capture": 0.194,
+        "normalization": 1.371,
+        "integrity": 0.913,
+        "dna": 0.886,
+        "behavior": 0.386,
+        "state": 0.224,
+        "compilation": 7.214,
+        "finalization": 0.424
+      },
+      "candidateMeasurements": 31,
+      "promptTokens": 5197,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 1825472
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "trial": 3,
+      "elapsedMs": 11.285,
+      "stages": {
+        "capture": 0.187,
+        "normalization": 1.465,
+        "integrity": 1.008,
+        "dna": 0.764,
+        "behavior": 0.35,
+        "state": 0.186,
+        "compilation": 6.916,
+        "finalization": 0.4
+      },
+      "candidateMeasurements": 31,
+      "promptTokens": 5197,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 1372744
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "trial": 4,
+      "elapsedMs": 11.378,
+      "stages": {
+        "capture": 0.143,
+        "normalization": 1.383,
+        "integrity": 1.32,
+        "dna": 0.784,
+        "behavior": 0.355,
+        "state": 0.191,
+        "compilation": 6.777,
+        "finalization": 0.414
+      },
+      "candidateMeasurements": 31,
+      "promptTokens": 5197,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 4432800
+    },
+    {
+      "fixture": "turns-50-focused-continuity",
+      "trial": 5,
+      "elapsedMs": 11.552,
+      "stages": {
+        "capture": 0.184,
+        "normalization": 1.48,
+        "integrity": 1.124,
+        "dna": 0.797,
+        "behavior": 0.368,
+        "state": 0.203,
+        "compilation": 6.973,
+        "finalization": 0.412
+      },
+      "candidateMeasurements": 31,
+      "promptTokens": 5197,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": -13173344
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "trial": 1,
+      "elapsedMs": 24.016,
+      "stages": {
+        "capture": 0.543,
+        "normalization": 7.241,
+        "integrity": 3.855,
+        "dna": 3.13,
+        "behavior": 1.372,
+        "state": 0.716,
+        "compilation": 4.409,
+        "finalization": 2.732
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 33921,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 4423056
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "trial": 2,
+      "elapsedMs": 22.133,
+      "stages": {
+        "capture": 0.437,
+        "normalization": 5.87,
+        "integrity": 3.715,
+        "dna": 3.022,
+        "behavior": 1.324,
+        "state": 0.703,
+        "compilation": 4.316,
+        "finalization": 2.731
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 33921,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 3156416
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "trial": 3,
+      "elapsedMs": 22.185,
+      "stages": {
+        "capture": 0.535,
+        "normalization": 5.823,
+        "integrity": 3.975,
+        "dna": 2.916,
+        "behavior": 1.302,
+        "state": 0.717,
+        "compilation": 4.285,
+        "finalization": 2.622
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 33921,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 2906560
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "trial": 4,
+      "elapsedMs": 21.625,
+      "stages": {
+        "capture": 0.458,
+        "normalization": 5.554,
+        "integrity": 3.585,
+        "dna": 2.903,
+        "behavior": 1.304,
+        "state": 0.759,
+        "compilation": 4.339,
+        "finalization": 2.714
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 33921,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 1281840
+    },
+    {
+      "fixture": "turns-200-full-continuity",
+      "trial": 5,
+      "elapsedMs": 24.49,
+      "stages": {
+        "capture": 0.506,
+        "normalization": 5.695,
+        "integrity": 5.133,
+        "dna": 3.198,
+        "behavior": 1.44,
+        "state": 0.748,
+        "compilation": 4.634,
+        "finalization": 3.107
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 33921,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 364712
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "trial": 1,
+      "elapsedMs": 89.73,
+      "stages": {
+        "capture": 0.448,
+        "normalization": 5.687,
+        "integrity": 3.94,
+        "dna": 2.944,
+        "behavior": 1.365,
+        "state": 0.704,
+        "compilation": 74.075,
+        "finalization": 0.55
+      },
+      "candidateMeasurements": 171,
+      "promptTokens": 7022,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": -15153488
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "trial": 2,
+      "elapsedMs": 88.811,
+      "stages": {
+        "capture": 0.435,
+        "normalization": 5.33,
+        "integrity": 3.793,
+        "dna": 2.914,
+        "behavior": 1.348,
+        "state": 0.704,
+        "compilation": 73.699,
+        "finalization": 0.575
+      },
+      "candidateMeasurements": 171,
+      "promptTokens": 7022,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 13215648
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "trial": 3,
+      "elapsedMs": 94.56,
+      "stages": {
+        "capture": 0.434,
+        "normalization": 5.286,
+        "integrity": 4.162,
+        "dna": 3.13,
+        "behavior": 1.456,
+        "state": 0.729,
+        "compilation": 78.755,
+        "finalization": 0.584
+      },
+      "candidateMeasurements": 171,
+      "promptTokens": 7022,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": -14070128
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "trial": 4,
+      "elapsedMs": 89.382,
+      "stages": {
+        "capture": 0.43,
+        "normalization": 5.486,
+        "integrity": 3.99,
+        "dna": 3.022,
+        "behavior": 1.325,
+        "state": 0.721,
+        "compilation": 73.85,
+        "finalization": 0.547
+      },
+      "candidateMeasurements": 171,
+      "promptTokens": 7022,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 12931976
+    },
+    {
+      "fixture": "turns-200-focused-continuity",
+      "trial": 5,
+      "elapsedMs": 87.917,
+      "stages": {
+        "capture": 0.425,
+        "normalization": 5.344,
+        "integrity": 4.126,
+        "dna": 2.912,
+        "behavior": 1.3,
+        "state": 0.684,
+        "compilation": 72.569,
+        "finalization": 0.545
+      },
+      "candidateMeasurements": 171,
+      "promptTokens": 7022,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": -15229536
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "trial": 1,
+      "elapsedMs": 86.713,
+      "stages": {
+        "capture": 1.43,
+        "normalization": 22.974,
+        "integrity": 14.945,
+        "dna": 11.656,
+        "behavior": 5.489,
+        "state": 2.816,
+        "compilation": 16.548,
+        "finalization": 10.83
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 134113,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -41313264
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "trial": 2,
+      "elapsedMs": 100.824,
+      "stages": {
+        "capture": 1.431,
+        "normalization": 23.368,
+        "integrity": 18.245,
+        "dna": 11.922,
+        "behavior": 7.982,
+        "state": 7.191,
+        "compilation": 19.4,
+        "finalization": 11.237
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 134113,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -973328
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "trial": 3,
+      "elapsedMs": 95.562,
+      "stages": {
+        "capture": 1.556,
+        "normalization": 25.097,
+        "integrity": 17.441,
+        "dna": 12.089,
+        "behavior": 6.007,
+        "state": 2.632,
+        "compilation": 19.322,
+        "finalization": 11.366
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 134113,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 5411384
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "trial": 4,
+      "elapsedMs": 154.607,
+      "stages": {
+        "capture": 3.153,
+        "normalization": 35.442,
+        "integrity": 49.225,
+        "dna": 14.628,
+        "behavior": 6.764,
+        "state": 3.568,
+        "compilation": 29.226,
+        "finalization": 12.517
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 134113,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": 5263824
+    },
+    {
+      "fixture": "turns-800-full-continuity",
+      "trial": 5,
+      "elapsedMs": 123.889,
+      "stages": {
+        "capture": 1.891,
+        "normalization": 35.477,
+        "integrity": 18.974,
+        "dna": 12.387,
+        "behavior": 5.705,
+        "state": 3.527,
+        "compilation": 17.849,
+        "finalization": 28.027
+      },
+      "candidateMeasurements": 1,
+      "promptTokens": 134113,
+      "oversized": true,
+      "partialMessages": 0,
+      "heapDeltaBytes": -19909432
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "trial": 1,
+      "elapsedMs": 461.672,
+      "stages": {
+        "capture": 1.805,
+        "normalization": 25.103,
+        "integrity": 17.546,
+        "dna": 11.977,
+        "behavior": 5.368,
+        "state": 2.805,
+        "compilation": 396.418,
+        "finalization": 0.613
+      },
+      "candidateMeasurements": 771,
+      "promptTokens": 7005,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 7439360
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "trial": 2,
+      "elapsedMs": 503.296,
+      "stages": {
+        "capture": 1.515,
+        "normalization": 22.248,
+        "integrity": 16.969,
+        "dna": 12.505,
+        "behavior": 5.629,
+        "state": 2.951,
+        "compilation": 440.77,
+        "finalization": 0.686
+      },
+      "candidateMeasurements": 771,
+      "promptTokens": 7005,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 2921944
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "trial": 3,
+      "elapsedMs": 561.626,
+      "stages": {
+        "capture": 1.636,
+        "normalization": 25.395,
+        "integrity": 21.527,
+        "dna": 14.961,
+        "behavior": 6.649,
+        "state": 3.515,
+        "compilation": 487.156,
+        "finalization": 0.758
+      },
+      "candidateMeasurements": 771,
+      "promptTokens": 7005,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 5200560
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "trial": 4,
+      "elapsedMs": 730.571,
+      "stages": {
+        "capture": 1.829,
+        "normalization": 29.78,
+        "integrity": 23.426,
+        "dna": 17.059,
+        "behavior": 7.662,
+        "state": 3.657,
+        "compilation": 645.798,
+        "finalization": 1.315
+      },
+      "candidateMeasurements": 771,
+      "promptTokens": 7005,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": -803888
+    },
+    {
+      "fixture": "turns-800-focused-continuity",
+      "trial": 5,
+      "elapsedMs": 1079.772,
+      "stages": {
+        "capture": 2.475,
+        "normalization": 36.8,
+        "integrity": 26.808,
+        "dna": 21.323,
+        "behavior": 9.619,
+        "state": 4.571,
+        "compilation": 976.711,
+        "finalization": 1.405
+      },
+      "candidateMeasurements": 771,
+      "promptTokens": 7005,
+      "oversized": false,
+      "partialMessages": 0,
+      "heapDeltaBytes": 3533352
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "trial": 1,
+      "elapsedMs": 137.219,
+      "stages": {
+        "capture": 0.334,
+        "normalization": 1.031,
+        "integrity": 0.672,
+        "dna": 1.279,
+        "behavior": 0.015,
+        "state": 0.759,
+        "compilation": 131.222,
+        "finalization": 1.869
+      },
+      "candidateMeasurements": 70,
+      "promptTokens": 6948,
+      "oversized": false,
+      "partialMessages": 1,
+      "heapDeltaBytes": -5373080
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "trial": 2,
+      "elapsedMs": 142.125,
+      "stages": {
+        "capture": 0.477,
+        "normalization": 1.15,
+        "integrity": 0.659,
+        "dna": 1.278,
+        "behavior": 0.018,
+        "state": 0.756,
+        "compilation": 134.815,
+        "finalization": 2.92
+      },
+      "candidateMeasurements": 70,
+      "promptTokens": 6948,
+      "oversized": false,
+      "partialMessages": 1,
+      "heapDeltaBytes": -2995160
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "trial": 3,
+      "elapsedMs": 136.423,
+      "stages": {
+        "capture": 0.367,
+        "normalization": 1.074,
+        "integrity": 0.633,
+        "dna": 1.285,
+        "behavior": 0.015,
+        "state": 0.742,
+        "compilation": 130.228,
+        "finalization": 2.044
+      },
+      "candidateMeasurements": 70,
+      "promptTokens": 6948,
+      "oversized": false,
+      "partialMessages": 1,
+      "heapDeltaBytes": -3001272
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "trial": 4,
+      "elapsedMs": 128.076,
+      "stages": {
+        "capture": 0.509,
+        "normalization": 1.163,
+        "integrity": 0.641,
+        "dna": 1.23,
+        "behavior": 0.015,
+        "state": 0.737,
+        "compilation": 121.735,
+        "finalization": 2.004
+      },
+      "candidateMeasurements": 70,
+      "promptTokens": 6948,
+      "oversized": false,
+      "partialMessages": 1,
+      "heapDeltaBytes": -3163672
+    },
+    {
+      "fixture": "flattened-large-focused",
+      "trial": 5,
+      "elapsedMs": 120.813,
+      "stages": {
+        "capture": 0.363,
+        "normalization": 1.033,
+        "integrity": 0.624,
+        "dna": 1.262,
+        "behavior": 0.018,
+        "state": 0.749,
+        "compilation": 114.871,
+        "finalization": 1.865
+      },
+      "candidateMeasurements": 70,
+      "promptTokens": 6948,
+      "oversized": false,
+      "partialMessages": 1,
+      "heapDeltaBytes": -2373976
+    }
+  ]
+}

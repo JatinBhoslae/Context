@@ -1,3 +1,4 @@
+import { explicitTaskEvents } from '../session-state/explicitTaskEvents';
 import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
@@ -43,7 +44,12 @@ export function resolveConversationalReferences(
     prefixMessages += 1;
     if (message.role !== 'user') continue;
     const prose = stripFencedCodeBlocks(activeVersion.normalizedText);
-    const matches = REFERENCE_PHRASES.flatMap((regex) => [...prose.matchAll(regex)]);
+    const matches = REFERENCE_PHRASES.flatMap((regex) => [...prose.matchAll(regex)]).filter((match) => {
+      if (match[1]?.toLowerCase() !== 'next') return true;
+      const line = prose.slice(prose.lastIndexOf('\n', match.index - 1) + 1, prose.indexOf('\n', match.index) === -1 ? prose.length : prose.indexOf('\n', match.index));
+      // A named next-task declaration is not a reference to an earlier task.
+      return !line.split(/(?<=[.!?])\s+/).some((sentence) => explicitTaskEvents(sentence).some((event) => event.status === 'active'));
+    });
     if (matches.length === 0) continue;
     const historicalPhrases = new Set(['next', 'continue', 'the same approach']);
     const needsHistory = matches.some((match) => historicalPhrases.has((match[1] ?? '').toLowerCase()));

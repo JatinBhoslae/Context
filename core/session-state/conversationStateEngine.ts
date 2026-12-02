@@ -1,3 +1,4 @@
+import { explicitTaskEvents, sameNamedTask } from './explicitTaskEvents';
 import { projectActiveConversation } from '../conversation/activeProjection';
 import type { Conversation } from '../../types/cir';
 import type { ContextDNAExtractionResult } from '../../types/contextDna';
@@ -144,6 +145,42 @@ export function buildConversationStateAndTimeline(
 
     for (const sentence of segmentSentences(text)) {
       if (sentence.endsWith('?')) continue;
+      if (message.role === 'user') {
+        const explicit = explicitTaskEvents(sentence);
+        if (explicit.length > 0) {
+          for (const event of explicit) {
+            // An exact normalized name wins. Generic plan transitions remain
+            // below; never infer a new subtask from a fuzzy partial match.
+            const exact = allTasks.filter((task) => sameNamedTask(task.title, event.title));
+            if (exact.length > 1) continue;
+            let target = exact[0];
+            if (!target && event.status === 'deferred' && /^deployment$/i.test(event.title)) {
+              const matches = allTasks.filter((task) => /^deploy(?:ment|\s)/i.test(task.title));
+              if (matches.length === 1) target = matches[0];
+            }
+            if (!target) {
+              target = { id: deriveLogicalIdSync('task', { conversationId: conversation.id, sourceMessageId: message.id, title: event.title }),
+                title: event.title, status: 'pending', orderInPlan: null, sourceMessageId: message.id,
+                assertionStatus: 'explicitly-stated', evidence: [] };
+              allTasks.push(target);
+            }
+            if (event.status === 'active') {
+              for (const task of allTasks) if (task !== target && task.status === 'active') task.status = 'pending';
+            }
+            if (event.status === 'active' && target.orderInPlan === null) target.title = event.title;
+            transition(target, event.status, sentence);
+            if (event.status === 'completed' || event.status === 'active') {
+              const eventType = event.status === 'completed' ? 'task-completed' : 'task-started';
+              const evidence = createEvidence({ conversationId: conversation.id, message, supportingText: sentence,
+                extractionMethod: 'pattern-match', assertionStatus: 'confirmed-by-user' });
+              timelineEntries.push({ id: deriveLogicalIdSync('tl', { conversationId: conversation.id, messageId: message.id, eventType, title: target.title }),
+                orderIndex: timelineOrder++, messageOrderIndex: message.orderIndex, timestamp: message.timestamp,
+                eventType, summary: sentence, sourceMessageId: message.id, evidence });
+            }
+          }
+          continue;
+        }
+      }
       if (message.role === 'user' && DEFERRED_PATTERN.test(sentence) && !NEGATED_COMPLETION_PATTERN.test(sentence)) {
         const activeCandidates = allTasks.filter(
           (t) => t.status === 'active' || t.status === 'pending',
@@ -271,7 +308,7 @@ export function buildConversationStateAndTimeline(
           c.assertionStatus === 'explicitly-stated' || c.assertionStatus === 'confirmed-by-user',
       )
       .map((c) => c.statement),
-    suggestedNextActions: pendingTasks.slice(0, 3).map((t) => t.title),
+    suggestedNextActions: [...new Set([...(activeTask ? [activeTask.title] : []), ...pendingTasks.map((t) => t.title)])].slice(0, 3),
     mostRecentUserInstruction,
   };
 

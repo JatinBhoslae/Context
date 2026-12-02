@@ -67,3 +67,7 @@ Run `npx vitest run tests/unit/realWorldContinuity.test.ts` followed by the comp
 ## Product validation regressions
 
 `finalProductValidation.test.ts`, `structuredPaste.test.tsx` and new Workspace copy tests target supplied markup, unsafe/ambiguous fragments, local HTML import, synthetic repeated migrations, successive CRP2 deltas, stage measurements and clipboard safety. Expected 466 tests / 40 files, pending full execution. `npm run benchmark:profile:v2` adds a separate 35-sample staged profile. Manual external testing and scoring instructions: `PRODUCT_VALIDATION.md`.
+
+### Context intelligence correction regression gate
+
+Run `npx vitest run tests/unit/contextIntelligenceCorrection.test.ts` (15 cases), then the entire suite and browser build/E2E sequence. The test uses synthetic fixture turns and an actual local saved-session merge; no external AI calls. See `CONTEXT_INTELLIGENCE_CORRECTION.md` for manual prompt checks and the limits of the preparation-environment smoke tests.

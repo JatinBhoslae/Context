@@ -183,3 +183,7 @@ Baseline `80d64ac4f01fe31fb13ad30bf46f177b139ef28e`: developer reported 441/441 
 ## Product validation batch — source prepared
 
 Baseline `25648db4c908afac46962f2b816324883fd878e6`: developer reports 455/455 tests, 38 files, 2/2 Chrome E2E, zero type/lint errors and successful static release check. Academic Focused manual continuation succeeded with 7,033 of 7,040 tokens; roles remained unknown. See `PRODUCT_VALIDATION.md` for the new explicit structured clipboard/file workflow, Workspace copy, exact failed-candidate deduplication, stage profiling, synthetic multi-hop tests and external validation gates. Expected 466 tests/40 files; full dependency-backed verification pending. No live provider extraction enabled.
+
+## Context intelligence correction (prepared)
+
+See [CONTEXT_INTELLIGENCE_CORRECTION.md](CONTEXT_INTELLIGENCE_CORRECTION.md) for the post-migration defects, corrective implementation, narrow scope and verification gates. Baseline `d0c41ca`: developer reported 466 passing tests and two passing Chrome E2E tests. Fifteen new regressions; full dependency-backed validation pending. No provider automation or new permissions.

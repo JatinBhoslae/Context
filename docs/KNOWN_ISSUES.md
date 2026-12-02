@@ -27,3 +27,7 @@ See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, i
 ## Product validation follow-up
 
 One academic Focused transfer worked at 7,033 estimated tokens. Structured capture remains limited to supported exports and user-supplied marked fragments; clipboard formats may lose role markers, and unavailable attachments and original completeness cannot be inferred. Actual development and repeated external migrations are pending. Candidate deduplication and staged profiling are implemented but dependency-backed performance/UX verification is pending. See `PRODUCT_VALIDATION.md`.
+
+### Context intelligence correction follow-up
+
+The post-migration correction adds narrow explicit-task and technology rules, not general semantic inference. Complex or ambiguous task hierarchies, arbitrary technology aliases, code languages beyond the tested patterns, and real credential detection remain subject to manual review. Existing historical session snapshots are not rewritten. Run dependency-backed regressions and repeat the saved-session transfer before release.
