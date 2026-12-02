@@ -249,9 +249,9 @@ export function App() {
     <main
       aria-busy={busy}
       data-context-theme={settings?.theme ?? 'dark'}
-      className="w-[400px] min-h-[460px] bg-zinc-950 text-zinc-100 p-4 font-sans flex flex-col gap-3"
+      className="w-[400px] max-w-full min-h-[460px] bg-zinc-950 text-zinc-100 p-4 font-sans flex flex-col gap-3"
     >
-      <header className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
 
@@ -592,7 +592,7 @@ export function App() {
         <button type="button" className="text-xs" disabled={busy || !settings || !budget} aria-expanded={showSessions} onClick={() => { setShowSessions((value) => !value); }}>{showSessions ? 'Hide saved sessions' : 'Manage saved sessions'}</button>
         {showSessions && settings && budget ? <Suspense fallback={<p role="status">Loading session manager…</p>}><SessionManager settings={{ ...settings, ...budget, outputFormat: format, redactSecrets, excludeBehavioralContext: excludeBehavior }} conversation={result?.cir ?? null} disabled={busy} nextRequest={nextRequest} /></Suspense> : null}
       </section>
-      <footer className="mt-auto pt-2 border-t border-zinc-800 flex justify-between items-center text-[11px] text-zinc-500">
+      <footer className="mt-auto pt-2 border-t border-zinc-800 flex flex-wrap gap-2 justify-between items-center text-[11px] text-zinc-500">
         <span>
           Local-first · Zero external APIs
         </span>

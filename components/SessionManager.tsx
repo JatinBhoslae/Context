@@ -136,7 +136,7 @@ export default function SessionManager({ settings, conversation, disabled, nextR
     </div>
     <label className="block">Restore raw backup <input aria-label="Restore raw backup" type="file" accept=".json" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void run(() => restoreBackup(file), 'Backup restored.'); }} /></label>
     {selected ? <>
-      <details><summary>Version history ({selected.versionHistory.length})</summary><ol className="max-h-48 overflow-auto space-y-1 mt-2">{selected.versionHistory.map((record) => <li key={record.version}>v{record.version} · {record.summary} · {record.messageCount} messages · {record.createdAt}</li>)}</ol></details>
+      <details><summary>Version history ({selected.versionHistory.length})</summary><ol tabIndex={0} aria-label="Session version history" className="max-h-48 overflow-auto space-y-1 mt-2">{selected.versionHistory.map((record) => <li key={record.version}>v{record.version} · {record.summary} · {record.messageCount} messages · {record.createdAt}</li>)}</ol></details>
       <details><summary>Sources ({selected.sourceConnections.length})</summary><ul>{selected.sourceConnections.map((item) => <li key={item.connectionId}>{item.platform} · {item.sourceConversationId ?? 'Unknown source'} · {item.branchId}</li>)}</ul></details>
       <div className="rounded border border-zinc-700 p-3 space-y-2">
         <h3 className="font-medium">CRP 2.0 — structured transfer (experimental)</h3>
@@ -163,7 +163,7 @@ export default function SessionManager({ settings, conversation, disabled, nextR
           <p>{usablePortable.envelope.kind} · {usablePortable.tokenEstimate} tokens / {usablePortable.availablePromptBudgetTokens} available</p>
           {usablePortable.warnings.map((warning) => <p key={warning} className="text-amber-300">{warning}</p>)}
           {usablePortable.oversized ? <p role="alert">Envelope exceeds the configured budget. Copy disabled; adjust budget or use a smaller v1 checkpoint.</p> : null}
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{usablePortable.prompt}</pre>
+          <pre role="region" aria-label="Structured transfer preview" tabIndex={0} className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{usablePortable.prompt}</pre>
           <button className={BUTTON} type="button" disabled={busy || usablePortable.oversized} onClick={() => {
             if (!usablePortable.envelope.target.redacted && !window.confirm('Copy unredacted portable state?')) return;
             void run(async () => { await assertTransferCurrent(); await navigator.clipboard.writeText(usablePortable.prompt); if (!nextRequest.trim() && portableVersion === '' && usablePortable.envelope.kind === 'full') await rememberCopiedTransfer(requireSelected(), usablePortable.prompt); }, 'Structured context copied.', false);
@@ -189,7 +189,7 @@ export default function SessionManager({ settings, conversation, disabled, nextR
           {usableTransfer.recommendedFallback ? <p role="status">Use a full-session transfer instead.</p> : <>
             <p>Version {usableTransfer.sessionVersion} · {usableTransfer.compilation?.tokenEstimate ?? 0} tokens</p>
             {usableTransfer.compilation?.oversized === true ? <p role="alert">Transfer exceeds the configured budget. Adjust budget or inspect a smaller context before copying.</p> : null}
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{usableTransfer.prompt}</pre>
+            <pre role="region" aria-label="Session transfer preview" tabIndex={0} className="max-h-64 overflow-auto whitespace-pre-wrap break-words">{usableTransfer.prompt}</pre>
             <button className={BUTTON} type="button" disabled={busy || !usableTransfer.prompt || usableTransfer.compilation?.oversized === true} onClick={() => {
               if ((usableTransfer.compilation?.partialMessageIds?.length ?? 0) > 0 && !window.confirm('Copy incomplete message excerpts?')) return;
               if (usableTransfer.compilation?.privacyApplied !== true && !window.confirm('Copy unredacted session context to the clipboard?')) return;

@@ -356,7 +356,7 @@ export function App() {
   }
 
   return (
-    <div
+    <main
       aria-busy={busy}
       data-context-theme={settings?.theme ?? 'dark'}
       className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-sans max-w-6xl mx-auto flex flex-col gap-6"
@@ -372,7 +372,7 @@ export function App() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Compilation mode"
             value={mode}
@@ -436,7 +436,7 @@ export function App() {
         {showSessions && settings && budget ? <Suspense fallback={<p role="status">Loading session manager…</p>}><SessionManager settings={{ ...settings, ...budget, outputFormat: format, redactSecrets, excludeBehavioralContext: excludeBehavior }} conversation={result?.cir ?? null} disabled={busy} nextRequest={nextRequest} /></Suspense> : null}
       </section>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="flex flex-col gap-3">
+        <section className="min-w-0 flex flex-col gap-3">
           <label
             htmlFor="workspace-source"
             className="text-xs font-medium text-zinc-400"
@@ -537,7 +537,7 @@ export function App() {
           </div>
         </section>
 
-        <section className="lg:col-span-2 flex flex-col gap-3">
+        <section className="min-w-0 lg:col-span-2 flex flex-col gap-3">
           <nav aria-label="Context inspection" className="flex flex-wrap gap-2 border-b border-zinc-800 pb-2 text-xs">
             {(
               [
@@ -578,7 +578,7 @@ export function App() {
             {(result.compiled.partialMessageIds?.length ?? 0) > 0 ? <p role="status" className="text-amber-300">Incomplete excerpts from {result.compiled.partialMessageIds?.length} message(s). Full source remains local. Review omissions.</p> : null}
           </section> : null}
           {result ? (
-            <div className="rounded-md bg-zinc-900 border border-zinc-800 p-4 text-xs overflow-auto max-h-[540px]">
+            <div role="region" aria-label="Context inspection preview" tabIndex={0} className="rounded-md bg-zinc-900 border border-zinc-800 p-4 text-xs overflow-auto max-h-[540px]">
               {activeTab === 'prompt' ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -882,7 +882,7 @@ export function App() {
           )}
         </section>
       </div>
-    </div>
+    </main>
   );
 }
 

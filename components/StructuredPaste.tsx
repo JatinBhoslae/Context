@@ -22,7 +22,7 @@ export default function StructuredPaste({ disabled, onChange }: { disabled: bool
     {status ? <p role="status">{status}</p> : null}
     {draft ? <>
       {draft.notices.map((notice) => <p key={notice} className="text-amber-300">{notice}</p>)}
-      <ol className="max-h-56 overflow-auto space-y-2" aria-label="Detected turns">{draft.turns.map((turn, index) => <li key={index} className="border rounded p-2 break-words"><strong>{turn.role}</strong><pre className="whitespace-pre-wrap">{turn.content}</pre></li>)}</ol>
+      <ol tabIndex={0} className="max-h-56 overflow-auto space-y-2" aria-label="Detected turns">{draft.turns.map((turn, index) => <li key={index} className="border rounded p-2 break-words"><strong>{turn.role}</strong><pre className="whitespace-pre-wrap">{turn.content}</pre></li>)}</ol>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled} className="rounded bg-indigo-600 text-white px-2 py-1" onClick={() => { onChange(draft.source); setDraft(null); setStatus('Structured fragment imported. Compile to inspect.'); }}>Use structured turns</button>
         <button type="button" disabled={disabled} className="rounded border px-2 py-1" onClick={() => { setDraft(null); setStatus('Preview discarded.'); }}>Discard preview</button>

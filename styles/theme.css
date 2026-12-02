@@ -34,3 +34,24 @@ html:has([data-context-theme="system"]) body { background-color: #f8fafc !import
 [data-context-theme="dark"] { color-scheme: dark; }
 @media (prefers-color-scheme: dark) { [data-context-theme="system"] { color-scheme: dark; } }
 :where(button, input, select, textarea, summary):focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+
+
+/* Keep local inspection usable with long code, keyboard navigation and narrow viewports. */
+[data-context-theme] { min-width: 0; overflow-wrap: anywhere; }
+[data-context-theme] :is(input, select, textarea, pre, button, fieldset) { min-width: 0; max-width: 100%; }
+[data-context-theme] :is(pre, code) { overflow-wrap: anywhere; }
+[data-context-theme] :is(button, input, select, textarea, summary, a[href], [tabindex]):focus-visible {
+  outline: 2px solid #a5b4fc; outline-offset: 3px;
+}
+[data-context-theme] :is([class*="text-zinc-500"], [class*="text-slate-500"]) { color: #a1a1aa; }
+[data-context-theme="light"] :is([class*="bg-red-950"]) { background-color: #fef2f2 !important; }
+[data-context-theme="light"] :is([class*="text-red-200"], [class*="text-red-300"], [class*="text-red-400"]) { color: #991b1b !important; }
+[data-context-theme="light"] :is(button, input, select, textarea, summary, a[href], [tabindex]):focus-visible { outline-color: #4338ca; }
+@media (prefers-color-scheme: light) {
+  [data-context-theme="system"] :is([class*="bg-red-950"]) { background-color: #fef2f2 !important; }
+  [data-context-theme="system"] :is([class*="text-red-200"], [class*="text-red-300"], [class*="text-red-400"]) { color: #991b1b !important; }
+  [data-context-theme="system"] :is(button, input, select, textarea, summary, a[href], [tabindex]):focus-visible { outline-color: #4338ca; }
+}
+@media (forced-colors: active) {
+  [data-context-theme] :is(button, input, select, textarea, summary, a[href], [tabindex]):focus-visible { outline-color: Highlight; }
+}

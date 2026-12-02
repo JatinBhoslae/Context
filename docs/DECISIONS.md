@@ -108,3 +108,8 @@ Use explicit supplied role markers rather than guessing speaker identity or extr
 ### Production capture and release decisions
 
 Keep the permission boundary (`storage`, `contextMenus`) and disable incognito. Automate selection from explicitly downloaded local exports rather than provider-page extraction until specific authorization exists. Keep source selection/clearing explicit. Package only a statically inspected production artifact, not the source tree. Store publication remains a separate verified developer action.
+
+
+### Initial launch decision
+
+Freeze major features for 0.1.0. Keep current permission boundary and use public GitHub policy/support pages, with a separately verified private developer contact. Generate store screenshots from a fresh installed extension and synthetic conversation only; never fabricate screenshots. Prefer unlisted pilot if available. No provider adapter until specific permission is established.

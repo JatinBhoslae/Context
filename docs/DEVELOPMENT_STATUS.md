@@ -191,3 +191,8 @@ See [CONTEXT_INTELLIGENCE_CORRECTION.md](CONTEXT_INTELLIGENCE_CORRECTION.md) for
 ## Production preparation — source prepared
 
 Baseline `9974df5c810be7b430d6f5e337ab58fa190bc25a`: developer reports 481/481 tests, 2/2 E2E and corrected saved-session validation. Added local export selector, capture UX, incognito prohibition, stricter artifact checks, deterministic release ZIP tooling and store draft. Ten Python tool tests executed; expected 483 Vitest tests/42 files pending. See `RELEASE_PREPARATION.md`. Provider DOM capture remains disabled; final browser/dependency/packaging and store gates are open.
+
+
+## Final launch preparation
+
+Baseline `498f3b4`: user-reported 483 Vitest, 2 browser and 10 Python checks passed. This batch adds keyboard-focusable preview regions, reflow and focus styling, a synthetic installed-browser launch check with screenshot capture, and public policy/support URL guidance. New-build execution, manual accessibility review, account verification, submission, approval and provider authorization remain gates. See `FINAL_LAUNCH_GATE.md`.

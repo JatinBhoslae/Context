@@ -32,12 +32,16 @@ Reconstruct and transfer user-supplied AI conversation context locally, with exp
 ## Privacy dashboard notes — developer must verify and certify
 The extension processes user-supplied website content and may receive personal communications, personal information, authentication data or other sensitive data if the user includes it in a transcript. Data is processed locally and user-directed exports can be shared with a destination separately. Do not claim that sensitive categories can never be handled simply because there is no server. Complete the actual dashboard data-use questions based on current policy definitions and the final behavior. No data sale, advertising use or unrelated profiling is implemented. No third-party sharing is performed automatically by the extension. Do not certify before verifying final build and policy.
 
-Privacy policy URL: publish `PRIVACY_POLICY.md` on a publicly accessible HTTPS page under developer control, verify that it opens without sign-in, and enter that exact URL. Support contact: supply your real support email or support page. Do not submit placeholder fields.
+Privacy policy URL: https://github.com/JatinBhoslae/Context/blob/main/PRIVACY_POLICY.md
+
+Public support URL: https://github.com/JatinBhoslae/Context/issues
+
+The repository was confirmed public with issues enabled on 2026-12-02; verify the updated policy and support page while signed out after pushing this batch. Supply and verify a real developer contact email in the dashboard; the issue tracker is for non-confidential reports only. Do not submit placeholder fields.
 
 ## Listing assets
 - Existing `public/icon/128.png`: 128×128 icon (verify visual quality before upload).
 - `release/store/promo-440x280.png`: proposed small promo tile, not a screenshot.
-- Capture 1–5 actual final-build screenshots (prefer 1280×800) with synthetic data only: Workspace structured import; generated prompt and task/decision state; saved session transfer; Settings privacy/budget. Avoid personal chats, account IDs, tokens or private URLs. No mock UI as evidence of functionality.
+- Generate actual 1280×800 screenshots using `npm run test:e2e` (launchReview.spec.ts, output `release-results/store-screenshots/`), then visually review 1–5 final-build screenshots with synthetic data only: Workspace structured import; generated prompt and task/decision state; saved session transfer; Settings privacy/budget. Avoid personal chats, account IDs, tokens or private URLs. No mock UI as evidence of functionality.
 - Optional 1400×560 marquee and video are not necessary for initial submission.
 
 ## Submission order

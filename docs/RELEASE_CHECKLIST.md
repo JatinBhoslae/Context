@@ -79,3 +79,8 @@ See `PRODUCT_VALIDATION.md`.
 ## Current production-preparation gate
 
 Use [RELEASE_PREPARATION.md](RELEASE_PREPARATION.md), [RELEASE_SECURITY_REVIEW.md](RELEASE_SECURITY_REVIEW.md) and [store listing draft](../release/store/LISTING.md) as the current scoped gate; earlier checklist summaries are historical. Do not claim automatic provider extraction. Verify final build and dependencies, run all tests, manually review native selection/UX and actual privacy behavior, package the build, take real screenshots and complete developer dashboard declarations.
+
+
+## Final launch checklist
+
+Use [FINAL_LAUNCH_GATE.md](FINAL_LAUNCH_GATE.md) as the active launch checklist; previous phase entries are historical. Record actual results, including accessibility, account verification, submission and approval.

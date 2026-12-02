@@ -29,6 +29,11 @@ Explicit rich clipboard/file import processes supplied HTML fragments locally, w
 
 ## User control and limited use
 
-ContextOS uses user-supplied data only to provide its disclosed conversation-continuity features. The extension's use of user data is intended to adhere to the Chrome Web Store User Data Policy, including Limited Use restrictions. It does not sell conversation data, use it for advertising, or send it to developer-operated servers. It does not automatically transfer conversation data to AI services; you decide whether and where to paste or upload a generated prompt. The receiving service has its own privacy practices. Review that service's terms and your authority to share the content.
+ContextOS uses user-supplied data only to provide its disclosed conversation-continuity features. ContextOS's use of user data adheres to the Chrome Web Store User Data Policy, including Limited Use restrictions. It does not sell conversation data, use it for advertising, or send it to developer-operated servers. It does not automatically transfer conversation data to AI services; you decide whether and where to paste or upload a generated prompt. The receiving service has its own privacy practices. Review that service's terms and your authority to share the content.
 
 When importing an account export, choose only the conversation needed. The **Keep only selected conversation** control removes other envelopes from the active input; **Clear imported source** clears the active source and generated preview after confirmation. These actions do not delete saved sessions, original exports, downloaded copies, or reliably erase process memory. Incognito mode is disabled in the release manifest. Local storage is not independently encrypted by ContextOS. Protect your browser profile and review raw backups. A separately supplied developer-side local ZIP selector creates a new private JSON file only on explicit request and does not modify or upload the original archive. Delete intermediate files when no longer needed.
+
+
+## Support and privacy questions
+
+See [ContextOS support](https://github.com/JatinBhoslae/Context/blob/main/SUPPORT.md) for non-confidential support and local deletion guidance. GitHub issues are public; do not submit conversations, credentials, backups or private information there. Use the developer's verified contact listed in the Chrome Web Store for confidential inquiries after publication.
