@@ -71,3 +71,7 @@ Run `npx vitest run tests/unit/realWorldContinuity.test.ts` followed by the comp
 ### Context intelligence correction regression gate
 
 Run `npx vitest run tests/unit/contextIntelligenceCorrection.test.ts` (15 cases), then the entire suite and browser build/E2E sequence. The test uses synthetic fixture turns and an actual local saved-session merge; no external AI calls. See `CONTEXT_INTELLIGENCE_CORRECTION.md` for manual prompt checks and the limits of the preparation-environment smoke tests.
+
+### Production preparation
+
+Run `python3 -m unittest discover -s tests/release -p 'test_*.py' -v` (ten independent Python release-tool tests) in addition to full Vitest (expected 483/42 files), Chrome E2E and release inspection. The two new CaptureImporter tests cover title filtering/selection and confirmation-gated clearing. See `RELEASE_PREPARATION.md`.

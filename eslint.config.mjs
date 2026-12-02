@@ -19,6 +19,8 @@ export default defineConfig(
       'profile-results/**',
       'benchmark-results-backup-*/**',
       'profile-results-v2/**',
+      'profile-results-v2-backup-*/**',
+      'release-results/**',
       'profile-results-backup-*/**',
       'validation-results/**',
     ],

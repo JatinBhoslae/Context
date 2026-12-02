@@ -39,3 +39,7 @@ Recognized hidden/internal export nodes are omitted from the normalized messages
 ## Explicit rich clipboard and marked local HTML
 
 User-supplied HTML fragments with explicit `data-contextos-role` or `data-message-author-role` values of `user`/`assistant` may be converted locally. Parsing uses detached inert template content; the extension does not attach the markup, fetch referenced resources, inspect provider pages or execute scripts. Unmarked, nested, conflicting or unsupported roles/surrounding text fail closed. Recognized hidden/internal/control elements and media/link targets are omitted; provider CSS visibility, completeness and original attachment content are not verified. Preview clipboard turns before applying; inspect converted JSON for file imports. This is not a provider DOM adapter or approval.
+
+### Production local-export workflow
+
+The developer-side `scripts/select_export.py` supports an explicitly supplied local JSON or ZIP containing conversation JSON. It lists titles and writes one chosen raw envelope to a new private JSON file; no network or disk extraction of archive paths. See `RELEASE_PREPARATION.md` for limits. Workspace can search titles and isolate a selected envelope immediately. Incognito is disabled. No new provider authorization or live DOM adapter.

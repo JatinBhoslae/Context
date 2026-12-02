@@ -31,3 +31,7 @@ One academic Focused transfer worked at 7,033 estimated tokens. Structured captu
 ### Context intelligence correction follow-up
 
 The post-migration correction adds narrow explicit-task and technology rules, not general semantic inference. Complex or ambiguous task hierarchies, arbitrary technology aliases, code languages beyond the tested patterns, and real credential detection remain subject to manual review. Existing historical session snapshots are not rewritten. Run dependency-backed regressions and repeat the saved-session transfer before release.
+
+### Current release-preparation status
+
+Developer reported 481 passing tests and corrected saved-session validation. Prior targeted real ML and two-hop development fixture continuations succeeded; broad cross-model benchmarks remain unevaluated. Local export selection is supported; no approved automatic provider DOM capture. Core privacy/intelligence remain heuristic, bundle size warning remains, and full final browser/accessibility/dependency/store gates remain open. See `RELEASE_PREPARATION.md`.

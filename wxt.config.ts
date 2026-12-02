@@ -12,6 +12,7 @@ export default defineConfig({
     description:
       'Local-first AI conversation continuity engine for transferring conversational state across AI platforms.',
     permissions: ['storage', 'contextMenus'],
+    incognito: 'not_allowed',
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self';",
     },

@@ -31,6 +31,7 @@ test.describe('ContextOS Chrome MV3 extension', () => {
 
       const manifest: unknown = JSON.parse(fs.readFileSync(path.join(EXTENSION_PATH, 'manifest.json'), 'utf8'));
       expect(manifest).toHaveProperty('permissions', ['storage', 'contextMenus']);
+      expect(manifest).toHaveProperty('incognito', 'not_allowed');
       expect(manifest).not.toHaveProperty('host_permissions');
       expect(manifest).not.toHaveProperty('content_scripts');
 

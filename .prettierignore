@@ -16,3 +16,6 @@ benchmark-results-backup-*/
 profile-results-v2/
 profile-results-backup-*/
 validation-results/
+
+profile-results-v2-backup-*/
+release-results/

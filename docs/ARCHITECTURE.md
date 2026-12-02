@@ -54,3 +54,7 @@ See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, i
 ## Product validation additions
 
 `core/capture/structuredClipboard.ts` converts explicit marked, detached HTML fragments into schema-constrained generic JSON, preserving supplied roles without claiming provider identity. `components/StructuredPaste.tsx` previews locally; `CaptureImporter` loads it only on request. Workspace copy uses finalized prompt only, not filtered preview, and blocks overflow. Compiler rejects duplicate candidate attempts under the same accepted selection. The optional in-process pipeline observer records stage times and candidate count only for explicitly invoked tooling; no telemetry.
+
+### Production preparation additions
+
+Local developer-side export selection is separate from the browser extension and processes only downloaded ZIP/JSON. The UI may isolate an export envelope before compilation. No new browser permissions or live DOM provider adapter. Incognito prohibited. Release tooling checks the actual built artifact and produces a root-manifest ZIP.

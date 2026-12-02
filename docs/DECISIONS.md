@@ -104,3 +104,7 @@ Use explicit supplied role markers rather than guessing speaker identity or extr
 - Separate recognized current/rejected technology choices from mere artifact mentions and expose narrow contradictory-state warnings rather than silently choosing a winner.
 - Keep redaction enabled by default; only exempt narrowly recognized nonliteral code expressions, never general quoted credential values. The heuristic remains imperfect.
 - Keep the existing schema and local-first capture model. See `CONTEXT_INTELLIGENCE_CORRECTION.md` for verification and limitations.
+
+### Production capture and release decisions
+
+Keep the permission boundary (`storage`, `contextMenus`) and disable incognito. Automate selection from explicitly downloaded local exports rather than provider-page extraction until specific authorization exists. Keep source selection/clearing explicit. Package only a statically inspected production artifact, not the source tree. Store publication remains a separate verified developer action.

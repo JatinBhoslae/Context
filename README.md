@@ -72,3 +72,7 @@ For a long conversation, prefer a supported structured JSON export. The browser'
 ### Product validation update
 
 Use **Import rich clipboard (optional)** to review explicitly marked turns, or import role-marked local HTML. Clipboard/file fragments are not verified provider history. Workspace supports **Copy compiled context** with budget and privacy safeguards. See [Product Validation](docs/PRODUCT_VALIDATION.md) for development and repeated-migration experiments, fixtures and staged profiling. Live provider extraction remains disabled.
+
+### Production preparation
+
+Use the local official-export selector for a downloaded ZIP or JSON: `python3 scripts/select_export.py <export>` lists conversation indices; add `--index N --output selected.json` to create one local file. Import it in Workspace. Multi-conversation imports now support title search and **Keep only selected conversation**; clear the current source with confirmation. Incognito is disabled. No live provider capture or new permissions. See [release preparation](docs/RELEASE_PREPARATION.md), [security review](docs/RELEASE_SECURITY_REVIEW.md) and [store listing draft](release/store/LISTING.md).

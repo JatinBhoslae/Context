@@ -187,3 +187,7 @@ Baseline `25648db4c908afac46962f2b816324883fd878e6`: developer reports 455/455 t
 ## Context intelligence correction (prepared)
 
 See [CONTEXT_INTELLIGENCE_CORRECTION.md](CONTEXT_INTELLIGENCE_CORRECTION.md) for the post-migration defects, corrective implementation, narrow scope and verification gates. Baseline `d0c41ca`: developer reported 466 passing tests and two passing Chrome E2E tests. Fifteen new regressions; full dependency-backed validation pending. No provider automation or new permissions.
+
+## Production preparation — source prepared
+
+Baseline `9974df5c810be7b430d6f5e337ab58fa190bc25a`: developer reports 481/481 tests, 2/2 E2E and corrected saved-session validation. Added local export selector, capture UX, incognito prohibition, stricter artifact checks, deterministic release ZIP tooling and store draft. Ten Python tool tests executed; expected 483 Vitest tests/42 files pending. See `RELEASE_PREPARATION.md`. Provider DOM capture remains disabled; final browser/dependency/packaging and store gates are open.

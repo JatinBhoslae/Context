@@ -47,3 +47,7 @@ See [current corrective ledger](CONSOLIDATED_CORRECTIVE_RELEASE.md) for scope, i
 ### Reviewed selections and partial excerpts
 
 Speaker review accepts only explicit user/assistant labels on validated non-overlapping selections in the local extension textarea; no provider DOM or private endpoint is inspected. Source identity remains unattributed to a provider. Whole-message privacy filtering precedes excerpt slicing to reduce boundary-related secret leakage, with the existing final redaction pass still applied. Final-pass findings do not count prefiltering; redaction remains heuristic. Oversized clipboard transfers are blocked and Workspace prompt downloads require explicit inspection confirmation when oversized. Partial prompt copy/download requires acknowledgement of omitted context. The original local source remains available and may contain sensitive data.
+
+### Production security review
+
+See [release security review](RELEASE_SECURITY_REVIEW.md) for the scoped review, controls, gaps and remaining browser/dependency checks. Production manifest prohibits incognito; no new permissions. Local export selector uses bounded reads and exclusive output. Static artifact inspection and packaging are not security certification.
